@@ -1,6 +1,6 @@
 /** UC-027 のテストの仕込み。資格対策の学びの置き場の写しを一時の作業場に置き、その上で教材の世代・単元の構成・図の仕様を
  *  書き換えて、契約の 5 つの入口（buildSeed・attachMaterialFigures・checkFigureSpecs・checkRender・verifySeedRemote）を作業場を
- *  cwd にしたコマンドとして呼ぶ。実データは読むだけで書き換えない。論点・単元は番号を決め打ちせず、写しの中身から条件で選ぶ。
+ *  cwd にしたコマンドとして呼ぶ（checkRender は UC-027_render_fixture.local.ts）。実データは読むだけで書き換えない。論点・単元は番号を決め打ちせず、写しの中身から条件で選ぶ。
  *
  *  観測の道具: 投入の SQL を migrations を当てた SQLite に流し、配る本文は HTTP の境界（getTopicDetail ＝ GET /api/topics/{id}）で、
  *  単元の構成は表（unit_plans・unit_groups・unit_group_topics・topic_prerequisites）を SELECT で見る。 */
@@ -101,7 +101,8 @@ export function cleanWorkspaces() {
   for (const d of created.splice(0)) fs.rmSync(d, { recursive: true, force: true })
 }
 
-function spawn(ws: Ws, cmd: string, args: string[], env?: NodeJS.ProcessEnv): Run {
+/** 作業場を作業の場所にしてコマンドを回す（出力の中の作業場のパスは <ws> に置き換える）。 */
+export function spawn(ws: Ws, cmd: string, args: string[], env?: NodeJS.ProcessEnv): Run {
   const r = spawnSync(cmd, args, { cwd: ws.dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: env ?? process.env })
   return { status: r.status, out: `${r.stdout}\n${r.stderr}`.split(ws.dir).join('<ws>') }
 }
@@ -121,33 +122,6 @@ export const checkFigureSpecs = (ws: Ws, only: number[], data = ws.data) =>
     '--check',
     ...(only.length ? ['--only', ...only.map(String)] : []),
   ])
-/** 描画の検査を回す根を作業場に作る。道具は自分の置き場の 1 つ上を根として、版の印の項目でその根のビルド（dist/）を見るので、
- *  リポジトリの根でなく作業場を根にする（テストの合否がリポジトリの根の dist/ の有無と中身に左右されない。作業場には dist/ を置かないので、
- *  版の印の項目はいつも「dist/ が無い」の警告になる）。
- *  - 写す: 道具の置き場（scripts）と、道具が描く画面のソース（src・portal）と型の設定（tsconfig*.json）。ソースをリンクにすると、
- *    実行の環境がリンクを解いた元の場所のソースを型の設定の外と見て、画面の部品を組めない
- *  - 置かない: ビルド（dist）・作業の跡（.wrangler・coverage・backups）・git
- *  - リンク: ほかの最上位の物。学びの置き場と図の置き場は作業場の物のまま */
-const TOOL_ROOT_COPIED = new Set(['scripts', 'src', 'portal', 'tsconfig.json', 'tsconfig.node.json'])
-const TOOL_ROOT_OMITTED = new Set(['.git', 'dist', 'data', 'public', '.wrangler', 'coverage', 'backups'])
-function ensureToolRoot(ws: Ws): void {
-  if (fs.existsSync(ws.abs('scripts/check_render.sh'))) return
-  const copied: string[] = []
-  for (const name of fs.readdirSync(ROOT)) {
-    if (TOOL_ROOT_OMITTED.has(name) || name.startsWith('.worker-build') || fs.existsSync(ws.abs(name))) continue
-    if (TOOL_ROOT_COPIED.has(name)) copied.push(path.join(ROOT, name))
-    else fs.symlinkSync(path.join(ROOT, name), ws.abs(name))
-  }
-  const r = spawnSync('cp', process.platform === 'darwin' ? ['-cR', ...copied, `${ws.dir}/`] : ['-R', ...copied, `${ws.dir}/`], { encoding: 'utf8' })
-  if (r.status !== 0) throw new Error(`仕込み: 道具の根を写せない: ${r.stderr}`)
-}
-
-/** checkRender: `bash scripts/check_render.sh <学び>`（作業場を根にした道具の写しを回す。ensureToolRoot） */
-export const checkRender = (ws: Ws, learning = ws.learning) => {
-  ensureToolRoot(ws)
-  return spawn(ws, 'bash', [ws.abs('scripts/check_render.sh'), learning])
-}
-
 /** wrangler の `d1 execute … --json --command <SQL>` を、環境変数 UC027_DB の SQLite ファイルに流して wrangler の --json の形で返す偽物。
  *  流したあとの DB を手元に作るために、wrangler（Cloudflare の CLI。こちらが持たない境界）だけを差し替える。 */
 const FAKE_NPX = `#!/usr/bin/env python3
