@@ -4,7 +4,7 @@ title: 過去問の回を取り込み、正解表・シラバス・分類から�
 actor: ACT-07
 goal: GOAL-11
 status: active
-phase: 実装
+phase: 完了
 ---
 
 # UC-041 過去問の回を取り込み、正解表・シラバス・分類から論点と出題頻度を組む

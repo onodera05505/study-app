@@ -4,7 +4,7 @@ title: 手元のクローンにコミットの件名の検査を入れる
 actor: ACT-03
 goal: GOAL-06
 status: active
-phase: 実装
+phase: 完了
 ---
 
 # UC-043 手元のクローンにコミットの件名の検査を入れる

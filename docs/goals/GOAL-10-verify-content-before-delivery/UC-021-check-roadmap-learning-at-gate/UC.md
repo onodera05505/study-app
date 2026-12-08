@@ -4,7 +4,7 @@ title: ロードマップ型の学び全体を配る前に教材の門で確か�
 actor: ACT-07
 goal: GOAL-10
 status: active
-phase: 実装
+phase: 完了
 ---
 
 # UC-021 ロードマップ型の学び全体を配る前に教材の門で確かめる

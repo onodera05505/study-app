@@ -4,7 +4,7 @@ title: 手元に依らない検査を共有の置き場で回し、手元に依�
 actor: ACT-03
 goal: GOAL-06
 status: active
-phase: 定義
+phase: 実装
 ---
 
 # UC-044 手元に依らない検査を共有の置き場で回し、手元に依る検査を手元の入口に受け持たせる
