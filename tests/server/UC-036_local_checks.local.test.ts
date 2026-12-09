@@ -29,6 +29,8 @@ import {
   usersOf,
   withDb,
   withPorts,
+  BUILD_DIR,
+  LOCAL_STORAGE,
   fencedEnv,
   runTool,
   startSsoPair,
@@ -149,8 +151,8 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
       const r = await checkApi(s, 'zzz')
       expectEnded(r, 1)
       for (const key of REGISTRY_KEYS) expect(r.out, `指定できる学び ${key} を示していない`).toContain(key)
-      expect(existsSync(s.path('.wrangler')), '配備を起こした（手元の保存先ができた）').toBe(false)
-      expect(existsSync(s.path('dist')), '配備のために組み立てた').toBe(false)
+      expect(existsSync(s.path(LOCAL_STORAGE)), '配備を起こした（手元の保存先ができた）').toBe(false)
+      expect(existsSync(s.path(BUILD_DIR)), '配備のために組み立てた').toBe(false)
     })
 
     /** @covers REQ-596#consistent-passes */
@@ -316,8 +318,8 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
       const r = await auditScreens(s, ['zzz', '--out', out, '--limit', '1'], { TMPDIR: emptyTemp(s) })
       expectEnded(r, 1)
       for (const key of REGISTRY_KEYS) expect(r.out, `指定できる学び ${key} を示していない`).toContain(key)
-      expect(existsSync(s.path('.wrangler')), '配備を起こした（手元の保存先ができた）').toBe(false)
-      expect(existsSync(s.path('dist')), '配備のために組み立てた').toBe(false)
+      expect(existsSync(s.path(LOCAL_STORAGE)), '配備を起こした（手元の保存先ができた）').toBe(false)
+      expect(existsSync(s.path(BUILD_DIR)), '配備のために組み立てた').toBe(false)
       expect(pngs(out), '写しを撮った').toEqual([])
       expect(existsSync(join(out, 'manifest.json')), '一覧を書いた').toBe(false)
     })

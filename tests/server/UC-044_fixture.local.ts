@@ -47,6 +47,10 @@ export const LOCAL_TEST = 'tests/server/probe_local.local.test.ts'
 export const MID_FIXTURE = 'tests/server/probe_mid_fixture.ts'
 export const INDIRECT_TEST = 'tests/server/probe_indirect.local.test.ts'
 
+export const STORAGE_USE = "return existsSync(join(root, '.wrangler', 'state', 'v3', 'd1'))"
+export const IGNORED_SETTINGS = '.claude/settings.local.json'
+export const RECORD_GATE = 'coverage'
+
 /** 道具の記録係の置き場（根からの相対）。実行の記録の範囲（`src/`・`portal/src/`・`portal/static/`・`scripts/`）の外で、git は無視する。 */
 const PROBE_BIN = '.harness/bin'
 

@@ -7,7 +7,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { hashPassword } from '../../src/server/lib/auth'
 import { startCounterparts } from '../server/UC-039_counterparts'
-import { FAKE_SSO_SECRET, crashed, learningDb, pagesCalls, portalDb, projectOf, redact, removeShadows, runTool, secretsPut, shadow39, sql, storageCalls } from '../server/UC-039_fixture.local'
+import { crashed, placeFakeSsoSecret, learningDb, pagesCalls, portalDb, projectOf, redact, removeShadows, runTool, secretsPut, shadow39, sql, storageCalls } from '../server/UC-039_fixture.local'
 
 afterAll(removeShadows)
 
@@ -17,7 +17,7 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
   // @scenario UC-039
   it('運用者が学びを本番に用意し、まなびばと共有秘密を置き、後半を回して本番に出し、本番の SSO の一巡が通ることを見る', async () => {
     const s = shadow39('scenario', { wrap: Object.fromEntries(STEPS.map((f) => [f, 0])) })
-    s.write('.sso_secret.local', `${FAKE_SSO_SECRET}\n`)
+    placeFakeSsoSecret(s)
 
     // 1〜2. 運用者が学びを指定して本番の用意を回し、システムが配信先・構造の変更・署名の秘密を用意する
     const prepared = await runTool(s, 'bootstrap_personal.sh', ['mkt'])

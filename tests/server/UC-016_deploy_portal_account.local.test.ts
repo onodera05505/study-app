@@ -7,6 +7,8 @@ import {
   OTHER_ACCOUNT,
   pagesCalls,
   redact,
+  DIST,
+  PORTAL_DIST,
   removeShadows,
   runTool,
   secretsPut,
@@ -97,7 +99,7 @@ function repoState(s: Shadow39) {
     projects: read('scripts/pages_projects.json'),
     portalConfig: read('portal/wrangler.jsonc'),
     portalTree,
-    dist: existsSync(s.path('dist')) || existsSync(s.path('portal/dist')),
+    dist: existsSync(s.path(DIST)) || existsSync(s.path(PORTAL_DIST)),
   }
 }
 

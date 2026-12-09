@@ -39,6 +39,7 @@ import {
   type Json,
   type Run,
   type Ws,
+  workingTreeSeed,
 } from './UC-027_fixture.local'
 
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 300_000 })
@@ -648,7 +649,7 @@ describe('登録簿に無い学びの流す前の投入の検査は、何も書�
   let zz: Ws
   beforeAll(() => {
     zz = makeWorkspace(LEARNING, 'zzz')
-    if (!fs.existsSync(zz.abs(`${zz.data}/seed.sql`))) zz.writeText(`${zz.data}/seed.sql`, fs.readFileSync(path.join(ROOT, 'data', LEARNING, 'seed.sql'), 'utf8'))
+    if (!fs.existsSync(zz.abs(`${zz.data}/seed.sql`))) zz.writeText(`${zz.data}/seed.sql`, workingTreeSeed(LEARNING))
   })
 
   // @covers REQ-487#check-seed-unregistered

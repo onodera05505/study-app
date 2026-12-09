@@ -4,7 +4,7 @@
 
 import { afterAll, describe, expect, it } from 'vitest'
 import {
-  A, LOCAL_NO_PROXY, apAnswerPdf, apSite, crashed, extractedQ, localDistributor, makePdf, removeTemps, shadow41, syllabusPdf, type Run, type SylPage,
+  A, AP_PAGES, AP_PDFS, LOCAL_NO_PROXY, apAnswerPdf, apSite, crashed, extractedQ, localDistributor, makePdf, removeTemps, shadow41, syllabusPdf, type Run, type SylPage,
 } from '../server/UC-041_fixture.local'
 
 afterAll(removeTemps)
@@ -23,18 +23,18 @@ describe('UC-041 過去問の回を取り込む', () => {
     // 1. 作り手が、過去問の問題冊子と解答例の PDF を取る（取りに行く先は手元の偽の配布先）
     const d = await localDistributor(apSite({ '2024r06': [EXAM] }))
     try {
-      done(await s.run('fetch_pdfs_ap.py', ['--exam', 'ap', '--exams', EXAM, '--origin', d.origin, '--out', 'data/ap/pdfs'], LOCAL_NO_PROXY), 'PDF を取る')
+      done(await s.run('fetch_pdfs_ap.py', ['--exam', 'ap', '--exams', EXAM, '--origin', d.origin, '--out', AP_PDFS], LOCAL_NO_PROXY), 'PDF を取る')
     } finally {
       await d.close()
     }
-    expect(s.list('data/ap/pdfs'), '取った PDF が置き場に無い').toEqual([`${EXAM}_ap_am_ans.pdf`, `${EXAM}_ap_am_qs.pdf`])
+    expect(s.list(AP_PDFS), '取った PDF が置き場に無い').toEqual([`${EXAM}_ap_am_ans.pdf`, `${EXAM}_ap_am_qs.pdf`])
     // 読み取りと正解表の段が読める中身に差し替える（偽の配布先の PDF は 1 行だけの作り物）
-    makePdf(s.path(`data/ap/pdfs/${EXAM}_ap_am_qs.pdf`), [['問1 図'], ['問2'], ['問3']])
-    apAnswerPdf(s, `data/ap/pdfs/${EXAM}_ap_am_ans.pdf`, (n) => A[n % 4], (n) => (n <= 50 ? 'Ｔ' : n <= 60 ? 'Ｍ' : 'Ｓ'))
+    makePdf(s.path(`${AP_PDFS}/${EXAM}_ap_am_qs.pdf`), [['問1 図'], ['問2'], ['問3']])
+    apAnswerPdf(s, `${AP_PDFS}/${EXAM}_ap_am_ans.pdf`, (n) => A[n % 4], (n) => (n <= 50 ? 'Ｔ' : n <= 60 ? 'Ｍ' : 'Ｓ'))
 
     // 2. 作り手が、問題冊子のページを画像に書き出し、読み取った結果を 1 回分の問題にまとめる
     done(await s.run('render_pages.py', [EXAM, '--data', 'data/ap', '--dpi', '72']), 'ページを画像にする')
-    expect(s.list(`data/ap/pages/${EXAM}`).length, 'ページの画像が無い').toBe(3)
+    expect(s.list(`${AP_PAGES}/${EXAM}`).length, 'ページの画像が無い').toBe(3)
     const qs = Array.from({ length: 80 }, (_, i) => extractedQ(i + 1, Math.min(3, 1 + Math.floor(i / 30))))
     s.json(`data/ap/extracted/${EXAM}/chunk_01.json`, { exam: EXAM, pages: [1, 2], questions: qs.slice(0, 40) })
     s.json(`data/ap/extracted/${EXAM}/chunk_02.json`, { exam: EXAM, pages: [2, 3], questions: qs.slice(40) })
@@ -71,7 +71,7 @@ describe('UC-041 過去問の回を取り込む', () => {
 
     // 5. 作り手が、図を含む問題の図をページ画像から切り出す
     s.json('data/ap/figures/boxes.json', { [`${EXAM}-q1`]: { page: 1, x0: 0.1, y0: 0.1, x1: 0.6, y1: 0.4 } })
-    done(await s.run('crop_figures.py', ['--boxes', 'data/ap/figures/boxes.json', '--pdf-dir', 'data/ap/pdfs', '--out', 'public/figures/ap', '--dpi', '72']), '図を切り出す')
+    done(await s.run('crop_figures.py', ['--boxes', 'data/ap/figures/boxes.json', '--pdf-dir', AP_PDFS, '--out', 'public/figures/ap', '--dpi', '72']), '図を切り出す')
 
     // 6 と成功時: 回の問題・正解表・分類の受け皿・論点と出題頻度・図が置き場に書き出されている
     expect(JSON.parse(s.read(`data/ap/questions/${EXAM}.json`)!).questions.length).toBe(80)

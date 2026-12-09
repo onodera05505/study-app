@@ -302,3 +302,7 @@ export function apSite(years: Record<string, string[]>): Site {
   }
   return site
 }
+
+export const IP_PDFS = 'data/ip/pdfs'
+export const AP_PDFS = 'data/ap/pdfs'
+export const AP_PAGES = 'data/ap/pages'

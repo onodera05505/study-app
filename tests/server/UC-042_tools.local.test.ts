@@ -5,6 +5,7 @@ import { basename, join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { LEARNINGS, REGISTRY, ROOT, type Run, type Shadow39, jsonFiles, outOf, ownLearning, readJson, removeShadows, run42, shadow42, snapshot } from './UC-042_fixture'
 import { crashed, runTool } from './UC-039_fixture.local'
+import { DEFAULT_ENV_FILE } from './UC-042_fixture.local'
 
 /** UC-042 書き手と担当に渡す束・図を付ける論点・教材の手入れ・学びの追加の道具の境界（入口は CLAUDE.md の「道具を回す操作」の行）。
  *  道具は影の根（UC-042_fixture.ts）で、OS の囲いの中で回す。書き出しは影の根の中の出力先へ向け、学びの置き場の原本は書き換えない。
@@ -695,8 +696,8 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       it('既定の学びでも、学びの名前の付かない既定の設定のファイルだけでは、その学びを挙げて失敗で終える', async () => {
         const s = prepared('env-default-only')
         fakeEnv(s, LEARNINGS.filter((k) => k !== DEFAULT))
-        writeFileSync(s.path('.env'), `VITE_EXAM=${DEFAULT}\n`)
-        expect(tracked(s, '.env'), '仕込み: 既定の設定のファイルは追跡しない').toBe(false)
+        writeFileSync(s.path(DEFAULT_ENV_FILE), `VITE_EXAM=${DEFAULT}\n`)
+        expect(tracked(s, DEFAULT_ENV_FILE), '仕込み: 既定の設定のファイルは追跡しない').toBe(false)
         expect(existsSync(s.path(`.env.${DEFAULT}`)), '仕込み: 既定の学びの名前の付いた設定のファイルが無い').toBe(false)
         failedNamingLearning(await run42(s, 'new_target.py', ['--check']), DEFAULT)
       })
@@ -705,7 +706,7 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       it('どの学びの設定のファイルもリポジトリが追跡し、ほかが整っていれば、成功で終える', async () => {
         const s = prepared('env-all-tracked')
         fakeEnv(s, LEARNINGS)
-        expect(existsSync(s.path('.env')), '仕込み: 既定の設定のファイルを置かない').toBe(false)
+        expect(existsSync(s.path(DEFAULT_ENV_FILE)), '仕込み: 既定の設定のファイルを置かない').toBe(false)
         const r = await run42(s, 'new_target.py', ['--check'])
         expect(crashed(r), outOf(r)).toBe(false)
         expect(r.code, outOf(r)).toBe(0)
@@ -718,10 +719,10 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
         const without = await run42(s, 'new_target.py', ['--check'])
         expect(without.code, `既定の設定のファイルが無いとき\n${outOf(without)}`).toBe(0)
         const content = 'VITE_EXAM=uc042-unrelated\nVITE_TITLE=uc042\n'
-        writeFileSync(s.path('.env'), content)
+        writeFileSync(s.path(DEFAULT_ENV_FILE), content)
         const withDefault = await run42(s, 'new_target.py', ['--check'])
         expect(withDefault.code, `既定の設定のファイルがあるとき\n${outOf(withDefault)}`).toBe(0)
-        expect(readFileSync(s.path('.env'), 'utf8'), '既定の設定のファイルを書き換えた').toBe(content)
+        expect(readFileSync(s.path(DEFAULT_ENV_FILE), 'utf8'), '既定の設定のファイルを書き換えた').toBe(content)
       })
 
       // @covers REQ-681#tracking-unverifiable-fails

@@ -5,6 +5,7 @@ import {
   type Shadow44,
   calls,
   groupsOf,
+  RECORD_GATE,
   makeShadow,
   outOf,
   probeTest,
@@ -66,7 +67,7 @@ describe('UC-044 手元に依らない検査を共有の置き場で回し、手
         cases.filter((c) => !c.argv.some((a) => UC_ID.test(a))),
         'UC を絞らずに契約の実例の確かめを回した（手元だけの UC の実例も回る）',
       ).toEqual([])
-      expect(harnessWith(s, 'coverage'), '実行の記録の門を回した').toEqual([])
+      expect(harnessWith(s, RECORD_GATE), '実行の記録の門を回した').toEqual([])
     })
 
     // @covers REQ-677#local-named
@@ -74,7 +75,7 @@ describe('UC-044 手元に依らない検査を共有の置き場で回し、手
       const s = makeShadow()
       const r = runPortableChecks(s)
       expect(r.status, outOf(r)).not.toBeNull()
-      for (const name of [s.localTest, s.localUc, 'coverage']) expect(r.out, `「${name}」を示していない\n${outOf(r)}`).toContain(name)
+      for (const name of [s.localTest, s.localUc, RECORD_GATE]) expect(r.out, `「${name}」を示していない\n${outOf(r)}`).toContain(name)
     })
 
     // @covers REQ-677#spec-and-static-ran

@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, renameSync } from 
 import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import {
-  ENV_ACCOUNT_DIFFERS, FAKE_SSO_SECRET, LEARNINGS, REGISTRY, ROOT, SEVERAL_ACCOUNTS, crashed, dbFile, firstIndex, learningDb, pagesCalls, portalDb, projectOf, redact, removeShadows, rows,
+  BACKUPS, ENV_ACCOUNT_DIFFERS, FAKE_SSO_SECRET, PORTAL_DIST, placeFakeSsoSecret, LEARNINGS, REGISTRY, ROOT, SEVERAL_ACCOUNTS, crashed, dbFile, firstIndex, learningDb, pagesCalls, portalDb, projectOf, redact, removeShadows, rows,
   runTool, secretsPut, shadow39, sql, storageCalls, storageWrites, wranglerCalls, wrappedCalls, type LogEntry, type Run, type Shadow39, type World,
 } from './UC-039_fixture.local'
 import { setLocation, startCounterparts } from './UC-039_counterparts'
@@ -37,7 +37,7 @@ const realBackup = (s: Shadow39): Shadow39 => {
   if (existsSync(s.path('scripts/_real_backup_d1.sh'))) renameSync(s.path('scripts/_real_backup_d1.sh'), s.path('scripts/backup_d1.sh'))
   return s
 }
-const backupFiles = (s: Shadow39) => (existsSync(s.path('backups')) ? readdirSync(s.path('backups')).filter((n) => n.endsWith('.sql')) : [])
+const backupFiles = (s: Shadow39) => (existsSync(s.path(BACKUPS)) ? readdirSync(s.path(BACKUPS)).filter((n) => n.endsWith('.sql')) : [])
 /** 学びの保存先に模試の設定の行を置く。 */
 const appSettings = (file: string) => sql(file, "INSERT INTO app_settings (id, mock_size, mock_time_limit_sec) VALUES ('default', 1, 1);")
 /** 手元の閉じた口（届かない回の場所。接続は断られる）。 */
@@ -150,7 +150,7 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
     // @covers REQ-614#order-with-restore
     it('利用者の記録の控えがあれば、配信のあとに本番の保存先へ復元し、そのあと模試の設定を揃える', async () => {
       const s = shadow39('614b', { wrap: Object.fromEntries(FINISH_STEPS.map((f) => [f, 0])) })
-      s.write('backups/restore_ip.sql', 'PRAGMA defer_foreign_keys=TRUE;\n')
+      s.write(`${BACKUPS}/restore_ip.sql`, 'PRAGMA defer_foreign_keys=TRUE;\n')
       const r = await runTool(s, 'finish_remote.sh', ['ip'])
       ok(r)
       const steps = order(r, true)
@@ -285,7 +285,7 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
       const r = await runTool(s, 'backup_d1.sh', ['ip'], { modes: { backup_d1: 'real' } }, { STUB_EXPORT_ROWS: '100' })
       ok(r)
       expect(backupFiles(s).length, '控えのファイルを書いていない').toBe(1)
-      const written = readFileSync(s.path(`backups/${backupFiles(s)[0]}`), 'utf8')
+      const written = readFileSync(s.path(`${BACKUPS}/${backupFiles(s)[0]}`), 'utf8')
       expect(written.split('\n').filter((l) => /^\s*INSERT/i.test(l)).length, '仕込み: 控えの投入の文が 100 行でない').toBe(100)
       expect(has(r, '警告'), `警告を示した: ${redact(r.out)}`).toBe(false)
     })
@@ -343,17 +343,17 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
         `INSERT INTO "session_questions" ("id","session_id","question_id","idx","snapshot") VALUES('sq1','s1','q-kept',0,'{}');`,
         `INSERT INTO "session_questions" ("id","session_id","question_id","idx","snapshot") VALUES('sq2','s1','q-gone',1,'{}');`,
       ].join('\n')
-      s.write('backups/ip.sql', backup)
+      s.write(`${BACKUPS}/ip.sql`, backup)
       s.write(
-        'backups/seed_ip.sql',
+        `${BACKUPS}/seed_ip.sql`,
         [
           `INSERT INTO syllabus_items (id, name, field, major_no, major, middle_no, middle) VALUES (1, '項目', '分野', 1, '大', 1, '中');`,
           `INSERT INTO topics (id, term, syllabus_item_id) VALUES (1, '論点一', 1);`,
           `INSERT INTO past_questions (id, exam, exam_label, number, text, choices, answer, citation) VALUES ('q-kept', 'r1', '令和1年', 1, '問', '[]', 'ア', '出典');`,
         ].join('\n'),
       )
-      const r = await runTool(s, 'extract_user_data.py', ['backups/ip.sql', '--seed', 'backups/seed_ip.sql', '--out', 'backups/restore_ip.sql'])
-      const out = existsSync(s.path('backups/restore_ip.sql')) ? readFileSync(s.path('backups/restore_ip.sql'), 'utf8') : ''
+      const r = await runTool(s, 'extract_user_data.py', [`${BACKUPS}/ip.sql`, '--seed', `${BACKUPS}/seed_ip.sql`, '--out', `${BACKUPS}/restore_ip.sql`])
+      const out = existsSync(s.path(`${BACKUPS}/restore_ip.sql`)) ? readFileSync(s.path(`${BACKUPS}/restore_ip.sql`), 'utf8') : ''
       return { r, out, lines: out.split('\n').filter((l) => /^\s*INSERT/i.test(l)) }
     })
     const tableOf = (line: string) => /INSERT\s+(?:OR\s+\w+\s+)?INTO\s+"?(\w+)"?/i.exec(line)?.[1]
@@ -372,17 +372,17 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
         `INSERT INTO "session_questions" ("id","session_id","question_id","idx","snapshot") VALUES('sq1','s1','2024r06-q1',0,'{}');`,
         `INSERT INTO "session_questions" ("id","session_id","question_id","idx","snapshot") VALUES('sq9','s1','legacy_question_9',1,'{}');`,
       ].join('\n')
-      s.write('backups/ip.sql', backup)
+      s.write(`${BACKUPS}/ip.sql`, backup)
       s.write(
-        'backups/seed_ip.sql',
+        `${BACKUPS}/seed_ip.sql`,
         [
           `INSERT INTO syllabus_items (id, name, field, major_no, major, middle_no, middle) VALUES (1, '項目', '分野', 1, '大', 1, '中');`,
           `INSERT INTO topics (id, term, syllabus_item_id) VALUES (1, '論点一', 1);`,
           `INSERT INTO past_questions (id, exam, exam_label, number, text, choices, answer, citation) VALUES ('2024r06-q1', 'r1', '令和1年', 1, '問', '[]', 'ア', '出典');`,
         ].join('\n'),
       )
-      const r = await runTool(s, 'extract_user_data.py', ['backups/ip.sql', '--seed', 'backups/seed_ip.sql', '--out', 'backups/restore_ip.sql'])
-      const out = existsSync(s.path('backups/restore_ip.sql')) ? readFileSync(s.path('backups/restore_ip.sql'), 'utf8') : ''
+      const r = await runTool(s, 'extract_user_data.py', [`${BACKUPS}/ip.sql`, '--seed', `${BACKUPS}/seed_ip.sql`, '--out', `${BACKUPS}/restore_ip.sql`])
+      const out = existsSync(s.path(`${BACKUPS}/restore_ip.sql`)) ? readFileSync(s.path(`${BACKUPS}/restore_ip.sql`), 'utf8') : ''
       return { r, lines: out.split('\n').filter((l) => /^\s*INSERT/i.test(l)) }
     })
     // @covers REQ-619#user-tables-only
@@ -471,10 +471,10 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
   describe('まなびばを組み立てると、学びの一覧を組み、秘密を載せずに静的なファイルとともに書き出す（REQ-621）', () => {
     const built = once(async () => {
       const s = shadow39('621')
-      s.write('.sso_secret.local', `${FAKE_SSO_SECRET}\n`)
+      placeFakeSsoSecret(s)
       s.write('.env.ip', 'SIGNUP_CODE=uc039-fake-signup-code\n')
       const r = await runTool(s, 'build_portal.py', [])
-      const dist = s.path('portal/dist')
+      const dist = s.path(PORTAL_DIST)
       const files = existsSync(dist) ? readdirSync(dist) : []
       const text = [readFileSync(s.path('portal/src/learnings.json'), 'utf8'), ...files.map((f) => readFileSync(join(dist, f), 'utf8'))].join('\n')
       return { r, files, text, list: JSON.parse(readFileSync(s.path('portal/src/learnings.json'), 'utf8')) as unknown }
@@ -499,7 +499,7 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
     // @covers REQ-622#all-learnings
     it('手元の共有秘密の値を、登録簿の学び全部の配信先に置く', async () => {
       const s = shadow39('622a')
-      s.write('.sso_secret.local', `${FAKE_SSO_SECRET}\n`)
+      placeFakeSsoSecret(s)
       const r = await runTool(s, 'set_sso_secret.sh', [])
       ok(r)
       const puts = pagesCalls(r).filter((a) => a[1] === 'secret' && a[2] === 'put' && a[3] === 'SSO_SECRET')
@@ -787,7 +787,7 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
     // @covers REQ-673#sso-secret-other-account
     it('共有秘密を置くときにアカウントが違えば、どの配信先にも置かずに失敗で終える', async () => {
       const s = shadow39('673-secret-other')
-      s.write('.sso_secret.local', `${FAKE_SSO_SECRET}\n`)
+      placeFakeSsoSecret(s)
       const r = await runTool(s, 'set_sso_secret.sh', [], { whoami: 'other' })
       refusedForAccount(r)
       expect(pagesCalls(r).filter((a) => a[1] === 'secret').length, '秘密を置いた').toBe(0)
@@ -796,7 +796,7 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
     // @covers REQ-673#sso-secret-account-matches
     it('共有秘密を置くときにアカウントが合えば、照らしたあとで配信先に置く段に進む', async () => {
       const s = shadow39('673-secret-match')
-      s.write('.sso_secret.local', `${FAKE_SSO_SECRET}\n`)
+      placeFakeSsoSecret(s)
       const r = await runTool(s, 'set_sso_secret.sh', [])
       proceededAfterCheck(r, (e, a) => isWrangler(e) && a[0] === 'pages' && a[1] === 'secret' && a[2] === 'put', '配信先に置く段')
     })
@@ -882,7 +882,7 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
           tool: 'set_sso_secret.sh',
           check: async () => {
             const s = shadow39('673-several-secret')
-            s.write('.sso_secret.local', `${FAKE_SSO_SECRET}\n`)
+            placeFakeSsoSecret(s)
             const r = await runTool(s, 'set_sso_secret.sh', [], {}, env)
             proceededAfterCheck(r, (e, a) => isWrangler(e) && a[0] === 'pages' && a[1] === 'secret' && a[2] === 'put', '配信先に置く段')
           },
@@ -952,7 +952,7 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
           tool: 'set_sso_secret.sh',
           check: async () => {
             const s = shadow39('673-env-secret')
-            s.write('.sso_secret.local', `${FAKE_SSO_SECRET}\n`)
+            placeFakeSsoSecret(s)
             const r = await runTool(s, 'set_sso_secret.sh', [], world)
             refusedForAccount(r)
             expect(Object.keys(secretsPut(s)).length, '秘密を置いた').toBe(0)

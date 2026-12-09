@@ -14,9 +14,10 @@ import {
 } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import viteConfig from '../../vite.config'
 
 /**
  * UC-016 配備の手続き（学び側 `scripts/deploy-pages.sh <key>`・まなびば `scripts/deploy_portal.sh`）が、
@@ -39,8 +40,31 @@ const LEARNING_KEY = 'ip'
 
 /** 写す（書き込まれても元に響かない）場所と、影の根に置かない場所。 */
 const COPIED = new Set(['scripts', 'public', 'src', 'portal'])
-const OMITTED = (name: string) =>
-  ['node_modules', 'dist', '.wrangler', '.DS_Store'].includes(name) || name.startsWith('.worker-build')
+const PROVIDED = ['.harness']
+const git = (cwd: string, args: string[], input?: string) => {
+  const r = spawnSync('git', args, {
+    cwd,
+    input,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+    env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
+  })
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')} が通らない: ${r.stderr}`)
+  return r.stdout
+}
+const TRACKED = git(ROOT, ['ls-files', '-z']).split('\0').filter(Boolean)
+const TRACKED_TOP = [...new Set(TRACKED.map((p) => p.split('/')[0] ?? p))]
+const copyTracked = (top: string, root: string) => {
+  for (const rel of TRACKED) {
+    if (rel !== top && !rel.startsWith(`${top}/`)) continue
+    const from = join(ROOT, rel)
+    if (!existsSync(from)) continue
+    mkdirSync(dirname(join(root, rel)), { recursive: true })
+    cpSync(from, join(root, rel), { verbatimSymlinks: true })
+  }
+}
+const BUILD_OUT = viteConfig.build?.outDir
+if (!BUILD_OUT) throw new Error('組み立ての出力の置き場が vite の設定に無い')
 
 /** 固定した版の値の正本は package-lock.json（REQ-351 の検証しない。偽物が --version に答えるのに使うだけ）。 */
 const PINNED_VERSION = (
@@ -134,7 +158,7 @@ const argv = process.argv.slice(2)
 fs.appendFileSync(process.env.STUB_LOG, JSON.stringify({ tool: 'vite', cwd: process.cwd(), argv }) + '\\n')
 if (argv[0] !== 'build') process.exit(0)
 const at = argv.indexOf('--outDir')
-const out = path.resolve(at >= 0 ? argv[at + 1] : 'dist')
+const out = path.resolve(at >= 0 ? argv[at + 1] : process.env.STUB_OUT_DIR)
 fs.rmSync(out, { recursive: true, force: true })
 fs.mkdirSync(out, { recursive: true })
 if (fs.existsSync('public')) fs.cpSync('public', out, { recursive: true })
@@ -187,17 +211,6 @@ printf '{}'
 /** 影の根を、リポジトリの索引の並び（追跡する物）だけを持ち、履歴（コミット）を持たない git の作業ツリーにする。
  *  版を見分ける元の値（git の履歴）は読めず、追跡の確かめ（文書の検査・登録簿の整合）はリポジトリと同じ答えになる。 */
 const withoutHistory = (root: string) => {
-  const git = (cwd: string, args: string[], input?: string) => {
-    const r = spawnSync('git', args, {
-      cwd,
-      input,
-      encoding: 'utf8',
-      maxBuffer: 256 * 1024 * 1024,
-      env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
-    })
-    if (r.status !== 0) throw new Error(`git ${args.join(' ')} が通らない: ${r.stderr}`)
-    return r.stdout
-  }
   git(root, ['init', '-q'])
   git(root, ['update-index', '-z', '--index-info'], git(ROOT, ['ls-files', '-s', '-z']))
   const head = spawnSync('git', ['rev-parse', '--verify', '-q', 'HEAD'], { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } })
@@ -225,16 +238,12 @@ const makeShadow = (name: string, opts: ShadowOptions): Shadow => {
   const bin = join(dir, 'bin')
   mkdirSync(root)
   mkdirSync(bin)
-  for (const entry of readdirSync(ROOT)) {
-    if (OMITTED(entry)) continue
-    if (entry === '.git' && opts.noHistory) continue
-    const from = join(ROOT, entry)
-    if (COPIED.has(entry)) {
-      cpSync(from, join(root, entry), {
-        recursive: true,
-        filter: (src) => !/\/(node_modules|dist|\.wrangler)(\/|$)/.test(src.slice(from.length)),
-      })
-    } else symlinkSync(from, join(root, entry))
+  for (const entry of TRACKED_TOP) {
+    if (COPIED.has(entry)) copyTracked(entry, root)
+    else symlinkSync(join(ROOT, entry), join(root, entry))
+  }
+  for (const entry of opts.noHistory ? PROVIDED : ['.git', ...PROVIDED]) {
+    if (existsSync(join(ROOT, entry))) symlinkSync(join(ROOT, entry), join(root, entry))
   }
   // まだ版の印が無い状態から始める（一度も配信していない）
   rmSync(join(root, 'public', 'version.json'), { recursive: true, force: true })
@@ -286,6 +295,7 @@ const runDeploy = (shadow: Shadow, script: string, args: string[], content: stri
       ...process.env,
       PATH: `${shadow.bin}${delimiter}${process.env.PATH ?? ''}`,
       STUB_LOG: shadow.log,
+      STUB_OUT_DIR: BUILD_OUT,
       STUB_CONTENT: content,
       STUB_UNPINNED: join(shadow.dir, 'unpinned-wrangler.js'),
       STUB_BLOCK_STAMP: opts.stampBlocked ? '1' : '0',
