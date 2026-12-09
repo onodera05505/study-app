@@ -7,7 +7,7 @@
 x-uc: UC-028
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-11-18
+x-updated: 2026-12-09
 
 schemas:
   ReadingItem:
@@ -261,7 +261,9 @@ operations:
         unit: { type: string, pattern: "^[0-9]{2}$" }
     response:
       type: object
+      description: 単元の構成をファイルのまま返し、前提が無ければ空として持つ。読み物が読むのはここに書いた欄だけで、ほかの欄の形の持ち主は単元の構成の門の契約なので余分を認める
       required: [overview, groups, prerequisites]
+      additionalProperties: true
       properties:
         overview: { type: string, minLength: 1 }
         groups:
@@ -311,7 +313,9 @@ operations:
           type: array
           items:
             type: object
+            description: 論点の一覧の論点をファイルのまま返す。読み物が読むのはここに書いた欄だけで、ほかの欄の持ち主は論点の一覧を作る側なので余分を認める
             required: [id, term, question_count]
+            additionalProperties: true
             properties:
               id: { type: integer, minimum: 1 }
               term: { type: string, minLength: 1 }
@@ -414,7 +418,9 @@ operations:
           description: 図の仕様の無い論点は空
           items:
             type: object
+            description: 図の仕様の図をファイルのまま返す。読み物が読むのはここに書いた欄だけで、図の描き方の欄の持ち主は図の仕様書なので余分を認める
             required: [id, after, caption]
+            additionalProperties: true
             properties:
               id: { type: integer, minimum: 1 }
               after: { type: string, minLength: 1 }

@@ -5,7 +5,7 @@
 x-uc: UC-025
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-11-18
+x-updated: 2026-12-09
 
 schemas:
   Finding:
@@ -177,7 +177,9 @@ operations:
           type: array
           items:
             type: object
+            description: 図の仕様の図をファイルのまま返す。門が読むのはここに書いた欄だけで、図の描き方の欄の持ち主は図の仕様書なので余分を認める
             required: [id, after, caption]
+            additionalProperties: true
             properties:
               id: { type: integer, minimum: 1 }
               after: { type: string, minLength: 1, description: explanation か詳しい解説の見出し }

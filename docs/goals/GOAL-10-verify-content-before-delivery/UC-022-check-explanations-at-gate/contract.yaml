@@ -4,7 +4,7 @@
 x-uc: UC-022
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-11-21
+x-updated: 2026-12-09
 
 schemas:
   Finding:
@@ -152,12 +152,16 @@ operations:
           items:
             type: object
             required: [questions]
+            description: 入力の束の論点の項をそのまま返す。門が読むのは questions だけで、ほかの項目は束を作る側が決める
+            additionalProperties: true
             properties:
               questions:
                 type: array
                 items:
                   type: object
                   required: [question_id, content_key]
+                  description: 門が読むのは問題の識別子と同一内容の鍵だけで、ほかの項目は束を作る側が決める
+                  additionalProperties: true
                   properties:
                     question_id: { type: string, minLength: 1 }
                     content_key: { type: string, minLength: 1 }
@@ -277,6 +281,8 @@ operations:
           items:
             type: object
             required: [number, text]
+            description: 過去問のファイルの問題の項をそのまま返す。門が読むのは問番号・問題文・選択肢だけで、ほかの項目は過去問を取り込む側が決める
+            additionalProperties: true
             properties:
               number: { type: integer, minimum: 1, description: 問番号 }
               text: { type: string }
@@ -317,6 +323,8 @@ operations:
           items:
             type: object
             required: [id, term]
+            description: 論点の一覧の論点の項をそのまま返す。門が読むのは論点の ID・名前・別名だけで、ほかの項目は論点の一覧を作る側が決める
+            additionalProperties: true
             properties:
               id: { type: integer, minimum: 1 }
               term: { type: string, minLength: 1 }
@@ -387,6 +395,8 @@ operations:
           items:
             type: object
             required: [topic_id]
+            description: 教材のファイルの教材の項をそのまま返す。門が読むのは論点の ID・説明・詳しい解説だけで、ほかの項目は教材を書く側が決める
+            additionalProperties: true
             properties:
               topic_id: { type: integer, minimum: 1 }
               explanation: { type: string }

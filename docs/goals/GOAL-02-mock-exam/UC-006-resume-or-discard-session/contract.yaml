@@ -4,7 +4,7 @@
 x-uc: UC-006
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-10-03
+x-updated: 2026-12-09
 
 operations:
   getCurrentSession:
@@ -19,8 +19,10 @@ operations:
       required: [session]
       properties:
         session:
-          $ref: "#/schemas/SessionRow"
           description: 進行中のテストが無いときは null
+          oneOf:
+            - $ref: "#/schemas/SessionRow"
+            - type: "null"
     errors:
       - { code: UNAUTHENTICATED, when: Bearer トークンが無いか読めない, wire: { status: 401 } }
     examples:

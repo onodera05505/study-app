@@ -7,7 +7,7 @@
 x-uc: UC-019
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-11-18
+x-updated: 2026-12-09
 
 schemas:
   PackSnapshot:
@@ -618,8 +618,10 @@ operations:
         brand: { type: string, minLength: 1, description: 登録簿の学びの名前。指示の差し込み targetName を roadmapSpec が持たないときの値 }
         roadmapSpec:
           type: object
-          description: ロードマップを持つ学びだけ
+          description: ロードマップを持つ学びだけ。登録簿のその学びの roadmapSpec をそのまま返し、雛形の差し込みの値はこの中の語から引くので、ここに挙げない語も持ちうる
+          additionalProperties: true
           properties:
+            targetName: { type: string, minLength: 1, description: 指示の差し込み targetName の値。持たないときは brand }
             learnerRole: { type: string, minLength: 1 }
             goalVerb: { type: string, minLength: 1 }
     errors:
@@ -628,7 +630,7 @@ operations:
     examples:
       ok:
         request: { key: itc }
-        response: { roadmap: true, roadmapSpec: { goalVerb: 面接で示せる } }
+        response: { roadmap: true, roadmapSpec: { targetName: IT コンサルになる（就活の目線）, goalVerb: 面接で示せる } }
       notRoadmap:
         request: { key: ip }
         response: { roadmap: false }
@@ -1094,7 +1096,8 @@ operations:
     response:
       type: object
       required: [cycle, rate, avg_understood]
-      description: 差を取るのに読むのは rate と avg_understood
+      description: 周の結果のファイルの中身をそのまま返す。差を取るのに読むのは rate と avg_understood だけで、前の版が書いた周の結果は CycleResult と項目が違うことがあるので、ほかの項目は形を決めない
+      additionalProperties: true
       properties:
         cycle: { type: integer, minimum: 1 }
         rate: { type: number, minimum: 0, maximum: 1 }
