@@ -4,7 +4,7 @@ title: 学びとまなびばを本番に用意して出し、本番の保存先�
 actor: ACT-03
 goal: GOAL-06
 status: active
-phase: 実装
+phase: 完了
 ---
 
 # UC-039 学びとまなびばを本番に用意して出し、本番の保存先を手入れする

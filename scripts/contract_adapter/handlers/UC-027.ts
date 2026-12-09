@@ -10,7 +10,7 @@
  * - 学びの置き場はリポジトリの今の写し。登録簿に無い学び（data/zzz）は、その断りだけに当たるよう資格対策の学び ip の写しを置く。
  *   学びの置き場が無い断り（NOT_FOUND）の例だけ、data/zzz を置かない
  * - 投入（seed.sql）は作業ツリーに追跡されないので、投入が要る例は影の根で組み立て（buildSeed）てから回す。組み立てた投入を読み・写すのは
- *   手元の物の土台（tests/server/UC-027_seed_fixture.local.ts）を通す
+ *   tests/server/UC-027_seed_fixture.ts を通す（読むのは影の根で組み立てた物だけで、作業ツリーの投入は読まない）
  * - planStops: 単元の構成の 1 つに、実在しない論点を足す（単元の構成の門の止める理由）
  * - withProblems・afterMissing: 論点 205 の図 1 の差し込み位置を、配る本文の教材に無い見出し `### しくみ` にする
  * - checkSeed の withProblems: 出典の試験名を登録簿の名前と違う名前にして組み立てた投入（--exam-name・--out）
@@ -19,7 +19,7 @@
  */
 
 import { readdir } from 'node:fs/promises'
-import { copySeed, readSeed } from '../../../tests/server/UC-027_seed_fixture.local'
+import { copySeed, readSeed } from '../../../tests/server/UC-027_seed_fixture'
 import { defineHandler, type ExampleLine, type Operation } from '../kit/protocol'
 import { answerOf, argsOf, flowInto, inShadow, premise, unknownCase, type ProjectShadow } from '../kit/td'
 

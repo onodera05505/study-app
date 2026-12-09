@@ -1,10 +1,9 @@
 /** UC-033「確定した契約の実例を実装に当て、契約どおりに応えない版を見つける」のテストの土台。
  *
- *  入口は 2 つ（`CLAUDE.md` の「操作 → 入口」）。
- *  - 確かめを回す入口 `npm run contract-run`（引数はそのまま contract-run に渡る。フラグと `--json` の形は
- *    `.harness/tools/run-cases/README.md`）。実装とアダプター（`scripts/contract_adapter/`）は壊さず、
- *    「合わない」「不備」「渡せない」は README が決めている口（`--root` の影の根。契約だけか、契約と道具 1 本を差し替える）だけで作る
- *  - 作り手の道具（`scripts/<操作名を snake_case にした名前>.py`）。子プロセスで回し、標準出力の断りの名前を読む
+ *  入口は確かめを回す入口 `npm run contract-run`（`CLAUDE.md` の「操作 → 入口」。引数はそのまま contract-run に渡る。フラグと `--json` の形は
+ *  `.harness/tools/run-cases/README.md`）。実装とアダプター（`scripts/contract_adapter/`）は壊さず、
+ *  「合わない」「不備」「渡せない」は README が決めている口（`--root` の影の根。契約だけか、契約と道具 1 本を差し替える）だけで作る。
+ *  作り手の道具の断りの名前（REQ-571）の土台は UC-033_tool_fixture.ts。
  *
  *  影の置き場の契約は、本物の契約の操作の定義（transport・wire・auth など）と実例の名前・入力をそのまま写し、
  *  照らす側（例の応答か名前）だけを差し替える。前提の状態を例ごとに用意するのはアダプターの仕事で、
@@ -13,7 +12,7 @@
  *  外へ何も送らないこと（REQ-569）は、子の側の外向きの通信をすべて、このプロセスが立てる記録する代理と、
  *  node の外向きの接続を記録して断る前置きに集めて、記録が空であることで見る（本番にも外の相手にも届かない）。 */
 
-import { execFile, spawn, spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { closeSync, cpSync, mkdirSync, openSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
@@ -384,52 +383,4 @@ export async function openWitness(): Promise<Witness> {
         .filter((l) => l.trim() !== ''),
     close: () => new Promise<void>((r) => proxy.close(() => r())),
   }
-}
-
-// ---------------------------------------------------------------------------
-// 作り手の道具（REQ-571）
-
-export type ToolRun = { code: number; stdout: string; stderr: string }
-
-/** 道具を子プロセスで 1 回回す（`scripts/<名前>` を python3 で。作業の場所は cwd）。 */
-export function runTool(script: string, args: string[], cwd = ROOT): Promise<ToolRun> {
-  return new Promise((resolve) => {
-    execFile('python3', [join(ROOT, 'scripts', script), ...args], { cwd, maxBuffer: 1 << 24, timeout: 60_000 }, (error, stdout, stderr) => {
-      const e = error as (Error & { code?: unknown }) | null
-      resolve({ code: e ? (typeof e.code === 'number' ? e.code : 1) : 0, stdout, stderr })
-    })
-  })
-}
-
-/** 道具の断りの名前の読み方（`CLAUDE.md` の「操作 → 入口」）: 標準出力の全体を JSON として読み、
- *  読めなければ最後の空でない行を JSON として読んで、その `error.code`。読めなければ undefined。 */
-export function refusalOf(stdout: string): { code?: unknown; reason?: unknown } | undefined {
-  const read = (text: string) => {
-    try {
-      const v = JSON.parse(text) as { error?: { code?: unknown; reason?: unknown } }
-      return v && typeof v === 'object' && v.error && typeof v.error === 'object' ? v.error : undefined
-    } catch {
-      return undefined
-    }
-  }
-  const whole = read(stdout)
-  if (whole) return whole
-  const last = stdout
-    .split('\n')
-    .filter((l) => l.trim() !== '')
-    .pop()
-  return last === undefined ? undefined : read(last)
-}
-
-/** 学びの置き場を写した作業の場所。`data/<学び>/` の中身は元へのリンクで、`omit` の物を置かず、`replace` の物を中身で置く。
- *  `src` も元へのリンクにする（登録簿の場所を作業の場所から読む道具でも同じ登録簿を読む）。 */
-export function dataShadow(learning: string, opts: { omit?: string[]; replace?: Record<string, string> } = {}): string {
-  const cwd = tempDir('data')
-  const dir = join(cwd, 'data', learning)
-  mkdirSync(dir, { recursive: true })
-  const omit = new Set([...(opts.omit ?? []), ...Object.keys(opts.replace ?? {})])
-  for (const name of readdirSync(join(ROOT, 'data', learning))) if (!omit.has(name)) symlinkSync(join(ROOT, 'data', learning, name), join(dir, name))
-  for (const [name, body] of Object.entries(opts.replace ?? {})) writeFileSync(join(dir, name), body)
-  symlinkSync(join(ROOT, 'src'), join(cwd, 'src'))
-  return cwd
 }

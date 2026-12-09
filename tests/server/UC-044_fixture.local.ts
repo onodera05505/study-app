@@ -12,7 +12,9 @@
  *  - 手元の物そのもの（囲い・手元の配備と保存先・追跡しないファイル）は置かない。手元の物の土台は名前だけが手元の物の土台で、中で何も使わない
  *  - テスト以外の検査（原本 harness・型・静的な門・入口の一覧）は、呼ばれたことを `.probe/calls.jsonl` に書いて 0 で返す記録係に差し替える。
  *    差し替える先は `harness.config.json` の `commands` が宣言するコマンドが指す物（typecheck の npm スクリプト・lint の 2 つの道具・
- *    list_entries の道具）と、原本 harness の入口 `.harness/bin/harness.mjs`
+ *    list_entries の道具）と、原本 harness の入口 `.harness/bin/harness.mjs`。道具の記録係は本物の道具と同じ相対パス（`scripts/` の下）に
+ *    置かず、`.harness/bin/` に置いて、影の根の `commands` をそこへ向ける（本物と同じ相対パスに置くと、実行の記録の足場が記録係の記録を
+ *    本物の道具の記録として写し元へ戻し、本物の道具の関数が呼ばれていないと載ることがある）
  *  - テストは回ると `.probe/<名前>` に印を書く（手元の物の土台は読み込まれると `.probe/local-fixture` に書く）
  *  追跡を確かめられない置き場（unverifiable）は、作った影の根の `.git` を消すか（`.git` の無い写し）、`.git` を無い先を指す
  *  `gitdir:` の 1 行のファイルに替えて（git が索引の読み出しを断る）作る（UC-037_tracked_fixture.ts と同じ 2 つの形）。
@@ -44,6 +46,9 @@ export const LOCAL_TEST = 'tests/server/probe_local.local.test.ts'
 /** 間接に読み込む形（indirect を指定したときだけ置く）: 手元の物の土台を読み込む、名前の付かない土台と、それだけを読み込む手元だけのテスト。 */
 export const MID_FIXTURE = 'tests/server/probe_mid_fixture.ts'
 export const INDIRECT_TEST = 'tests/server/probe_indirect.local.test.ts'
+
+/** 道具の記録係の置き場（根からの相対）。実行の記録の範囲（`src/`・`portal/src/`・`portal/static/`・`scripts/`）の外で、git は無視する。 */
+const PROBE_BIN = '.harness/bin'
 
 const temps: string[] = []
 
@@ -92,15 +97,16 @@ mkdirSync(dir, { recursive: true })
 const tool = ${tool}
 appendFileSync(new URL('calls.jsonl', dir), JSON.stringify({ tool, argv: process.argv.slice(${tool === 'process.argv[2]' ? 3 : 2}) }) + '\\n')
 `
+/** 道具の記録係（`.harness/bin/` に置く。印は影の根の `.probe/`）。 */
 const RECORD_PY = (tool: string) => `#!/usr/bin/env python3
 import json, os, sys
-d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".probe")
+d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".probe")
 os.makedirs(d, exist_ok=True)
 with open(os.path.join(d, "calls.jsonl"), "a", encoding="utf-8") as f:
     f.write(json.dumps({"tool": ${JSON.stringify(tool)}, "argv": sys.argv[1:]}) + "\\n")
 `
 const RECORD_TS = (tool: string) => `import { appendFileSync, mkdirSync } from 'node:fs'
-const dir = new URL('../.probe/', import.meta.url)
+const dir = new URL('../../.probe/', import.meta.url)
 mkdirSync(dir, { recursive: true })
 appendFileSync(new URL('calls.jsonl', dir), JSON.stringify({ tool: ${JSON.stringify(tool)}, argv: process.argv.slice(2) }) + '\\n')
 `
@@ -159,9 +165,13 @@ export function makeShadow(opts: ShadowOptions = {}): Shadow44 {
   // テスト以外の検査を記録係に差し替える
   put('.harness/bin/harness.mjs', RECORD_JS("'harness'"))
   put('.harness/bin/record.mjs', RECORD_JS('process.argv[2]'))
-  put('scripts/check_source.py', RECORD_PY('check_source'))
-  put('scripts/check_docs.py', RECORD_PY('check_docs'))
-  put('scripts/list_entries.ts', RECORD_TS('list_entries'))
+  put(`${PROBE_BIN}/check_source.py`, RECORD_PY('check_source'))
+  put(`${PROBE_BIN}/check_docs.py`, RECORD_PY('check_docs'))
+  put(`${PROBE_BIN}/list_entries.ts`, RECORD_TS('list_entries'))
+  const config = JSON.parse(readFileSync(path('harness.config.json'), 'utf8')) as { commands: Record<string, unknown> }
+  config.commands.lint = `python3 ${PROBE_BIN}/check_source.py && python3 ${PROBE_BIN}/check_docs.py`
+  config.commands.list_entries = `npx tsx ${PROBE_BIN}/list_entries.ts`
+  put('harness.config.json', `${JSON.stringify(config, null, 2)}\n`)
   const pkg = JSON.parse(readFileSync(path('package.json'), 'utf8')) as { scripts: Record<string, string> }
   pkg.scripts.typecheck = 'node .harness/bin/record.mjs typecheck'
   put('package.json', `${JSON.stringify(pkg, null, 2)}\n`)

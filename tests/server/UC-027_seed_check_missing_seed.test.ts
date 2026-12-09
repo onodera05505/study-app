@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { ROOT, cleanWorkspaces, makeWorkspace, type Json, type Ws } from './UC-027_fixture.local'
+import { ROOT, cleanWorkspaces, makeWorkspace, type Json, type Ws } from './UC-027_fixture'
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 300_000 })
 

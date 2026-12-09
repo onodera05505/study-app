@@ -145,7 +145,16 @@ export type ToolRun = {
   /** 道具が終えた時点で、作業の場所が影の根の下にあったプロセス（道具のプロセスグループの外に移った子を含む。REQ-675）。 */
   underRoot: number[]
   timedOut: boolean
+  /** 道具を止めたシグナルの名前（自分で終えたときは null）。 */
+  signal: NodeJS.Signals | null
+  /** 道具を起こしてから終えるまでの時間（ミリ秒）。 */
+  elapsedMs: number
 }
+
+/** 失敗の文の頭に置く 1 行: 終了の状態・シグナル・時間切れか・所要時間と、口とプロセスの残り。 */
+export const runHead = (r: ToolRun) =>
+  `終了の状態 ${r.status}・シグナル ${r.signal ?? 'なし'}・時間切れ ${r.timedOut ? 'あり' : 'なし'}・所要 ${(r.elapsedMs / 1000).toFixed(1)} 秒` +
+  `（起こす前の口の持ち主 [${r.heldBefore.join(',')}]・終えた時点の口の持ち主 [${r.portHolders.join(',')}]・残ったプロセス ${r.leftover}）`
 
 /**
  * 運用者のシェルと同じ環境（道具は運用者がシェルから回す）。テストの走り手（`npx vitest`）が子の環境に足した物を外す:
@@ -374,6 +383,7 @@ function runUnlocked(shadow: Shadow, command: string[], opts: { timeoutMs?: numb
   const watched = opts.watchPorts ?? []
   const heldBefore = listeners(watched)
   return new Promise((resolve) => {
+    const startedAt = Date.now()
     const child = spawn(command[0], command.slice(1), {
       cwd: shadow.root,
       env: childEnv(opts.env),
@@ -392,7 +402,8 @@ function runUnlocked(shadow: Shadow, command: string[], opts: { timeoutMs?: numb
       timedOut = true
       kill()
     }, opts.timeoutMs ?? 600_000)
-    child.on('exit', (code) => {
+    child.on('exit', (code, signal) => {
+      const elapsedMs = Date.now() - startedAt
       clearTimeout(timer)
       const leftover = groupSize(child.pid!)
       const portHolders = listeners(watched)
@@ -413,6 +424,8 @@ function runUnlocked(shadow: Shadow, command: string[], opts: { timeoutMs?: numb
           portHolders,
           underRoot,
           timedOut,
+          signal,
+          elapsedMs,
         })
       }, 200)
     })

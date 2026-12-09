@@ -9,8 +9,8 @@
  * 保存先は偽物が受ける 2 つの SQLite（本番と手元）にする。手続きの中の流す前の投入の検査と投入後の突き合わせは
  * 写しの本物を回す。前提（例の名前と契約の errors の when から）:
  * - ok: 組み立てたあと（影の根で ip の投入を組み立てる）。保存先は構造の変更がすべて当たった状態
- * - unknownLearning: 登録簿に無い学び zzz の置き場に、組み立てた投入を置く（その断りだけに当たる。投入を写すのは手元の物の土台
- *   tests/server/UC-027_seed_fixture.local.ts を通す）
+ * - unknownLearning: 登録簿に無い学び zzz の置き場に、組み立てた投入を置く（その断りだけに当たる。投入を写すのは
+ *   tests/server/UC-027_seed_fixture.ts を通す）
  * - seedMissing・mistypedLocalBeforeSeedMissing: fe の置き場の写しに投入を置かない（組み立てる前）
  *
  * 配備の手続き deployPages（`bash scripts/deploy-pages.sh <学び>`）と保存先の回の確かめ checkD1Rounds（`bash scripts/check_d1_rounds.sh <学び> [--local]`）は、
@@ -23,7 +23,7 @@
  */
 
 import { rm } from 'node:fs/promises'
-import { copySeed } from '../../../tests/server/UC-027_seed_fixture.local'
+import { copySeed } from '../../../tests/server/UC-027_seed_fixture'
 import {
   makeShadow,
   OTHER_ACCOUNT,

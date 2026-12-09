@@ -3,7 +3,7 @@
  *  作り手は手元の作業ツリーで、契約の実例（ok）と同じ入力で 5 つの道具を順に回す（入口は CLAUDE.md の「道具を回す操作」の行）。 */
 
 import { describe, expect, it } from 'vitest'
-import { type ToolRun, crashed, runReal } from '../server/UC-037_fixture.local'
+import { type ToolRun, crashed, runReal } from '../server/UC-037_tool_fixture'
 
 describe('UC-038 取り込み・分類・書き直しの結果と手順書の書き換えを、機械で確かめる', () => {
   // @scenario UC-038

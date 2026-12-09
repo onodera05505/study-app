@@ -18,6 +18,7 @@ import {
   checkPortalApi,
   checkSsoFlow,
   crashed,
+  runHead,
   learningDbOf,
   learningDbs,
   removeTemps,
@@ -50,9 +51,9 @@ afterAll(async () => {
 const HEADER = 'X-Frame-Options'
 
 function expectEnded(r: ToolRun, status: number) {
-  expect(r.timedOut, r.out).toBe(false)
-  expect(crashed(r), r.out).toBe(false)
-  expect(r.status, r.out.slice(-6000)).toBe(status)
+  expect(r.timedOut, `${runHead(r)}\n${r.out}`).toBe(false)
+  expect(crashed(r), `${runHead(r)}\n${r.out}`).toBe(false)
+  expect(r.status, `${runHead(r)}\n${r.out.slice(-6000)}`).toBe(status)
 }
 
 // ---------------------------------------------------------------------------
@@ -357,8 +358,8 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
         const closers = [await serveWrong(8790), await serveWrong(8788)]
         try {
           const r = await checkSsoFlow(toolShadow({ stores: false }))
-          expect(r.timedOut, r.out).toBe(false)
-          expect(r.status, r.out.slice(-3000)).toBe(1)
+          expect(r.timedOut, `${runHead(r)}\n${r.out}`).toBe(false)
+          expect(r.status, `${runHead(r)}\n${r.out.slice(-3000)}`).toBe(1)
         } finally {
           for (const close of closers) await close()
         }
@@ -535,7 +536,7 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
     /** @covers REQ-668#screens-failure-kept */
     it('画面の採取が失敗で終えると（論点の一覧が読めない答えを返す配備）、その回が一時の置き場に作った記録が残り、その場所が出力に示される', async () => {
       const x = await shared.fixturesWrongShape()
-      expect(x.r.status, x.r.out.slice(-2000)).toBe(1)
+      expect(x.r.status, `${runHead(x.r)}\n${x.r.out.slice(-2000)}`).toBe(1)
       expectKept(x.r, x.temp)
     })
   })
@@ -609,7 +610,7 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
         (p) => p.release(),
       )
     const expectKeptAlive = (x: { r: ToolRun; alive: boolean; responds: boolean; pid: number }) => {
-      expect(x.r.timedOut, x.r.out.slice(-1500)).toBe(false)
+      expect(x.r.timedOut, `${runHead(x.r)}\n${x.r.out.slice(-1500)}`).toBe(false)
       expect(crashed(x.r), x.r.out.slice(-1500)).toBe(false)
       expect(x.r.heldBefore, '前提: 道具が起こしていないプロセスが口を掴んでいない').toContain(x.pid)
       expect(x.alive, `道具が、道具が起こしていないプロセスを止めた: ${x.r.out.slice(-1500)}`).toBe(true)

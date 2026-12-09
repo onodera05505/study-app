@@ -3,7 +3,7 @@
  *  運用者は文書の検査（checkDocs ＝ `python3 scripts/check_docs.py`）を手元の作業ツリーで 1 回回す。 */
 
 import { describe, expect, it } from 'vitest'
-import { crashed, runReal } from '../server/UC-037_fixture.local'
+import { crashed, runReal } from '../server/UC-037_tool_fixture'
 
 describe('UC-037 配備の前に、文書が現物と食い違っていないことを確かめる', () => {
   // @scenario UC-037

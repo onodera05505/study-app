@@ -1,11 +1,11 @@
 /** UC-027 流す前の投入の検査（checkSeed ＝ `python3 scripts/check_seed.py --data <置き場> [--sql <投入>]`）を、ロードマップ型の学び（登録簿で
  *  roadmap を持つ itc）の投入にかける。ロードマップ型の投入は、回と 1 回の問題数と印を登録簿の値と突き合わせる所を通る。
- *  作業場は学びの置き場の写し（UC-027_fixture.local.ts の makeWorkspace）で、投入は写しの上で組み立てる。原本の data/ は書き換えない。 */
+ *  作業場は学びの置き場の写し（UC-027_fixture.ts の makeWorkspace）で、投入は写しの上で組み立てる。原本の data/ は書き換えない。 */
 
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { ROOT, buildSeed, cleanWorkspaces, makeWorkspace, type Ws } from './UC-027_fixture.local'
+import { ROOT, buildSeed, cleanWorkspaces, makeWorkspace, type Ws } from './UC-027_fixture'
 
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 300_000 })
 

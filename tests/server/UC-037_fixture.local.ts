@@ -7,17 +7,18 @@
  *  影の根（toolShadow）は、リポジトリを一時の置き場に写した物。重い置き場（data・public・node_modules など）はリンクにし、
  *  ほかは写す（APFS では複製の印だけの写し）。前提はその上で書き換えて作り、リポジトリは書き換えない。
  *  道具は影の根の写しを、影の根を作業の場所にして回す（道具が自分の置き場から根を引いても、作業の場所から引いても、影の根を読む）。
+ *  道具を回す関数（runTool・runReal・crashed）は UC-037_tool_fixture.ts。
  *  git を指定した影の根は git の作業ツリーで、索引にはリポジトリが追跡するパス（リポジトリの索引の並び）だけを入れる
  *  （リンクにした置き場の下のパスも、リポジトリが追跡していれば索引にある。写した追跡しないファイルは索引に無い）。 */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { ROOT, crashed, runReal, runTool, type ToolRun } from './UC-037_tool_fixture'
 
-export const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
+export { ROOT, crashed, runReal, type ToolRun }
 
 /** 写さずにリンクにする最上位の置き場（重いか、道具が書かない物）。 */
 const LINKED = new Set(['coverage', 'data', 'public', 'node_modules', '.harness', 'apm_modules', 'backups', 'full', 'dist', '.wrangler'])
@@ -38,8 +39,6 @@ export type Shadow = {
   /** 道具を回す（`python3 scripts/<script> <args>`。作業の場所は影の根） */
   run: (script: string, args?: string[], env?: Record<string, string>) => ToolRun
 }
-
-export type ToolRun = { status: number | null; stdout: string; stderr: string; out: string }
 
 /**
  * 影の根を作る。copyData は、リンクでなく写しにする学びの置き場の中の物（`data/` からの相対。`ap/classified` のように学びの中の 1 つの置き場でもよい）。
@@ -114,19 +113,3 @@ function trackLikeRepository(root: string): void {
   git(root, ['init', '-q'])
   git(root, ['update-index', '-z', '--index-info'], git(ROOT, ['ls-files', '-s', '-z']))
 }
-
-/** root を作業の場所にして、root の写しの道具を回す。 */
-export function runTool(root: string, script: string, args: string[] = [], env: Record<string, string> = {}): ToolRun {
-  const file = join(root, 'scripts', script)
-  if (!existsSync(file)) throw new Error(`入口 scripts/${script} が無い`)
-  const r = spawnSync('python3', [file, ...args], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 300_000, env: { ...process.env, ...env } })
-  const stdout = r.stdout ?? ''
-  const stderr = r.stderr ?? ''
-  return { status: r.status, stdout, stderr, out: `${stdout}\n${stderr}`.split(root).join('<root>') }
-}
-
-/** リポジトリのまま道具を回す（読むだけの道具に限る）。 */
-export const runReal = (script: string, args: string[] = []): ToolRun => runTool(ROOT, script, args)
-
-/** 名前の無い例外で落ちていないこと（今の動きを写した要件は、名前の無い止まりを決めていない）。 */
-export const crashed = (r: ToolRun) => /Traceback \(most recent call last\)/.test(r.stderr)

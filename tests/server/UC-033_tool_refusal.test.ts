@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { type ToolRun, dataShadow, refusalOf, removeTemps, runTool } from './UC-033_fixture.local'
+import { type ToolRun, dataShadow, refusalOf, removeTemps, runTool } from './UC-033_tool_fixture'
 
 /**
  * UC-033 の REQ-571: 作り手と運用者が手元で回す道具が、自分の持ち物の操作の契約の errors に当たって止まるとき、

@@ -4,7 +4,7 @@ title: 書き手と担当に渡す束を作り、教材の手入れと学びの�
 actor: ACT-07
 goal: GOAL-11
 status: active
-phase: 実装
+phase: 完了
 ---
 
 # UC-042 書き手と担当に渡す束を作り、教材の手入れと学びの追加を道具で回す
