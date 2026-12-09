@@ -122,6 +122,9 @@
     "error_code_pattern": "\"([A-Z][A-Z_]*)\"\\s*:"
   },
   "br_pattern": "@covers\\s+(BR-\\d{3})(?!\\d)",
+  "comments": {
+    "none": "コメントを禁止する範囲をまだ決めていない。今あるコメントの数を測り、掃除した置き場から dirs に足していく"
+  },
   "entry": {
     "none": "テストは 2 つの app の default export（src/server/index.ts・portal/src/index.ts）をそのまま呼ぶ。組み立ての入口とテスト用の入口を分けていない"
   }
