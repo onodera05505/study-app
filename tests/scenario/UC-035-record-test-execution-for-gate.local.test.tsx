@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { ROOT, hitsOf, lineOf, placeRecord, recordPlace, removeTemps, runRecorded, sectionsOf } from '../server/UC-035_fixture.local'
+import { RECORD_FILE, ROOT, hitsOf, lineOf, placeRecord, recordPlace, removeTemps, runRecorded, sectionsOf } from '../server/UC-035_fixture.local'
 
 afterAll(async () => {
   await removeTemps()
@@ -22,7 +22,7 @@ describe('UC-035 テストを回して実行の記録を書き出す', () => {
     // 4. 運用者が、書き出された実行の記録を門に渡す（門が読む置き場に記録がある）
     const report = (JSON.parse(readFileSync(join(ROOT, 'harness.config.json'), 'utf8')) as { coverage: { report: string } }).coverage.report
     const records = placeRecord(place)
-    expect(report, '門が読む置き場が coverage/lcov.info でない').toBe('coverage/lcov.info')
+    expect(report, `門が読む置き場が ${RECORD_FILE} でない`).toBe(RECORD_FILE)
     expect(records, '実行の記録が書き出されていない').not.toBeNull()
     const py = 'scripts/uc035_tool.py'
     expect(hitsOf(sectionsOf(place, records!, py), lineOf(py, "print('python from copy')")), '写しで動いた道具が写し元として載っていない').toBeGreaterThan(0)

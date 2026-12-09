@@ -7,6 +7,8 @@
 """
 import atexit
 import configparser
+import hashlib
+import json
 import os
 import tempfile
 
@@ -26,6 +28,24 @@ def _writable(directory: str) -> bool:
         return True
     except Exception:
         return False
+
+
+def _digests_of(paths) -> dict:
+    digests = {}
+    for path in paths:
+        try:
+            with open(path, "rb") as f:
+                digests[path] = hashlib.sha256(f.read()).hexdigest()
+        except OSError:
+            continue
+    return digests
+
+
+def _write_sources_beside(data) -> None:
+    directory, name = os.path.split(data.data_filename())
+    sources = os.path.join(directory, "sources" + name[len(".coverage"):] + ".json")
+    with open(sources, "w", encoding="utf-8") as f:
+        json.dump(_digests_of(data.measured_files()), f)
 
 
 def _start() -> None:
@@ -48,13 +68,19 @@ def _start() -> None:
     def _save() -> None:
         try:
             cov.stop()
-            cov.save()
+            data = cov.get_data()
+            data.write()
         except BaseException:
             # 書けなかった記録は捨てる（後片付けでもう一度失敗しないよう、閉じる物も手放す）
             try:
                 cov._data_to_close.clear()
             except Exception:
                 pass
+            return
+        try:
+            _write_sources_beside(data)
+        except Exception:
+            return
 
     # coverage 自身の後片付け（止めるだけ。保存はしない）より先に、ここで保存する
     atexit.register(_save)
