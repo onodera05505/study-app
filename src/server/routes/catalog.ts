@@ -46,7 +46,17 @@ catalogRoutes.get('/fields', async (c) => {
   // 試験の並び順（資格版はストラテジ→マネジメント→テクノロジ、ロードマップ型は自前の分野）に揃える
   const order = examOf(c.env.EXAM).fields
   rows.sort((a, b) => order.indexOf(a.field) - order.indexOf(b.field))
-  return c.json({ fields: rows })
+  return c.json({
+    fields: rows.map((r) => ({
+      field: r.field,
+      topics: r.topics,
+      questions: r.questions,
+      understood: r.understood,
+      partly: r.partly,
+      untouched: r.untouched,
+      unanswered: r.unanswered,
+    })),
+  })
 })
 
 /** 分野配下の単元。理解した数は lib/understanding の段階で数える。 */
@@ -80,7 +90,17 @@ catalogRoutes.get('/categories', async (c) => {
      GROUP BY s.middle_no, s.middle, s.major, s.field
      ORDER BY s.middle_no
   `)
-  return c.json({ categories: rows })
+  return c.json({
+    categories: rows.map((r) => ({
+      middleNo: r.middleNo,
+      middle: r.middle,
+      major: r.major,
+      field: r.field,
+      topics: r.topics,
+      questions: r.questions,
+      understood: r.understood,
+    })),
+  })
 })
 
 const topicQuery = z.object({
@@ -105,7 +125,10 @@ async function unitStructureOf(db: Db, middleNo: number): Promise<UnitStructure 
     `),
   ])
   if (!plan || groups.length === 0) return null
-  return { overview: plan.overview, groups }
+  return {
+    overview: plan.overview,
+    groups: groups.map((g) => ({ no: g.no, name: g.name, description: g.description })),
+  }
 }
 
 /** 論点一覧。並びは structure（学びの種類で決まる一覧の並び）か recommended（おすすめ順）。
@@ -194,10 +217,24 @@ catalogRoutes.get('/topics', async (c) => {
   return c.json({
     structure,
     topics: rows.map((r) => ({
-      ...r,
-      frequencyTier: frequencyTierOf(r.questionCount, roadmap),
+      id: r.id,
+      term: r.term,
+      subtitle: r.subtitle,
+      questionCount: r.questionCount,
+      status: r.status,
+      statusSource: r.statusSource,
+      field: r.field,
+      middle: r.middle,
+      itemNo: r.itemNo,
+      itemName: r.itemName,
       // まとまりの番号は単元の構成を添えたときだけ意味を持つ
       groupNo: structure ? r.groupNo : null,
+      isNew: r.isNew,
+      sortOrder: r.sortOrder,
+      round: r.round,
+      roundLabel: r.roundLabel,
+      tier: r.tier,
+      frequencyTier: frequencyTierOf(r.questionCount, roadmap),
     })),
   })
 })
@@ -437,7 +474,7 @@ catalogRoutes.get('/glossary', async (c) => {
   `)
   // 個人ごとの内容ではないが、ログインしている人にしか返らない経路なので private。
   c.header('Cache-Control', 'private, max-age=3600')
-  return c.json({ glossary: rows })
+  return c.json({ glossary: rows.map((r) => ({ term: r.term, brief: r.brief, topicId: r.topicId })) })
 })
 
 /** 過去問の一覧（回ごと）。過去問実践の入口で使う。 */
@@ -469,5 +506,13 @@ catalogRoutes.get('/exams', async (c) => {
   // ロードマップ型は最初の回から順に並べる。資格版は新しい回が先で、同じ年度は
   // 秋期（a）・10 月（o）・特別（tokubetsu）・春期（h）の順。順位は SEASON_RANK が持つ。
   if (!examOf(c.env.EXAM).roadmap) rows.sort((x, y) => compareExam(y.exam, x.exam))
-  return c.json({ exams: rows })
+  return c.json({
+    exams: rows.map((r) => ({
+      exam: r.exam,
+      examLabel: r.examLabel,
+      questions: r.questions,
+      attempts: r.attempts,
+      bestScore: r.bestScore,
+    })),
+  })
 })

@@ -118,7 +118,14 @@ api.get('/me', async (c) => {
       FROM topics t
       ${joinStatus(userId, roadmap)}
   `)
-  const recent = await db.all(sql`
+  const recent = await db.all<{
+    id: string
+    kind: string
+    scopeLabel: string
+    questionCount: number
+    correctCount: number | null
+    finishedAt: number | null
+  }>(sql`
     SELECT id, kind, scope_label AS scopeLabel, question_count AS questionCount,
            correct_count AS correctCount, finished_at AS finishedAt
       FROM sessions
@@ -134,14 +141,21 @@ api.get('/me', async (c) => {
   const days = visitRows.map((r) => r.day)
 
   return c.json({
-    user: c.get('user'),
+    user: { id: c.get('user').id, name: c.get('user').name, role: c.get('user').role },
     topics: {
       total: topics?.total ?? 0,
       understood: topics?.understood ?? 0,
       partly: topics?.partly ?? 0,
     },
-    recentSessions: recent,
-    nextTopics: next,
+    recentSessions: recent.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      scopeLabel: r.scopeLabel,
+      questionCount: r.questionCount,
+      correctCount: r.correctCount,
+      finishedAt: r.finishedAt,
+    })),
+    nextTopics: next.map((t) => ({ id: t.id, term: t.term, questionCount: t.questionCount, field: t.field })),
     visits: {
       today,
       streak: streakFrom(days, today),

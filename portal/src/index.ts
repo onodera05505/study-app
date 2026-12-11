@@ -241,7 +241,7 @@ export function createApp(registry: Learning[]) {
   // @operation UC-013#getMe
   api.get('/me', async (c) => {
     const a = c.get('account')
-    return c.json({ account: a, grants: await grantsOf(c.env, a.id) })
+    return c.json({ account: { id: a.id, email: a.email, name: a.name, role: a.role }, grants: await grantsOf(c.env, a.id) })
   })
 
   // @implements REQ-209, REQ-210, REQ-212, BR-007
@@ -274,7 +274,16 @@ export function createApp(registry: Learning[]) {
               (SELECT GROUP_CONCAT(g.learning) FROM grants g WHERE g.account_id = a.id) AS grants
          FROM accounts a ORDER BY a.created_at`,
     ).all<{ id: string; email: string; name: string; role: string; createdAt: number; grants: string | null }>()
-    return c.json({ accounts: (rows.results ?? []).map((r) => ({ ...r, grants: r.grants ? r.grants.split(',').sort() : [] })) })
+    return c.json({
+      accounts: (rows.results ?? []).map((r) => ({
+        id: r.id,
+        email: r.email,
+        name: r.name,
+        role: r.role,
+        createdAt: r.createdAt,
+        grants: r.grants ? r.grants.split(',').sort() : [],
+      })),
+    })
   })
 
   // @implements REQ-163, REQ-164, REQ-405

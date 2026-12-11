@@ -162,7 +162,22 @@ sessionRoutes.get('/current', async (c) => {
   const answered = await db.get<{ n: number }>(
     sql`SELECT COUNT(*) AS n FROM session_questions WHERE session_id = ${s.id} AND result <> 0`,
   )
-  return c.json({ session: { ...s, answered: answered?.n ?? 0 } })
+  return c.json({
+    session: {
+      id: s.id,
+      userId: s.userId,
+      kind: s.kind,
+      status: s.status,
+      sourceExam: s.sourceExam,
+      scopeLabel: s.scopeLabel,
+      timeLimitSec: s.timeLimitSec,
+      questionCount: s.questionCount,
+      correctCount: s.correctCount,
+      startedAt: s.startedAt,
+      finishedAt: s.finishedAt,
+      answered: answered?.n ?? 0,
+    },
+  })
 })
 
 /** 進行中のテストを破棄する。 */
@@ -451,8 +466,20 @@ sessionRoutes.get('/:id', async (c) => {
   const expired = isExpired(s)
 
   return c.json({
-    session: s,
-    overall: { ...agg.total, pct: overallPct },
+    session: {
+      id: s.id,
+      userId: s.userId,
+      kind: s.kind,
+      status: s.status,
+      sourceExam: s.sourceExam,
+      scopeLabel: s.scopeLabel,
+      timeLimitSec: s.timeLimitSec,
+      questionCount: s.questionCount,
+      correctCount: s.correctCount,
+      startedAt: s.startedAt,
+      finishedAt: s.finishedAt,
+    },
+    overall: { total: agg.total.total, correct: agg.total.correct, pct: overallPct },
     fields,
     passed,
     expired,
@@ -492,7 +519,16 @@ sessionRoutes.get('/:id', async (c) => {
 sessionRoutes.get('/', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
-  const rows = await db.all(sql`
+  const rows = await db.all<{
+    id: string
+    kind: string
+    scopeLabel: string
+    questionCount: number
+    correctCount: number | null
+    startedAt: number
+    finishedAt: number | null
+    sourceExam: string | null
+  }>(sql`
     SELECT id, kind, scope_label AS scopeLabel, question_count AS questionCount,
            correct_count AS correctCount, started_at AS startedAt, finished_at AS finishedAt,
            source_exam AS sourceExam
@@ -501,5 +537,16 @@ sessionRoutes.get('/', async (c) => {
      ORDER BY finished_at DESC
      LIMIT 50
   `)
-  return c.json({ sessions: rows })
+  return c.json({
+    sessions: rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      scopeLabel: r.scopeLabel,
+      questionCount: r.questionCount,
+      correctCount: r.correctCount,
+      startedAt: r.startedAt,
+      finishedAt: r.finishedAt,
+      sourceExam: r.sourceExam,
+    })),
+  })
 })
