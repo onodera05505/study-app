@@ -4,8 +4,8 @@ dependencies:
 - repo_url: tsay-dev/harness
   name: develop-core
   host: github.com
-  resolved_commit: 1ce5b0e047f73ecab20405edb01867fd6c90c684
-  resolved_ref: 1ce5b0e047f73ecab20405edb01867fd6c90c684
+  resolved_commit: ecf71a46d88741d0bdeea9307a6bb4f3fbec27a9
+  resolved_ref: ecf71a46d88741d0bdeea9307a6bb4f3fbec27a9
   version: 1.0.0
   virtual_path: packages/develop-core
   is_virtual: true
@@ -72,12 +72,12 @@ dependencies:
     .agents/skills/develop/references/commit.md: sha256:0d9821b9d4f601ed852da56be5bbe9bc164e780dd8b7a325bf3feaa752901bae
     .agents/skills/docs-migrate/SKILL.md: sha256:0b9c1c87b95c0c3643c7429a8541b76ba68db524d85152c04844473e3bda1857
     .claude/agents/attacker.md: sha256:8ca8c919ac6b2cee5ea474e03cdefe03105464c6ea5a596c15ce2dab9e5e3a33
-    .claude/agents/implementer.md: sha256:3aa8146d802d50d89da5359a271e4e95545081e2963ff24b2a5bfa80ad3e0624
+    .claude/agents/implementer.md: sha256:755550ee1c8aab5db907a2ae303d2ce358775f5ba9b74529461f8a52a683b499
     .claude/agents/reviewer.md: sha256:8de8f1d16d404f2f91acfc56c303e0ab6eac73e91e4298c89251af3dca998785
     .claude/agents/spec-author.md: sha256:30c0d853d5106b587f094bc7876f2eb0da4a17e5d89ab6958295ac2970a704b2
     .claude/agents/test-author.md: sha256:08c7663f67077e6254e8c1ea2eb25044c8a81c2fbc28ba821d88913728948198
-    .claude/rules/comments.md: sha256:f40f7ac1c25b73f50440cc1ffdd94dadae809dede2690b77053770f5f947c82d
-    .claude/rules/docs.md: sha256:8cd99474c715524b5ef203c732ee7345bd3704e56795ca9dbfd2fa5e1a7742c4
+    .claude/rules/comments.md: sha256:c8664b92a632b38a5ddfaee2060f25281f29339cad29ddc445fb91221864d377
+    .claude/rules/docs.md: sha256:779d823724657eea91c7293821aa66c1adf8ef6ab1d0f97b2dd921eb7299a4ce
     .claude/skills/attack/SKILL.md: sha256:156d7e815731987aa6fc98b32c448183891522f45c0db6faf721a4eb2e6c77a5
     .claude/skills/develop/SKILL.md: sha256:f8488fadde9fd8ab9d485365aae883e3756c5934f40b8d3e58c1d7bfafbffa56
     .claude/skills/develop/references/adr.md: sha256:0f8e4c8bb084c2bb38f7db8d330255d9ed1a24905d548170426fc7ceae101742
@@ -85,36 +85,36 @@ dependencies:
     .claude/skills/develop/references/commit.md: sha256:0d9821b9d4f601ed852da56be5bbe9bc164e780dd8b7a325bf3feaa752901bae
     .claude/skills/docs-migrate/SKILL.md: sha256:0b9c1c87b95c0c3643c7429a8541b76ba68db524d85152c04844473e3bda1857
     .codex/agents/attacker.toml: sha256:95b302f1f13b03f28a6b71a450adaba3e1aec5161ef286d3e3fa314038e5c519
-    .codex/agents/implementer.toml: sha256:b686dd07cc0b6e6c762e430a78b572613959b56772cb05b99589016e2f17668c
+    .codex/agents/implementer.toml: sha256:0f2a17890e1f5f9b4acdc2e48d21e788fefa1c6e9d2b96d14e9b81c00e161c09
     .codex/agents/reviewer.toml: sha256:4ce54be3707b31f623336ef1d33cbbaa687c63105e6d57f3d10aade51229b91b
     .codex/agents/spec-author.toml: sha256:f02c0e08a970aaf79f1cbb48f271db1e9278a7b4522e45c76d07a70b04e5efc6
     .codex/agents/test-author.toml: sha256:9bbfda63d92966cf9f83cd76c8e4d0b19b5ab37bd360f1466975a72d0b3e1b0c
     .cursor/agents/attacker.md: sha256:8ca8c919ac6b2cee5ea474e03cdefe03105464c6ea5a596c15ce2dab9e5e3a33
-    .cursor/agents/implementer.md: sha256:3aa8146d802d50d89da5359a271e4e95545081e2963ff24b2a5bfa80ad3e0624
+    .cursor/agents/implementer.md: sha256:755550ee1c8aab5db907a2ae303d2ce358775f5ba9b74529461f8a52a683b499
     .cursor/agents/reviewer.md: sha256:8de8f1d16d404f2f91acfc56c303e0ab6eac73e91e4298c89251af3dca998785
     .cursor/agents/spec-author.md: sha256:30c0d853d5106b587f094bc7876f2eb0da4a17e5d89ab6958295ac2970a704b2
     .cursor/agents/test-author.md: sha256:08c7663f67077e6254e8c1ea2eb25044c8a81c2fbc28ba821d88913728948198
-    .cursor/rules/comments.mdc: sha256:5e07482aed4e9dcd687249e20d5ac645ed08850b663426338fc36b0f1e63ac21
-    .cursor/rules/docs.mdc: sha256:4a149508b56e0d161e5b8e7c29b4209e3e7d1a476ceacc1988a3bbb3990105c0
+    .cursor/rules/comments.mdc: sha256:b372de5f35f90f29a00e741fc8a7c6d29ca085251fd05513d36498d1417e7b2c
+    .cursor/rules/docs.mdc: sha256:67486702abc6c08c7505d8a8740280bc3764ae8913c243a8cde8b83362ce9b32
     .grok/agents/attacker.md: sha256:8ca8c919ac6b2cee5ea474e03cdefe03105464c6ea5a596c15ce2dab9e5e3a33
-    .grok/agents/implementer.md: sha256:3aa8146d802d50d89da5359a271e4e95545081e2963ff24b2a5bfa80ad3e0624
+    .grok/agents/implementer.md: sha256:755550ee1c8aab5db907a2ae303d2ce358775f5ba9b74529461f8a52a683b499
     .grok/agents/reviewer.md: sha256:8de8f1d16d404f2f91acfc56c303e0ab6eac73e91e4298c89251af3dca998785
     .grok/agents/spec-author.md: sha256:30c0d853d5106b587f094bc7876f2eb0da4a17e5d89ab6958295ac2970a704b2
     .grok/agents/test-author.md: sha256:08c7663f67077e6254e8c1ea2eb25044c8a81c2fbc28ba821d88913728948198
-    .grok/rules/comments.instructions.md: sha256:a4305e7fe7fe3f24b80205c85d620384e472fdc4d20481c23368c2be9c5c9809
-    .grok/rules/docs.instructions.md: sha256:9f75ad805c6eb1afa4487325421c51394d9471ed633e71e674c0d493f1ad767a
+    .grok/rules/comments.instructions.md: sha256:28a04d87a1040bc7fa633ada99ab8c7f05e0b365fa3c4bac1d92668ba9a599f4
+    .grok/rules/docs.instructions.md: sha256:e9aecc0680eb41aad87f0a3db4debca25705e6155924f7b72496b7192879403a
     .grok/skills/attack/SKILL.md: sha256:156d7e815731987aa6fc98b32c448183891522f45c0db6faf721a4eb2e6c77a5
     .grok/skills/develop/SKILL.md: sha256:f8488fadde9fd8ab9d485365aae883e3756c5934f40b8d3e58c1d7bfafbffa56
     .grok/skills/develop/references/adr.md: sha256:0f8e4c8bb084c2bb38f7db8d330255d9ed1a24905d548170426fc7ceae101742
     .grok/skills/develop/references/bundles.md: sha256:cc24b6369fa36d73a9448d7b5b1d88bdf4469b53c3ead8035344cfa25120c444
     .grok/skills/develop/references/commit.md: sha256:0d9821b9d4f601ed852da56be5bbe9bc164e780dd8b7a325bf3feaa752901bae
     .grok/skills/docs-migrate/SKILL.md: sha256:0b9c1c87b95c0c3643c7429a8541b76ba68db524d85152c04844473e3bda1857
-  content_hash: sha256:a94a6897f92ca4bb6f3e10653aeb6f2ef547fd568566c2c55cff57af17a1b274
+  content_hash: sha256:1ece15a67f8db095c825e26993ead2233839ecb7700d8bffddad856acda393e7
 - repo_url: tsay-dev/harness
   name: grilling
   host: github.com
-  resolved_commit: 1ce5b0e047f73ecab20405edb01867fd6c90c684
-  resolved_ref: 1ce5b0e047f73ecab20405edb01867fd6c90c684
+  resolved_commit: ecf71a46d88741d0bdeea9307a6bb4f3fbec27a9
+  resolved_ref: ecf71a46d88741d0bdeea9307a6bb4f3fbec27a9
   version: 1.0.0
   virtual_path: packages/grilling
   is_virtual: true
@@ -143,8 +143,8 @@ dependencies:
 - repo_url: tsay-dev/harness
   name: rules-cloudflare-hono-react
   host: github.com
-  resolved_commit: 1ce5b0e047f73ecab20405edb01867fd6c90c684
-  resolved_ref: 1ce5b0e047f73ecab20405edb01867fd6c90c684
+  resolved_commit: ecf71a46d88741d0bdeea9307a6bb4f3fbec27a9
+  resolved_ref: ecf71a46d88741d0bdeea9307a6bb4f3fbec27a9
   version: 1.0.0
   virtual_path: packages/rules-cloudflare-hono-react
   is_virtual: true
@@ -227,8 +227,8 @@ dependencies:
 - repo_url: tsay-dev/harness
   name: rules-hono-react-spa
   host: github.com
-  resolved_commit: 1ce5b0e047f73ecab20405edb01867fd6c90c684
-  resolved_ref: 1ce5b0e047f73ecab20405edb01867fd6c90c684
+  resolved_commit: ecf71a46d88741d0bdeea9307a6bb4f3fbec27a9
+  resolved_ref: ecf71a46d88741d0bdeea9307a6bb4f3fbec27a9
   version: 1.0.0
   virtual_path: packages/rules-hono-react-spa
   is_virtual: true
@@ -246,16 +246,16 @@ dependencies:
   - .grok/rules/frontend-dataflow.instructions.md
   - .grok/rules/frontend-routing.instructions.md
   deployed_file_hashes:
-    .claude/rules/common-lint.md: sha256:1f27d308711186e81223a155a6022d50f3ee7e4fdcc3305cb68f20e3690b69da
+    .claude/rules/common-lint.md: sha256:e8c7a03ceca9b1686de16ce94faf6c89bcd0a42ebdfc6233197fac57fd4c498f
     .claude/rules/frontend-dataflow.md: sha256:b03b2e30963bd3cce5565f93e9e2501429bb1c3b5d218fdc647cbd049f3d9be0
     .claude/rules/frontend-routing.md: sha256:16bd1bb754c02a70ec6242a3be23e6004b7ff5cdd06aca6c6f80cbac1c0ddf9b
-    .cursor/rules/common-lint.mdc: sha256:872592c05fdf75c1690755fac3d5fbc687cbc13030f52cf50be38e65caa82879
+    .cursor/rules/common-lint.mdc: sha256:5ab33cf90abd25f663fde1b9c959727d5e2d92c60d2881475bdabc5a1300af75
     .cursor/rules/frontend-dataflow.mdc: sha256:4d3f32681926873aa05f455c96476d485b4d91c1427deb7c96d5c58a5264d14d
     .cursor/rules/frontend-routing.mdc: sha256:811b87435c3b4da084a6ae818deb335a7059f9cf67b023a82f42242e59ebce77
-    .grok/rules/common-lint.instructions.md: sha256:1beee499a1989437479fec1477b2e8c06e9860ecf47cdbf5dddada124bb91533
+    .grok/rules/common-lint.instructions.md: sha256:81d8f0a91217f49f17a71fc41906fd204d5b53b6996c6d76c968a9d90e0faa64
     .grok/rules/frontend-dataflow.instructions.md: sha256:3da89b35f27a72643b96176d0587c2ab162282f7527cb2a11a04d8f74c23ae7a
     .grok/rules/frontend-routing.instructions.md: sha256:60e5c56f8b3ce346e476b6d6a4076b2d81c7fdc9c28374a6750f46b640858486
-  content_hash: sha256:9572007051a222ae1bfb12a89860c673b1e55a0c607cff1a64efe3204d886d34
+  content_hash: sha256:be32a63df09611052213ad41d0f580aa142ba1a495442c514987280de08ab016
 deployments:
 - kind: project-relative
   target: claude
@@ -274,7 +274,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/develop-core
   active_owner: tsay-dev/harness/packages/develop-core
-  content_hash: sha256:3aa8146d802d50d89da5359a271e4e95545081e2963ff24b2a5bfa80ad3e0624
+  content_hash: sha256:755550ee1c8aab5db907a2ae303d2ce358775f5ba9b74529461f8a52a683b499
 - kind: project-relative
   target: claude
   value: .claude/agents/reviewer.md
@@ -364,7 +364,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/develop-core
   active_owner: tsay-dev/harness/packages/develop-core
-  content_hash: sha256:f40f7ac1c25b73f50440cc1ffdd94dadae809dede2690b77053770f5f947c82d
+  content_hash: sha256:c8664b92a632b38a5ddfaee2060f25281f29339cad29ddc445fb91221864d377
 - kind: project-relative
   target: claude
   value: .claude/rules/common-coding.md
@@ -391,7 +391,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/rules-hono-react-spa
   active_owner: tsay-dev/harness/packages/rules-hono-react-spa
-  content_hash: sha256:1f27d308711186e81223a155a6022d50f3ee7e4fdcc3305cb68f20e3690b69da
+  content_hash: sha256:e8c7a03ceca9b1686de16ce94faf6c89bcd0a42ebdfc6233197fac57fd4c498f
 - kind: project-relative
   target: claude
   value: .claude/rules/common-testing.md
@@ -409,7 +409,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/develop-core
   active_owner: tsay-dev/harness/packages/develop-core
-  content_hash: sha256:8cd99474c715524b5ef203c732ee7345bd3704e56795ca9dbfd2fa5e1a7742c4
+  content_hash: sha256:779d823724657eea91c7293821aa66c1adf8ef6ab1d0f97b2dd921eb7299a4ce
 - kind: project-relative
   target: claude
   value: .claude/rules/frontend-dataflow.md
@@ -706,7 +706,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/develop-core
   active_owner: tsay-dev/harness/packages/develop-core
-  content_hash: sha256:b686dd07cc0b6e6c762e430a78b572613959b56772cb05b99589016e2f17668c
+  content_hash: sha256:0f2a17890e1f5f9b4acdc2e48d21e788fefa1c6e9d2b96d14e9b81c00e161c09
 - kind: project-relative
   target: codex
   value: .codex/agents/reviewer.toml
@@ -751,7 +751,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/develop-core
   active_owner: tsay-dev/harness/packages/develop-core
-  content_hash: sha256:3aa8146d802d50d89da5359a271e4e95545081e2963ff24b2a5bfa80ad3e0624
+  content_hash: sha256:755550ee1c8aab5db907a2ae303d2ce358775f5ba9b74529461f8a52a683b499
 - kind: project-relative
   target: cursor
   value: .cursor/agents/reviewer.md
@@ -841,7 +841,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/develop-core
   active_owner: tsay-dev/harness/packages/develop-core
-  content_hash: sha256:5e07482aed4e9dcd687249e20d5ac645ed08850b663426338fc36b0f1e63ac21
+  content_hash: sha256:b372de5f35f90f29a00e741fc8a7c6d29ca085251fd05513d36498d1417e7b2c
 - kind: project-relative
   target: cursor
   value: .cursor/rules/common-coding.mdc
@@ -868,7 +868,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/rules-hono-react-spa
   active_owner: tsay-dev/harness/packages/rules-hono-react-spa
-  content_hash: sha256:872592c05fdf75c1690755fac3d5fbc687cbc13030f52cf50be38e65caa82879
+  content_hash: sha256:5ab33cf90abd25f663fde1b9c959727d5e2d92c60d2881475bdabc5a1300af75
 - kind: project-relative
   target: cursor
   value: .cursor/rules/common-testing.mdc
@@ -886,7 +886,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/develop-core
   active_owner: tsay-dev/harness/packages/develop-core
-  content_hash: sha256:4a149508b56e0d161e5b8e7c29b4209e3e7d1a476ceacc1988a3bbb3990105c0
+  content_hash: sha256:67486702abc6c08c7505d8a8740280bc3764ae8913c243a8cde8b83362ce9b32
 - kind: project-relative
   target: cursor
   value: .cursor/rules/frontend-dataflow.mdc
@@ -949,7 +949,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/develop-core
   active_owner: tsay-dev/harness/packages/develop-core
-  content_hash: sha256:3aa8146d802d50d89da5359a271e4e95545081e2963ff24b2a5bfa80ad3e0624
+  content_hash: sha256:755550ee1c8aab5db907a2ae303d2ce358775f5ba9b74529461f8a52a683b499
 - kind: project-relative
   target: grok-build
   value: .grok/agents/reviewer.md
@@ -1039,7 +1039,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/develop-core
   active_owner: tsay-dev/harness/packages/develop-core
-  content_hash: sha256:a4305e7fe7fe3f24b80205c85d620384e472fdc4d20481c23368c2be9c5c9809
+  content_hash: sha256:28a04d87a1040bc7fa633ada99ab8c7f05e0b365fa3c4bac1d92668ba9a599f4
 - kind: project-relative
   target: grok-build
   value: .grok/rules/common-coding.instructions.md
@@ -1066,7 +1066,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/rules-hono-react-spa
   active_owner: tsay-dev/harness/packages/rules-hono-react-spa
-  content_hash: sha256:1beee499a1989437479fec1477b2e8c06e9860ecf47cdbf5dddada124bb91533
+  content_hash: sha256:81d8f0a91217f49f17a71fc41906fd204d5b53b6996c6d76c968a9d90e0faa64
 - kind: project-relative
   target: grok-build
   value: .grok/rules/common-testing.instructions.md
@@ -1084,7 +1084,7 @@ deployments:
   owners:
   - tsay-dev/harness/packages/develop-core
   active_owner: tsay-dev/harness/packages/develop-core
-  content_hash: sha256:9f75ad805c6eb1afa4487325421c51394d9471ed633e71e674c0d493f1ad767a
+  content_hash: sha256:e9aecc0680eb41aad87f0a3db4debca25705e6155924f7b72496b7192879403a
 - kind: project-relative
   target: grok-build
   value: .grok/rules/frontend-dataflow.instructions.md

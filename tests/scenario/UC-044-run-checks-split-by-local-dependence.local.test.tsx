@@ -9,10 +9,8 @@
  *  本番の保存先・配備の道具には触れない。 */
 
 import { afterAll, describe, expect, it } from 'vitest'
-import { makeShadow, removeTemps, runPortableChecks } from '../server/UC-044_fixture.local'
+import { RECORD_GATE, makeShadow, removeTemps, runPortableChecks } from '../server/UC-044_fixture.local'
 
-/** 実行の記録の門は、原本 harness の `lint coverage`。名前として示されるのはその語。 */
-const RECORD_GATE = 'coverage'
 
 afterAll(async () => {
   await removeTemps()

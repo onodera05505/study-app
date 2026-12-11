@@ -65,7 +65,21 @@ export const TOOLS: Record<string, string> = {
     '  echo "never"',
     'fi',
     "printf 'shell wrote\\n' > \"$2\"",
-    'exit 4',
+    'last() {',
+    '  false',
+    '  return',
+    '}',
+    'pick() {',
+    '  [ "$1" = used ]',
+    '  local hit=$?',
+    '  return $((hit + 2))',
+    '}',
+    'last',
+    'echo "shell last $?"',
+    'pick "$1"',
+    'code=$?',
+    'echo "shell picked $code"',
+    'exit $((code + 2))',
     '',
   ].join('\n'),
   'scripts/uc035_tool.mjs': [
@@ -285,3 +299,5 @@ export const hitsOf = (sections: FileRecord[], line: number): number | undefined
   return hits.length ? Math.max(...hits) : undefined
 }
 
+
+export const RECORD_FILE = 'coverage/lcov.info'

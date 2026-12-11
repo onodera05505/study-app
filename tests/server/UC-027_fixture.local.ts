@@ -37,3 +37,4 @@ export const checkRender = (ws: Ws, learning = ws.learning) => {
   return spawn(ws, 'bash', [ws.abs('scripts/check_render.sh'), learning])
 }
 
+export const workingTreeSeed = (learning: string): string => fs.readFileSync(path.join(ROOT, 'data', learning, 'seed.sql'), 'utf8')

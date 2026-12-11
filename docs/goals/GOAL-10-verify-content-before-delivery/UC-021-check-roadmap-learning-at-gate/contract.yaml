@@ -4,7 +4,7 @@
 x-uc: UC-021
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-11-19
+x-updated: 2026-12-09
 
 schemas:
   Finding:
@@ -150,6 +150,8 @@ operations:
     response:
       type: object
       required: [units]
+      description: ロードマップのファイルの中身をそのまま返す。門が読むのは group_by と units だけで、ほかの項目はロードマップを作る側が決める
+      additionalProperties: true
       properties:
         group_by: { type: string, description: chapter のとき章で束ねる学び }
         units:
@@ -157,6 +159,8 @@ operations:
           items:
             type: object
             required: [order, topic_id, term]
+            description: 門が読むのはここに挙げた欄だけで、ほかの欄はロードマップを作る側が決める
+            additionalProperties: true
             properties:
               order: { type: integer, minimum: 1 }
               topic_id: { type: integer, minimum: 1 }

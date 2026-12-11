@@ -10,7 +10,7 @@
  *   契約（docs/goals の下の contract.yaml）を持つほかの UC は、受け持ちが無くても手元に依らない物に数える（契約の実例の確かめが無いことを示すのは run cases）
  * - 読み込みは、静的に書いた import・export … from・import('…')・require('…') の相対の名前だけを辿る。文字列から組み立てた名前は辿らない
  *
- * 名前と中身の食い違いがあれば、それをすべて挙げて終了の状態 1 で終える。食い違いは 4 つ。
+ * 名前と中身の食い違いがあれば、それをすべて挙げて終了の状態 1 で終える。
  * - 手元の物の土台を読み込むのに、手元だけの名前を持たないテストのファイル
  * - 手元だけの名前を持つのに、手元の物の土台を読み込まないテストのファイル
  * - 手元の物を中で直に使うのに、手元の物の土台の名前を持たない土台
@@ -19,13 +19,11 @@
  * 手元の物を使うとは、コメントを除いた中身が次のどれかを持つこと
  *   - 囲いの道具 `sandbox-exec` か、配備の道具 `wrangler` を起こす文字列
  *   - 手元の保存先 `.wrangler` か、家の置き場（homedir()・process.env.HOME・`~/`）を名指す
- *   - リポジトリが追跡しないパスを名指す。名指すのは、`/` を含むか `.` で始まる 1 つの文字列（根からか、`./`・`../` ならそのファイルの置き場から読む）と、
- *     パスを組む関数（join・resolve）に続けて渡した文字列の並び（'data', 'x', 'seed.sql' を data/x/seed.sql と読む）。
+ *   - リポジトリが追跡しないパスを名指す。名指すのは、パスを組む関数（join・resolve）に続けて渡した文字列の並び（'data', 'x', 'seed.sql' を data/x/seed.sql と読む）。
  *     追跡しないパスは、根の作業ツリーに実際にあって git の索引に無いパス（ディレクトリは、その下に索引のパスが 1 つも無い物）。
  *     どこにも無い名前（影の根の中だけで作る名前など）と、共有の置き場の検査の環境が持つ物
  *     （宣言した依存の node_modules と、ワークフローが固定した版で取る原本 harness の .harness）は数えない
  *   - 契約の実例の確かめ（contract-run か run cases）を、同じ配列の中に `--uc` を持たずに起こす（UC を絞らないので、手元だけの UC の実例も回る）
- * 手元の物を使っていることは、その土台と受け渡し役のファイルの中だけで見る。テストのファイルの中は見ない（テストのファイルは土台を通して手元の物を使う決まり）。
  * 根が git の作業ツリーの根でないか、git が索引の読み出しを断るときは、追跡を確かめられない理由を示して終了の状態 1 で終える。
  *
  * 出力は標準出力。通ったときは 4 つの組（手元に依らないテストのファイル・手元だけのテストのファイル・手元に依らない UC・手元だけの UC）を、
@@ -33,7 +31,7 @@
  * scripts/run_portable_checks.sh がこの形を読む。
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -225,11 +223,35 @@ function indexedPaths(): Set<string> {
   return new Set(r.stdout.split('\0').filter(Boolean))
 }
 
+const entriesCache = new Map<string, Set<string>>()
+function entriesOf(dir: string): Set<string> {
+  let names = entriesCache.get(dir)
+  if (!names) {
+    let listed: string[] = []
+    try {
+      listed = readdirSync(join(ROOT, dir))
+    } catch {
+      listed = []
+    }
+    names = new Set(listed)
+    entriesCache.set(dir, names)
+  }
+  return names
+}
+
+function existsExactly(p: string): boolean {
+  const parts = p.split('/')
+  for (let i = 0; i < parts.length; i++) {
+    if (!entriesOf(parts.slice(0, i).join('/')).has(parts[i])) return false
+  }
+  return true
+}
+
 /** 根の作業ツリーに実際にあって、git の索引に無いパス（ディレクトリは、その下に索引のパスが 1 つも無い物）か。 */
 function untracked(p: string, indexed: Set<string>, indexedDirs: Set<string>): boolean {
   // .git は git そのものの置き場で、作業ツリーのファイルでない（git は無視する物にも未追跡の物にも数えない。共有の置き場の写しにもある）
   if (p === '.git' || p.startsWith('.git/')) return false
-  if (!lstatSync(join(ROOT, p), { throwIfNoEntry: false })) return false
+  if (!existsExactly(p)) return false
   const parts = p.split('/')
   // 上の置き場が索引の 1 つの項目（追跡するリンク）なら、その下も追跡と読む
   for (let i = 1; i <= parts.length; i++) if (indexed.has(parts.slice(0, i).join('/'))) return false
@@ -299,7 +321,6 @@ function pathLiterals(file: string): string[] {
   for (const s of [...strings, ...joinedLiterals(code)]) {
     const v = s.trim()
     if (!v || /\s/.test(v) || v === '.' || v === '..') continue
-    if (!(v.includes('/') || v.startsWith('.'))) continue
     if (v.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(v)) continue
     const abs = v.startsWith('./') || v.startsWith('../') ? resolve(join(ROOT, dirname(file)), v) : resolve(ROOT, v)
     const r = relative(ROOT, abs)
@@ -363,17 +384,6 @@ function main(): number {
   const tests = files.filter((f) => TEST_FILE.test(f))
   const fixtures = files.filter((f) => SOURCE_FILE.test(f) && !TEST_FILE.test(f))
 
-  const mismatches: string[] = []
-  const portableTests: string[] = []
-  const localTests: string[] = []
-  for (const t of tests) {
-    const via = localFixtureReached(t)
-    const named = LOCAL_TEST_FILE.test(t)
-    if (via && !named) mismatches.push(`手元の物の土台を読み込むのに手元だけの名前を持たないテストのファイル: ${t}（読み込む手元の物の土台: ${via}）`)
-    else if (!via && named) mismatches.push(`手元だけの名前を持つのに手元の物の土台を読み込まないテストのファイル: ${t}`)
-    ;(via ? localTests : portableTests).push(t)
-  }
-
   let indexed: Set<string>
   try {
     indexed = indexedPaths()
@@ -385,6 +395,20 @@ function main(): number {
   }
   const indexedDirs = dirsOf(indexed)
   const isUntracked = (p: string) => untracked(p, indexed, indexedDirs)
+
+  const mismatches: string[] = []
+  const portableTests: string[] = []
+  const localTests: string[] = []
+  for (const t of tests) {
+    const via = localFixtureReached(t)
+    const named = LOCAL_TEST_FILE.test(t)
+    if (via && !named) mismatches.push(`手元の物の土台を読み込むのに手元だけの名前を持たないテストのファイル: ${t}（読み込む手元の物の土台: ${via}）`)
+    else if (!via && named) mismatches.push(`手元だけの名前を持つのに手元の物の土台を読み込まないテストのファイル: ${t}`)
+    const untrackedNamed = pathLiterals(t).filter(isUntracked)
+    if (untrackedNamed.length)
+      mismatches.push(`土台を通さずにリポジトリが追跡しないファイルを名指すテストのファイル: ${t}（名指すパス: ${untrackedNamed.join('・')}）`)
+    ;(via ? localTests : portableTests).push(t)
+  }
   const handlerFiles = new Map<string, string[]>()
   for (const f of walk(HANDLERS_DIR)) {
     const m = HANDLER_FILE.exec(f.slice(HANDLERS_DIR.length + 1))

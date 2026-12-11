@@ -1225,3 +1225,6 @@ export async function startAuditDeployment(
     sqlite.close()
   }
 }
+
+export const LOCAL_STORAGE = '.wrangler'
+export const BUILD_DIR = 'dist'

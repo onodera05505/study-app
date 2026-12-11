@@ -7,7 +7,7 @@ applyTo: "**/apps/web/src/**,**/apps/api/src/**,**/packages/shared/src/**,**/*.t
 
 このスタックの規約のうち、lint（型検査を含む）で機械的に止められる決まりの一覧。ほかの規約はこれらを文章で繰り返さず、この一覧（`common-lint`）を指す。
 
-- 止め方（使う道具、規則の名前、設定の書き方）は利用プロジェクトが決める。`harness.config.json` の `rules` に、その設定のファイルと、確かめる `commands` のキーを書く。
+- 止め方（使う道具、規則の名前、設定の書き方）は利用プロジェクトが決める。`harness.config.json` の `rules` に、その設定のファイルと、確かめる `commands` のキーと、その決まりに違反する反例（`counterexample`）を書く。完了の判定が、反例を置いてそのコマンドが落とすことを確かめる。
 - まだ止めていない項目は、止めるまで `harness.config.json` の `conventions` に、項目の文と止めていない理由を書く。
 - 対象から外すファイル（ランタイムが default export を要求する設定ファイルなど）は、lint の設定の側に書く。
 

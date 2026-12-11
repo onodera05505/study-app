@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import {
-  A, LOCAL_NO_PROXY, apAnswerPdf, apSite, crashed, extractedQ, ipAnswerPdf, ipSite, localDistributor, refusingProxy, ipSyllabusPages, makePdf, pngSize, removeTemps, shadow41, syllabusPdf,
+  A, AP_PDFS, IP_PDFS, LOCAL_NO_PROXY, apAnswerPdf, apSite, crashed, extractedQ, ipAnswerPdf, ipSite, localDistributor, refusingProxy, ipSyllabusPages, makePdf, pngSize, removeTemps, shadow41, syllabusPdf,
   type Run, type Shadow41, type SylPage,
 } from './UC-041_fixture.local'
 
@@ -29,7 +29,7 @@ describe('UC-041 過去問の回を取り込む', () => {
     it('取りに行く先を指定しなければ、公開の配布の場所に取りに行き、ほかの場所には行かない（囲いが断った宛先で見る）', async () => {
       const proxy = await refusingProxy()
       try {
-        await shadow41().run('fetch_pdfs.py', ['--out', 'data/ip/pdfs'], proxy.env)
+        await shadow41().run('fetch_pdfs.py', ['--out', IP_PDFS], proxy.env)
         expect(proxy.refused.length, '取りに行っていない').toBeGreaterThan(0)
         expect(proxy.refused.every((u) => u.startsWith('https://www3.jitec.ipa.go.jp')), `ほかの場所に行った: ${proxy.refused.join(',')}`).toBe(true)
       } finally {
@@ -74,7 +74,7 @@ describe('UC-041 過去問の回を取り込む', () => {
     it('取りに行く先を指定しなければ、応用情報の公開のページに取りに行き、ほかの場所には行かない（囲いが断った宛先で見る）', async () => {
       const proxy = await refusingProxy()
       try {
-        await shadow41().run('fetch_pdfs_ap.py', ['--exam', 'ap', '--recent', '1', '--out', 'data/ap/pdfs'], proxy.env)
+        await shadow41().run('fetch_pdfs_ap.py', ['--exam', 'ap', '--recent', '1', '--out', AP_PDFS], proxy.env)
         expect(proxy.refused.length, '取りに行っていない').toBeGreaterThan(0)
         expect(proxy.refused.every((u) => u.startsWith('https://www.ipa.go.jp')), `ほかの場所に行った: ${proxy.refused.join(',')}`).toBe(true)
       } finally {
@@ -108,7 +108,7 @@ describe('UC-041 過去問の回を取り込む', () => {
   describe('問題冊子の各ページを、指定した解像度の画像として回ごとの置き場に書き出す（REQ-632）', () => {
     const rendered = once(async () => {
       const s = shadow41()
-      makePdf(s.path('data/ip/pdfs/2024r06_ip_qs.pdf'), [['問1 一'], ['問2 二'], ['問3 三']])
+      makePdf(s.path(`${IP_PDFS}/2024r06_ip_qs.pdf`), [['問1 一'], ['問2 二'], ['問3 三']])
       const r = await s.run('render_pages.py', ['2024r06', '--data', 'data/ip', '--out', 'out/pages', '--dpi', '72'])
       return { s, r }
     })
@@ -170,8 +170,8 @@ describe('UC-041 過去問の回を取り込む', () => {
     // @covers REQ-634#answer-keys
     it('解答例の 100 問の正解を、回の正解表に書き出す', async () => {
       const s = shadow41()
-      ipAnswerPdf(s, 'data/ip/pdfs/2024r06_ip_ans.pdf', (n) => A[(n * 3) % 4])
-      const r = await s.run('extract_answer_keys.py', ['--pdf-dir', 'data/ip/pdfs', '--out', 'out/answer_keys.json'])
+      ipAnswerPdf(s, `${IP_PDFS}/2024r06_ip_ans.pdf`, (n) => A[(n * 3) % 4])
+      const r = await s.run('extract_answer_keys.py', ['--pdf-dir', IP_PDFS, '--out', 'out/answer_keys.json'])
       ok(r)
       const keys = json(s, 'out/answer_keys.json')['2024r06']
       expect(Object.keys(keys).length).toBe(100)
@@ -184,7 +184,7 @@ describe('UC-041 過去問の回を取り込む', () => {
     it('解答例の 80 問の正解と分野（Ｔ・Ｍ・Ｓ）を、正解表と分野の表に書き出す', async () => {
       const s = shadow41()
       const field = (n: number) => (n <= 50 ? 'Ｔ' : n <= 60 ? 'Ｍ' : 'Ｓ')
-      apAnswerPdf(s, 'data/ap/pdfs/2024r06h_ap_am_ans.pdf', (n) => A[(n * 3) % 4], field)
+      apAnswerPdf(s, `${AP_PDFS}/2024r06h_ap_am_ans.pdf`, (n) => A[(n * 3) % 4], field)
       const r = await s.run('extract_answer_keys_ap.py', ['--data', 'data/ap', '--out', 'out/answer_keys.json', '--fields-out', 'out/question_fields.json'])
       ok(r)
       const keys = json(s, 'out/answer_keys.json')['2024r06h']
@@ -336,12 +336,12 @@ describe('UC-041 過去問の回を取り込む', () => {
     // @covers REQ-640#figure-per-question
     it('図の位置の一覧の問題ごとに、問題冊子のそのページの範囲を画像にする', async () => {
       const s = shadow41()
-      makePdf(s.path('data/ip/pdfs/2024r06_ip_qs.pdf'), [['問1'], ['問2 図'], ['問3 図']])
+      makePdf(s.path(`${IP_PDFS}/2024r06_ip_qs.pdf`), [['問1'], ['問2 図'], ['問3 図']])
       s.json('data/ip/figures/boxes.json', {
         '2024r06-q2': { page: 2, x0: 0.1, y0: 0.1, x1: 0.6, y1: 0.3 },
         '2024r06-q3': { page: 3, x0: 0, y0: 0, x1: 0.5, y1: 0.5 },
       })
-      const r = await s.run('crop_figures.py', ['--boxes', 'data/ip/figures/boxes.json', '--pdf-dir', 'data/ip/pdfs', '--out', 'public/figures/ip', '--dpi', '72'])
+      const r = await s.run('crop_figures.py', ['--boxes', 'data/ip/figures/boxes.json', '--pdf-dir', IP_PDFS, '--out', 'public/figures/ip', '--dpi', '72'])
       ok(r)
       expect(s.list('public/figures/ip').filter((f) => f.endsWith('.png')).sort()).toEqual(['2024r06-q2.png', '2024r06-q3.png'])
       const q3 = pngSize(s.path('public/figures/ip/2024r06-q3.png'))
@@ -360,7 +360,7 @@ describe('UC-041 過去問の回を取り込む', () => {
     it('解答例の PDF が無ければ（正解表を作る）', async () => {
       const s = shadow41()
       // 理由の文の中身（解答例が無いこと）を見る。引数のパスに出る語では照らさない
-      failedWith(await s.run('extract_answer_keys_ap.py', ['--data', 'data/ap', '--pdf-dir', 'data/ap/pdfs']), '解答例')
+      failedWith(await s.run('extract_answer_keys_ap.py', ['--data', 'data/ap', '--pdf-dir', AP_PDFS]), '解答例')
     })
     // @covers REQ-641#extracted-missing
     it('読み取りの結果が無ければ（まとめる）', async () => {
@@ -398,12 +398,12 @@ describe('UC-041 過去問の回を取り込む', () => {
     })
     // @covers REQ-641#boxes-missing
     it('図の位置の一覧が無ければ（図を切り出す）', async () => {
-      failedWith(await shadow41().run('crop_figures.py', ['--boxes', 'data/ip/figures/none.json', '--pdf-dir', 'data/ip/pdfs', '--out', 'public/figures/ip']), 'none.json')
+      failedWith(await shadow41().run('crop_figures.py', ['--boxes', 'data/ip/figures/none.json', '--pdf-dir', IP_PDFS, '--out', 'public/figures/ip']), 'none.json')
     })
     // @covers REQ-641#pdf-reader-missing
     it('PDF を読む部品が入っていなければ（ページを画像にする）', async () => {
       const s = shadow41()
-      makePdf(s.path('data/ip/pdfs/2024r06_ip_qs.pdf'), [['問1']])
+      makePdf(s.path(`${IP_PDFS}/2024r06_ip_qs.pdf`), [['問1']])
       // 部品を読み込めない環境（読み込むと ImportError になる fitz を先に見つけさせる）
       s.write('no-pdf-reader/fitz.py', 'raise ImportError("uc041: PDF を読む部品が入っていない")\n')
       s.write('no-pdf-reader/pymupdf.py', 'raise ImportError("uc041: PDF を読む部品が入っていない")\n')

@@ -5,7 +5,7 @@
 x-uc: UC-024
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-11-19
+x-updated: 2026-12-09
 
 schemas:
   Finding:
@@ -245,7 +245,9 @@ operations:
           type: array
           items:
             type: object
+            description: シラバスの小項目をファイルのまま返す。門が読むのはここに書いた欄だけで、ほかの欄の持ち主はシラバスを作る側なので余分を認める
             required: [number, middle_no, middle]
+            additionalProperties: true
             properties:
               number: { type: integer, minimum: 1, description: 小項目の番号。論点の syllabus_item が指す }
               middle_no: { type: integer, minimum: 1 }
@@ -286,7 +288,9 @@ operations:
           type: array
           items:
             type: object
+            description: 論点の一覧の論点をファイルのまま返す。門が読むのはここに書いた欄だけで、ほかの欄の持ち主は論点の一覧を作る側なので余分を認める
             required: [id, term, syllabus_item]
+            additionalProperties: true
             properties:
               id: { type: integer, minimum: 1 }
               term: { type: string, minLength: 1 }

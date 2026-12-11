@@ -5,6 +5,7 @@
  */
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { keepPreloadInChildren, preloadOption, withPreload } from './node_children.mjs'
 
 // URL を組み立てない（画面のテストでは大域の URL が jsdom の物に替わり、file: の URL を組めない）
 const here = dirname(fileURLToPath(import.meta.url))
@@ -21,4 +22,7 @@ if (raw && venv) {
   process.env.TEST_RECORD_SH = join(raw, 'sh', 'trace.log')
   // Node の道具: 組み込みの記録。このプロセスは起動の後に足すので記録されず、子だけが記録する
   process.env.NODE_V8_COVERAGE = join(raw, 'v8')
+  const preload = preloadOption(join(here, 'node_preload.mjs'))
+  process.env.NODE_OPTIONS = withPreload(process.env.NODE_OPTIONS ?? '', preload)
+  keepPreloadInChildren(preload)
 }

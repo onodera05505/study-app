@@ -388,6 +388,41 @@ describe('UC-020 書き手から上がったロードマップ型の束を教材
       ws.write(roadmapFile(), doc)
       expectStop(check(ws), 'unreadableOutput', (f) => findingText(f).includes('roadmap'))
     })
+
+    // @covers REQ-366#extra-fields-in-shape
+    it('門が読む欄がそろって型も合う項目に契約に無い欄が 1 つ付いただけの束は、unreadableOutput で止めずに通す（教材の項・出典の項・割り当ての項・ロードマップの単位ごと）', () => {
+      const extra = { extra_note: '仕込み' }
+      const cases: [string, (ws: ReturnType<typeof makeWorkspace>) => void][] = [
+        ['教材の項', (ws) => ws.editMaterials((ms) => Object.assign(material(ms, 1), extra))],
+        ['出典の項', (ws) => ws.editMaterials((ms) => Object.assign(material(ms, 1).sources[0], extra))],
+        [
+          '割り当ての項',
+          (ws) => {
+            const doc = ws.readJson(assignmentFile())
+            Object.assign(doc.topics[0], extra)
+            ws.write(assignmentFile(), doc)
+          },
+        ],
+        [
+          'ロードマップの単位',
+          (ws) => {
+            const doc = ws.readJson(roadmapFile())
+            Object.assign(doc.units[0], extra)
+            ws.write(roadmapFile(), doc)
+          },
+        ],
+      ]
+      for (const [label, edit] of cases) {
+        const ws = makeWorkspace()
+        edit(ws)
+        const r = check(ws)
+        labelled(label, () => {
+          expect(findingsOf(r.machine?.stops, 'unreadableOutput'), dump(r)).toEqual([])
+          expectCleanPass(r)
+          expect(r.machine).toMatchObject({ topics: 2, questions: 4 })
+        })
+      }
+    })
   })
 
   describe('崩れた表と、決めた階層の外の見出しは止める（REQ-367）', () => {

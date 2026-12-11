@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process'
+import { execFile, spawnSync } from 'node:child_process'
 import {
   chmodSync,
   cpSync,
@@ -14,9 +14,10 @@ import {
 } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import viteConfig from '../../vite.config'
 
 /**
  * UC-016 学び側の配備の手続き（`scripts/deploy-pages.sh <key>`）が、配信物の設定にその学びの key に結んだ保存先だけを
@@ -52,8 +53,29 @@ const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
 const LEARNING_KEY = 'ap'
 
 const COPIED = new Set(['scripts', 'public', 'src', 'portal'])
-const OMITTED = (name: string) =>
-  ['node_modules', 'dist', '.wrangler', '.DS_Store'].includes(name) || name.startsWith('.worker-build')
+const PROVIDED = ['.git', '.harness']
+const TRACKED = (() => {
+  const r = spawnSync('git', ['ls-files', '-z'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+    env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
+  })
+  if (r.status !== 0) throw new Error(`git ls-files が通らない: ${r.stderr}`)
+  return r.stdout.split('\0').filter(Boolean)
+})()
+const TRACKED_TOP = [...new Set(TRACKED.map((p) => p.split('/')[0] ?? p))]
+const copyTracked = (top: string, root: string) => {
+  for (const rel of TRACKED) {
+    if (rel !== top && !rel.startsWith(`${top}/`)) continue
+    const from = join(ROOT, rel)
+    if (!existsSync(from)) continue
+    mkdirSync(dirname(join(root, rel)), { recursive: true })
+    cpSync(from, join(root, rel), { verbatimSymlinks: true })
+  }
+}
+const BUILD_OUT = viteConfig.build?.outDir
+if (!BUILD_OUT) throw new Error('組み立ての出力の置き場が vite の設定に無い')
 
 /** JSONC（行と塊のコメント・末尾のカンマ）を JSON として読む。文字列の中の `//` は残す。 */
 const parseJsonc = (text: string): unknown => {
@@ -271,7 +293,7 @@ const argv = process.argv.slice(2)
 fs.appendFileSync(process.env.STUB_LOG, JSON.stringify({ tool: 'vite', cwd: process.cwd(), argv }) + '\\n')
 if (argv[0] !== 'build') process.exit(0)
 const at = argv.indexOf('--outDir')
-const out = path.resolve(at >= 0 ? argv[at + 1] : 'dist')
+const out = path.resolve(at >= 0 ? argv[at + 1] : process.env.STUB_OUT_DIR)
 fs.rmSync(out, { recursive: true, force: true })
 fs.mkdirSync(out, { recursive: true })
 if (fs.existsSync('public')) fs.cpSync('public', out, { recursive: true })
@@ -358,20 +380,15 @@ const makeShadow = (name: string, editConfig?: (c: WranglerConfig) => void): Sha
   const bin = join(dir, 'bin')
   mkdirSync(root)
   mkdirSync(bin)
-  for (const entry of readdirSync(ROOT)) {
-    if (OMITTED(entry)) continue
-    const from = join(ROOT, entry)
+  for (const entry of TRACKED_TOP) {
     if (entry === 'wrangler.jsonc' && editConfig) {
       const cfg = structuredClone(REPO_CONFIG)
       editConfig(cfg)
       writeFileSync(join(root, entry), JSON.stringify(cfg, null, 2))
-    } else if (COPIED.has(entry)) {
-      cpSync(from, join(root, entry), {
-        recursive: true,
-        filter: (src) => !/\/(node_modules|dist|\.wrangler)(\/|$)/.test(src.slice(from.length)),
-      })
-    } else symlinkSync(from, join(root, entry))
+    } else if (COPIED.has(entry)) copyTracked(entry, root)
+    else symlinkSync(join(ROOT, entry), join(root, entry))
   }
+  for (const entry of PROVIDED) if (existsSync(join(ROOT, entry))) symlinkSync(join(ROOT, entry), join(root, entry))
   // 配信の前の門を、通ったと返す包みに差し替える（写しの本物は _real_ を付けて残す）
   for (const [gate, file] of Object.entries(GATES) as Array<[Gate, string]>) {
     const at = join(root, 'scripts', file)
@@ -427,6 +444,7 @@ const runDeploy = (shadow: Shadow, key: string, world: World = {}): Promise<Run>
       PATH: `${shadow.bin}${delimiter}${process.env.PATH ?? ''}`,
       NODE_OPTIONS: `--require ${shadow.guard}`,
       STUB_LOG: shadow.log,
+      STUB_OUT_DIR: BUILD_OUT,
       STUB_UNPINNED: join(shadow.dir, 'unpinned-wrangler.js'),
       STUB_MIGRATIONS_PASS: world.migrationsPass ? '1' : '0',
       REAL_NPX,

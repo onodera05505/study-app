@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { type Place, type RecordRun, recordPlace, removeTemps, runRecorded } from './UC-035_fixture.local'
+import { RECORD_FILE, type Place, type RecordRun, recordPlace, removeTemps, runRecorded } from './UC-035_fixture.local'
 
 /** UC-035 REQ-666: 同じファイルの同じ行で始まる関数を 1 つの関数とみなし、今回のテストの実行のどれかの記録でその行で始まる関数が
  *  呼ばれていれば呼ばれていないとは載せず、どの記録でも呼ばれていない行で始まる関数は呼ばれていないと載せる。
@@ -97,7 +97,7 @@ describe('UC-035 同じ行で始まる関数は 1 つとみなし、今回どれ
   // @covers REQ-666#called-in-one-record-not-uncalled
   it('テストと同じプロセスで呼ばれ、子プロセスの記録では 0 回の関数（同じ行に始まる）は、実行の記録で呼ばれていないと載らない', () => {
     expect(run.status, run.out.slice(-3000)).toBe(0)
-    const lcov = readFileSync(place.path('coverage/lcov.info'), 'utf8')
+    const lcov = readFileSync(place.path(RECORD_FILE), 'utf8')
     const sections = functionsOf(lcov, TOOL)
     expect(sections.length, `${TOOL} が記録に無い`).toBeGreaterThan(0)
     const atClass = sections.flat().filter((f) => f.line === CLASS_LINE)
@@ -109,7 +109,7 @@ describe('UC-035 同じ行で始まる関数は 1 つとみなし、今回どれ
   // @covers REQ-666#uncalled-in-both-stays-uncalled
   it('同じファイルが 2 つの記録に載るとき、どちらの記録でも呼ばれない名前つきの関数（別の行で始まる）は、実行の記録で 0 回と載る', () => {
     expect(run.status, run.out.slice(-3000)).toBe(0)
-    const lcov = readFileSync(place.path('coverage/lcov.info'), 'utf8')
+    const lcov = readFileSync(place.path(RECORD_FILE), 'utf8')
     const sections = functionsOf(lcov, TOOL)
     expect(sections.length, `${TOOL} が 2 つの記録に載っていない: ${JSON.stringify(sections)}`).toBeGreaterThanOrEqual(2)
     const never = sections.flat().filter((f) => f.line === NEVER_LINE)
@@ -121,7 +121,7 @@ describe('UC-035 同じ行で始まる関数は 1 つとみなし、今回どれ
   // @covers REQ-666#same-line-functions-called-together
   it('同じファイルの同じ行で始まる 2 つの関数のうち片方だけが呼ばれると、実行の記録ではどちらも呼ばれていないと載らない', () => {
     expect(run.status, run.out.slice(-3000)).toBe(0)
-    const lcov = readFileSync(place.path('coverage/lcov.info'), 'utf8')
+    const lcov = readFileSync(place.path(RECORD_FILE), 'utf8')
     const sections = functionsOf(lcov, TOOL)
     expect(sections.length, `${TOOL} が記録に無い`).toBeGreaterThan(0)
     const atPair = sections.flat().filter((f) => f.line === PAIR_LINE)

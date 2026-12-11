@@ -8,7 +8,6 @@
  *   回すたびに coverage/ を空にしてから始める（前の回の分を残さない）
  * - Python の記録の道具は仮想環境 TEST_RECORD_VENV（省略するとこのリポジトリの .venv/）。無いか、固定した版（requirements-dev.txt）が
  *   入っていなければ作って入れる。作れなければ理由を標準エラーに 1 行出し、テストを回さずに終了の状態 1 で終える
- * - 写しの置き場（影の根）で回した道具の記録は、パスの先頭を落として根に同じ相対パスのファイルがある物に戻し、無い物は捨てる
  * - 読めない記録（打ち切られた・書けなかった子プロセスが残した物）は飛ばし、飛ばした数を標準エラーに 1 行出す。それでは失敗にしない
  * - 終了の状態は vitest の終了の状態（記録を書き出せなければ 1）。記録を取る間、テストと道具の出力には何も足さない
  */
@@ -18,6 +17,7 @@ import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { dirname, extname, isAbsolute, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { digestOf, readSourcesMark } from './node_sources.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..', '..')
@@ -55,21 +55,47 @@ function isFile(p) {
   }
 }
 
-/** 記録のパス → 根からの相対パス（範囲の中で、根に同じファイルがある物だけ）。写しの置き場のパスは先頭を 1 段ずつ落として探す。 */
-function toSource(p) {
+function inScope(rel) {
+  return SCOPE.some((s) => rel.startsWith(s)) && isFile(join(root, rel))
+}
+
+const sourceDigests = new Map()
+function sourceDigest(rel) {
+  if (!sourceDigests.has(rel)) sourceDigests.set(rel, digestOf(readFileSync(join(root, rel))))
+  return sourceDigests.get(rel)
+}
+
+function toSource(p, digestAtRun) {
   if (!isAbsolute(p)) return null
   for (const r of rootVariants) {
     if (p.startsWith(r + sep)) {
       const rel = p.slice(r.length + 1)
-      return SCOPE.some((s) => rel.startsWith(s)) && isFile(join(root, rel)) ? rel : null
+      return inScope(rel) ? rel : null
     }
   }
   const parts = p.split(sep)
   for (let i = 1; i < parts.length; i++) {
     const rel = parts.slice(i).join('/')
-    if (SCOPE.some((s) => rel.startsWith(s)) && isFile(join(root, rel))) return rel
+    if (inScope(rel)) return typeof digestAtRun === 'string' && digestAtRun === sourceDigest(rel) ? rel : null
   }
   return null
+}
+
+function listDir(dir) {
+  try {
+    return readdirSync(dir)
+  } catch {
+    return []
+  }
+}
+
+function readJsonObject(file) {
+  try {
+    const j = JSON.parse(readFileSync(file, 'utf8'))
+    return j && typeof j === 'object' ? j : {}
+  } catch {
+    return {}
+  }
 }
 
 /** 固定した Python の記録の道具の版（requirements-dev.txt の coverage==x.y.z）。 */
@@ -110,7 +136,7 @@ function prepareRaw() {
   rmSync(outDir, { recursive: true, force: true })
   mkdirSync(outDir, { recursive: true })
   raw = mkdtempSync(join(realpathSync(tmpdir()), 'test-record-'))
-  for (const d of ['py', 'sh', 'v8', 'ts']) mkdirSync(join(raw, d), { recursive: true })
+  for (const d of ['py', 'sh', join('sh', 'sources'), 'v8', 'ts']) mkdirSync(join(raw, d), { recursive: true })
   writeFileSync(
     join(raw, 'coveragerc'),
     [
@@ -135,10 +161,27 @@ function runVitest(args) {
   return r.status ?? 1
 }
 
-/** Python: 生のデータを写し元に直して lcov に。飛ばした数を返す。 */
+function pythonSources(dir) {
+  const accepted = {}
+  for (const name of listDir(dir)) {
+    if (!name.startsWith('.coverage')) continue
+    const digests = readJsonObject(join(dir, `sources${name.slice('.coverage'.length)}.json`))
+    const sources = {}
+    for (const [measured, digest] of Object.entries(digests)) {
+      const rel = toSource(measured, digest)
+      if (rel) sources[measured] = join(root, rel)
+    }
+    accepted[name] = sources
+  }
+  return accepted
+}
+
 function pythonRecord(py) {
+  const dir = join(raw, 'py')
   const out = join(raw, 'py.lcov')
-  const r = spawnSync(py, [join(HERE, 'py_record.py'), root, join(raw, 'py'), out], { encoding: 'utf8', env: { ...process.env, COVERAGE_PROCESS_START: '' } })
+  const accepted = join(raw, 'py-sources.json')
+  writeFileSync(accepted, JSON.stringify(pythonSources(dir)))
+  const r = spawnSync(py, [join(HERE, 'py_record.py'), root, dir, out, accepted], { encoding: 'utf8', env: { ...process.env, COVERAGE_PROCESS_START: '' } })
   if (r.status !== 0) throw new Error(`Python の記録を lcov に直せない（${(r.stderr || '').trim().split('\n').pop()}）`)
   return { lcov: readFileSync(out, 'utf8'), skipped: Number(r.stdout.trim().split('\n').pop()) || 0 }
 }
@@ -146,24 +189,37 @@ function pythonRecord(py) {
 const FN_DEF = /^\s*(?:function\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*\(\)\s*\{?/
 const NOT_COMMAND = new Set(['', '{', '}', 'fi', 'done', 'esac', ';;', 'then', 'do', 'else'])
 
-/** シェル: 命令ごとの記録を lcov に。範囲のソースのファイルの行だけを入れ、偽の道具の行は入れない。 */
+function copyDigest(copies, copy) {
+  if (!copies.has(copy)) {
+    let digest = null
+    try {
+      digest = copy === '' ? null : digestOf(readFileSync(copy))
+    } catch {
+      digest = null
+    }
+    copies.set(copy, digest)
+  }
+  return copies.get(copy)
+}
+
 function shellRecord() {
   const log = join(raw, 'sh', 'trace.log')
   const lines = new Map() // 相対パス → Map(行 → 回数)
   const inFn = new Map() // 相対パス → Map(関数 → 命令の数)
+  const copies = new Map()
   let skipped = 0
   if (existsSync(log)) {
     for (const rec of readFileSync(log, 'utf8').split('\n')) {
       if (rec === '') continue
       const f = rec.split('\t')
-      if (f.length !== 4 || !/^\d+$/.test(f[2])) {
+      if (f.length !== 5 || !/^\d+$/.test(f[2])) {
         skipped++
         continue
       }
-      const [start, src, line, fn] = f
+      const [start, src, line, fn, copy] = f
       // ファイルを持たない命令（bash -c の文字列など）は範囲のソースでないので入れない
       if (src === '') continue
-      const rel = toSource(isAbsolute(src) ? src : resolve(start, src))
+      const rel = toSource(isAbsolute(src) ? src : resolve(start, src), copyDigest(copies, copy))
       if (!rel || extname(rel) !== '.sh') continue
       if (!lines.has(rel)) lines.set(rel, new Map())
       const m = lines.get(rel)
@@ -197,19 +253,13 @@ function shellRecord() {
   return { lcov: recs.length ? recs.join('\n') + '\n' : '', skipped }
 }
 
-/** Node: 子の V8 の記録を範囲のファイルだけに絞り、写し元のパスへ戻して、c8 で lcov に（ソースマップで TypeScript の行に戻す）。 */
 function nodeRecord() {
   const dir = join(raw, 'v8')
   const kept = join(raw, 'v8-kept')
   mkdirSync(kept, { recursive: true })
-  const mapUrl = (u) => {
-    const p = u.startsWith('file://') ? fileURLToPath(u) : u.startsWith('/') ? u : null
-    const rel = p ? toSource(p) : null
-    return rel ? pathToFileURL(join(root, rel)).href : null
-  }
   let skipped = 0
   let n = 0
-  for (const name of readdirSync(dir)) {
+  for (const name of listDir(dir)) {
     if (!name.endsWith('.json')) continue
     let j
     try {
@@ -218,6 +268,12 @@ function nodeRecord() {
     } catch {
       skipped++
       continue
+    }
+    const digests = j.result.map((r) => (typeof r.url === 'string' ? readSourcesMark(r.url) : null)).find(Boolean) ?? {}
+    const mapUrl = (u) => {
+      const p = u.startsWith('file://') ? fileURLToPath(u) : u.startsWith('/') ? u : null
+      const rel = p ? toSource(p, digests[u.startsWith('/') ? pathToFileURL(u).href : u]) : null
+      return rel ? pathToFileURL(join(root, rel)).href : null
     }
     const result = []
     for (const r of j.result) {
@@ -353,6 +409,7 @@ function main() {
   }
   const status = runVitest(process.argv.slice(2))
   try {
+    mkdirSync(raw, { recursive: true })
     const ts = join(raw, 'ts', 'lcov.info')
     const parts = [existsSync(ts) ? readFileSync(ts, 'utf8') : '']
     const p = pythonRecord(py)

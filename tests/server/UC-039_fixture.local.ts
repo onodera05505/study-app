@@ -305,3 +305,7 @@ export function rows(file: string, query: string): Record<string, unknown>[] {
     db.close()
   }
 }
+
+export const BACKUPS = 'backups'
+export const DIST = 'dist'
+export const PORTAL_DIST = 'portal/dist'

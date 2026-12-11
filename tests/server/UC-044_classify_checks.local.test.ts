@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import {
+  IGNORED_SETTINGS,
   INDIRECT_TEST,
   LOCAL_UC,
+  STORAGE_USE,
   PORTABLE_UC,
   type Run,
   type Shadow44,
@@ -79,7 +81,7 @@ function expectUntrackedSetup(s: Shadow44) {
 const ADAPTER_USES: [string, string][] = [
   ['sandbox', "return spawnSync('sandbox-exec', ['-p', '(version 1)(allow default)', 'true'])"],
   ['deploy', "return spawnSync('npx', ['wrangler', 'dev', '--port', '8799'])"],
-  ['storage', "return existsSync(join(root, '.wrangler', 'state', 'v3', 'd1'))"],
+  ['storage', STORAGE_USE],
   ['home', "return readFileSync(join(homedir(), '.claude/brain/INDEX.md'), 'utf8')"],
   ['untracked', `return readFileSync(join(root, '${UNTRACKED}'), 'utf8')`],
   ['allcases', "return spawnSync('npm', ['run', 'contract-run', '--', '--json'], { cwd: root })"],
@@ -87,6 +89,17 @@ const ADAPTER_USES: [string, string][] = [
 /** 受け渡し役のファイルの中身（uc を渡すと受け持ち、渡さないと共通の部品）。手元の物は関数の中で、土台を通さずに使う。 */
 const adapterFile = (body: string, uc?: string) =>
   `${unnamedFixture(body)}${uc ? `\nimport { defineHandler } from '../kit/protocol'\n\nexport default defineHandler({ uc: '${uc}', operations: {} })\n` : ''}`
+
+const namingTest = (mark: string, names: string[], imports: string[] = []) =>
+  probeTest(mark, { imports: [...imports, `const named = [${names.join(', ')}]`, 'void named'] })
+const LOCAL_IMPORT = ["import { PROBE } from './probe_fixture.local'", 'void PROBE']
+const quoted = (rel: string) => `'${rel}'`
+
+const ROOT_UNTRACKED_FILE = 'probe_root.sql'
+const ROOT_UNTRACKED_DIR = 'probe_rootdir'
+const ROOT_IGNORED_FILE = '.dev.vars'
+const ROOT_IGNORED_DIR = 'venv'
+const bareFixture = (name: string) => unnamedFixture(`return existsSync('${name}')`)
 
 describe('UC-044 手元に依らない検査を共有の置き場で回し、手元に依る検査を手元の入口に受け持たせる', () => {
   describe('検査の振り分けは、手元の物の土台を直にか間接に読み込む物を手元だけに、ほかを手元に依らない物に分ける（REQ-678）', () => {
@@ -139,6 +152,29 @@ describe('UC-044 手元に依らない検査を共有の置き場で回し、手
       expectFailedNaming(classifyChecks(s), base(name))
     })
 
+    // @covers REQ-679#test-names-untracked-directly
+    it('土台を通さずにリポジトリが追跡しないファイルを名指すテストのファイルを、手元だけの名前と手元の物の土台の読み込みの有無によらず挙げて失敗で終える', () => {
+      const names = {
+        'tests/server/probe_direct_ignored.local.test.ts': namingTest('direct-ignored', [quoted(IGNORED)], LOCAL_IMPORT),
+        'tests/server/probe_direct_untracked.local.test.ts': namingTest('direct-untracked', [quoted(UNTRACKED)], LOCAL_IMPORT),
+        'tests/server/probe_plain_ignored.test.ts': namingTest('plain-ignored', [quoted(IGNORED)]),
+        'tests/server/probe_plain_untracked.test.ts': namingTest('plain-untracked', [quoted(UNTRACKED)]),
+      }
+      const s = makeShadow({ files: names, untracked: { [UNTRACKED]: '{}\n', [IGNORED]: '{}\n' } })
+      expectUntrackedSetup(s)
+      expectFailedNaming(classifyChecks(s), ...Object.keys(names).map(base))
+    })
+
+    // @covers REQ-679#test-names-tracked-not-counted
+    it('テストのファイルが名指すのが、リポジトリが追跡するファイルと、宣言した依存・原本 harness の置き場の下の物だけなら、そのテストのファイルを挙げない', () => {
+      const test = 'tests/server/probe_names_tracked.test.ts'
+      const named = [TRACKED, 'node_modules/vitest/package.json', '.harness/bin/harness.mjs']
+      const exprs = named.flatMap((rel) => [quoted(rel), `join(${splitArgs(rel)})`])
+      const s = makeShadow({ files: { [test]: namingTest('names-tracked', exprs, ["import { join } from 'node:path'"]) } })
+      expect(gitTracked(s, TRACKED), `仕込み: ${TRACKED} を追跡している`).toBe(true)
+      expectIn(classifyChecks(s), base(test), 'portable')
+    })
+
     // @covers REQ-679#sandbox-fixture-unnamed
     it('macOS の囲いを起こすのに手元の物の土台の名前を持たない土台を挙げて失敗で終える', () => {
       const fixture = 'tests/server/probe_sandbox_fixture.ts'
@@ -159,7 +195,7 @@ describe('UC-044 手元に依らない検査を共有の置き場で回し、手
         files: {
           [deploy]: unnamedFixture("return spawnSync('npx', ['wrangler', 'dev', '--port', '8799'])"),
           'tests/server/probe_deploy.test.ts': userOf(deploy, 'deploy'),
-          [storage]: unnamedFixture("return existsSync(join(root, '.wrangler', 'state', 'v3', 'd1'))"),
+          [storage]: unnamedFixture(STORAGE_USE),
           'tests/server/probe_storage.test.ts': userOf(storage, 'storage'),
         },
       })
@@ -175,15 +211,15 @@ describe('UC-044 手元に依らない検査を共有の置き場で回し、手
         files: {
           [home]: unnamedFixture("return readFileSync(join(homedir(), '.claude/brain/INDEX.md'), 'utf8')"),
           'tests/server/probe_home.test.ts': userOf(home, 'home'),
-          [ignored]: unnamedFixture("return readFileSync(join(root, '.claude/settings.local.json'), 'utf8')"),
+          [ignored]: unnamedFixture(`return readFileSync(join(root, '${IGNORED_SETTINGS}'), 'utf8')`),
           'tests/server/probe_ignored.test.ts': userOf(ignored, 'ignored'),
           [untracked]: unnamedFixture(`return readFileSync(join(root, '${UNTRACKED}'), 'utf8')`),
           'tests/server/probe_untracked.test.ts': userOf(untracked, 'untracked'),
         },
-        untracked: { [UNTRACKED]: '{}\n', [IGNORED]: '{}\n', '.claude/settings.local.json': '{}\n' },
+        untracked: { [UNTRACKED]: '{}\n', [IGNORED]: '{}\n', [IGNORED_SETTINGS]: '{}\n' },
       })
       expectUntrackedSetup(s)
-      expect(gitIgnored(s, '.claude/settings.local.json'), '仕込み: .claude/settings.local.json は git が無視する').toBe(true)
+      expect(gitIgnored(s, IGNORED_SETTINGS), `仕込み: ${IGNORED_SETTINGS} は git が無視する`).toBe(true)
       expectFailedNaming(classifyChecks(s), base(home), base(ignored), base(untracked))
     })
 
@@ -202,6 +238,46 @@ describe('UC-044 手元に依らない検査を共有の置き場で回し、手
       })
       expectUntrackedSetup(s)
       expectFailedNaming(classifyChecks(s), base(ignored), base(untracked))
+    })
+
+    // @covers REQ-679#bare-name-fixture-unnamed
+    it('/ を含まない 1 つの文字列で、リポジトリの根の直下にある追跡しない物を名指すのに手元の物の土台の名前を持たない土台を挙げて失敗で終える', () => {
+      const fixtures: Record<string, string> = {}
+      const named: string[] = []
+      const bareNames = [ROOT_UNTRACKED_FILE, ROOT_UNTRACKED_DIR, ROOT_IGNORED_FILE, ROOT_IGNORED_DIR]
+      bareNames.forEach((name, i) => {
+        const fixture = `tests/server/probe_bare_${i}_fixture.ts`
+        fixtures[fixture] = bareFixture(name)
+        fixtures[`tests/server/probe_bare_${i}.test.ts`] = userOf(fixture, `bare-${i}`)
+        named.push(base(fixture))
+      })
+      const s = makeShadow({
+        files: fixtures,
+        untracked: {
+          [ROOT_UNTRACKED_FILE]: 'x\n',
+          [`${ROOT_UNTRACKED_DIR}/a.json`]: '{}\n',
+          [ROOT_IGNORED_FILE]: 'X=1\n',
+          [`${ROOT_IGNORED_DIR}/a.txt`]: 'x\n',
+        },
+      })
+      for (const name of [ROOT_UNTRACKED_FILE, ROOT_UNTRACKED_DIR])
+        expect(gitTracked(s, name) || gitIgnored(s, name), `仕込み: ${name} は追跡も無視もされない`).toBe(false)
+      for (const name of [ROOT_IGNORED_FILE, ROOT_IGNORED_DIR]) expect(gitIgnored(s, name), `仕込み: ${name} は git が無視する`).toBe(true)
+      expectFailedNaming(classifyChecks(s), ...named)
+    })
+
+    // @covers REQ-679#bare-name-not-untracked-not-counted
+    it('/ を含まない 1 つの文字列が、リポジトリの根の直下の追跡する物の名前か、根の直下に無い名前なら、手元の物を使うとは数えず、その土台を挙げない', () => {
+      const fixture = 'tests/server/probe_bare_counted_fixture.ts'
+      const test = 'tests/server/probe_bare_counted.test.ts'
+      const names = ['package.json', 'scripts', base(UNTRACKED), 'probe_nowhere']
+      const body = `return ${names.map((n) => `existsSync('${n}')`).join(' && ')}`
+      const s = makeShadow({
+        files: { [fixture]: unnamedFixture(body), [test]: userOf(fixture, 'bare-counted'), 'data/x/tracked.json': '{}\n' },
+        untracked: { [UNTRACKED]: '{}\n' },
+      })
+      for (const name of ['package.json', 'scripts', 'data']) expect(gitTracked(s, name), `仕込み: ${name} を追跡している`).toBe(true)
+      expectIn(classifyChecks(s), base(test), 'portable')
     })
 
     // @covers REQ-679#tracked-or-provided-not-counted
