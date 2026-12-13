@@ -1,4 +1,3 @@
-/* まなびば の画面（要件 §15）。依存なし。API は同一オリジンの /api。 */
 (() => {
   const $ = (s) => document.querySelector(s)
   const params = new URLSearchParams(location.search)
@@ -34,8 +33,6 @@
   }
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch])
 
-  /** 学びの一覧。セッションの無い端末にはどれも開ける形にせず、ログインを促す。 */
-  // @implements REQ-183, REQ-184
   function renderGrid() {
     const grid = $('#grid')
     grid.innerHTML = learnings
@@ -49,16 +46,13 @@
       .join('')
   }
 
-  /** 作成時刻（unixepoch の秒）を年/月/日で出す。 */
   const dateOf = (sec) => {
     const d = new Date(sec * 1000)
     return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`
   }
-  /** 行に付いている権限を学びの名前で並べる。 */
   const grantNames = (keys) =>
     keys.map((k) => (learnings.find((l) => l.key === k) || { brand: k }).brand).join('、') || 'なし'
 
-  // @implements REQ-162, REQ-661, REQ-662
   function renderAdmin(accounts) {
     const thead = $('#acc-table thead')
     const tbody = $('#acc-table tbody')
@@ -134,13 +128,11 @@
     renderAdmin(d.accounts)
   }
 
-  // @implements REQ-184, REQ-185
   async function afterLogin(data) {
     me = data.account
     grants = data.grants
     $('#who').textContent = `${me.name} としてログイン中`
     if (me.role === 'ADMIN') {
-      // 管理の欄は学びの一覧の下にあり、スクロールしないと見えないので、上部に管理の欄への導線を置く
       const link = document.createElement('a')
       link.href = '#admin'
       link.className = 'admin-link'
@@ -162,7 +154,6 @@
     }
   }
 
-  // @implements REQ-183, REQ-187
   async function boot() {
     try {
       learnings = (await api('/learnings')).learnings

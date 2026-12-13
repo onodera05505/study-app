@@ -11,11 +11,8 @@ import { examOf } from '../../shared/exam'
 
 export const sessionRoutes = new Hono<{ Bindings: Bindings; Variables: Variables }>()
 
-// @implements BR-005
 async function settings(db: ReturnType<typeof getDb>, env: Bindings) {
   const row = await db.query.appSettings.findFirst()
-  // 既定値は試験ごとに違う（IT パスポート 100問120分 / 応用情報 午前 80問150分）。
-  // app_settings に行があればそちらが優先。
   const e = examOf(env.EXAM)
   return (
     row ?? {
@@ -31,8 +28,6 @@ async function settings(db: ReturnType<typeof getDb>, env: Bindings) {
   )
 }
 
-/** 種別と、それが必要とする範囲の対応。復習と模試は範囲を取らない
- *  （模試の回は任意。省略するとランダム構成になる）。 */
 const SCOPE_FIELD = {
   drill: 'topicId',
   field: 'field',
@@ -42,27 +37,20 @@ const SCOPE_FIELD = {
 const createBody = z
   .object({
     kind: z.enum(['drill', 'field', 'middle', 'review', 'mock']),
-    // 範囲の値は契約の形（論点番号・単元番号は 1 以上、分野は空でない）で弾く。
-    // ここを素通りさせると、形の誤りが「出題できる問題がありません」に化けて理由が伝わらない。
     topicId: z.number().int().min(1).optional(),
     field: z.string().min(1).optional(),
     middleNo: z.number().int().min(1).optional(),
     exam: z.string().min(1).optional(),
     size: z.number().int().min(1).max(100).optional(),
   })
-  // 種別に対応する範囲の有無も入力の形。無いまま組み立てに渡すと種別ごとの分岐から
-  // 外れ、頼んでいない範囲（弱点復習）のテストが黙って出来てしまう。
   .superRefine((body, ctx) => {
     const key = SCOPE_FIELD[body.kind as keyof typeof SCOPE_FIELD]
     if (key !== undefined && body[key] === undefined) ctx.addIssue({ code: 'custom', path: [key], message: '種別に対応する範囲がありません' })
   })
 
-/** 本文の項目の、断りの理由で指す名前。 */
 const CREATE_LABELS = { kind: '種別', topicId: '論点', field: '分野', middleNo: '単元', exam: '回', size: '問題数' }
 const ANSWER_LABELS = { idx: '問題の番号', answer: '解答' }
 
-// @implements REQ-050, REQ-051, REQ-055, REQ-057, REQ-105, REQ-109, REQ-243, REQ-247, BR-017, REQ-281, REQ-273, REQ-347
-// @operation UC-004#startSession
 sessionRoutes.post('/', async (c) => {
   const raw = await c.req.json().catch(() => null)
   const parsed = createBody.safeParse(raw)
@@ -72,8 +60,6 @@ sessionRoutes.post('/', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
 
-  // 進行中のテストは1つまで。放置されたものが新規開始を塞がないよう、
-  // 断られた画面は進行中のテストを取り直して再開か破棄を選ばせる。
   const running = await db.query.sessions.findFirst({
     where: and(eq(schema.sessions.userId, userId), eq(schema.sessions.status, 'in_progress')),
   })
@@ -111,9 +97,6 @@ sessionRoutes.post('/', async (c) => {
     idx,
     snapshot: JSON.stringify(snapshotOf(q)),
   }))
-  // テストの行と出題の行は 1 つの batch（D1 では 1 つのトランザクション）で保存し、
-  // 途中の行で落ちたら何も残さない。残ると進行中のテストとして次の開始を塞ぐ。
-  // D1 は 1 文あたりのバインド変数が 100 個まで。出題は 1 行 6 個なので 16 行ずつに割る。
   const CHUNK = 16
   const statements = [
     db.insert(schema.sessions).values({
@@ -149,9 +132,6 @@ sessionRoutes.post('/', async (c) => {
   )
 })
 
-/** 進行中のテスト。中断からの復帰に使う。 */
-// @implements BR-015
-// @operation UC-006#getCurrentSession
 sessionRoutes.get('/current', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
@@ -162,12 +142,24 @@ sessionRoutes.get('/current', async (c) => {
   const answered = await db.get<{ n: number }>(
     sql`SELECT COUNT(*) AS n FROM session_questions WHERE session_id = ${s.id} AND result <> 0`,
   )
-  return c.json({ session: { ...s, answered: answered?.n ?? 0 } })
+  return c.json({
+    session: {
+      id: s.id,
+      userId: s.userId,
+      kind: s.kind,
+      status: s.status,
+      sourceExam: s.sourceExam,
+      scopeLabel: s.scopeLabel,
+      timeLimitSec: s.timeLimitSec,
+      questionCount: s.questionCount,
+      correctCount: s.correctCount,
+      startedAt: s.startedAt,
+      finishedAt: s.finishedAt,
+      answered: answered?.n ?? 0,
+    },
+  })
 })
 
-/** 進行中のテストを破棄する。 */
-// @implements REQ-085, REQ-090
-// @operation UC-006#discardCurrentSession
 sessionRoutes.delete('/current', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
@@ -179,18 +171,12 @@ sessionRoutes.delete('/current', async (c) => {
   return c.json({ ok: true })
 })
 
-// 他人のテストの ID は 404 になる（user_id で絞る）。
-// @implements REQ-076, BR-018
 async function loadSession(db: ReturnType<typeof getDb>, userId: string, id: string) {
   return db.query.sessions.findFirst({
     where: and(eq(schema.sessions.id, id), eq(schema.sessions.userId, userId)),
   })
 }
 
-/** 制限時間を過ぎているか。進行中のテストは「いま」で、締めたテストは締めた時刻で判じる
- *  （締めたテストも「いま」で見ると、制限時間内に締めたテストが期限の時刻を越えた途端に
- *  時間切れになってしまう）。残り時間が 0 に達した時点で時間切れ（ちょうどを含む）。 */
-// @implements REQ-123
 function isExpired(s: {
   status: string
   timeLimitSec: number | null
@@ -203,9 +189,6 @@ function isExpired(s: {
   return s.finishedAt !== null && s.finishedAt >= deadline
 }
 
-/** 現在の問題（未回答の最小 idx）。 */
-// @implements REQ-058, REQ-060, REQ-071, REQ-111, REQ-116, REQ-117, REQ-237, REQ-238, REQ-240, REQ-344, REQ-346, BR-021, BR-034
-// @operation UC-004#getCurrentQuestion
 sessionRoutes.get('/:id/current', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
@@ -221,7 +204,6 @@ sessionRoutes.get('/:id/current', async (c) => {
     sql`SELECT COUNT(*) AS n FROM session_questions WHERE session_id = ${s.id} AND result <> 0`,
   )
 
-  // 端数はミリ秒の整数で切り上げる（秒の浮動小数で割ると、ちょうどの秒が 1 秒多く出る）
   const remainingSec = s.timeLimitSec
     ? Math.max(0, Math.ceil(((s.startedAt + s.timeLimitSec) * 1000 - Date.now()) / 1000))
     : null
@@ -230,14 +212,9 @@ sessionRoutes.get('/:id/current', async (c) => {
     kind: s.kind,
     scopeLabel: s.scopeLabel,
     questionCount: s.questionCount,
-    // 通し受験（kind='mock' かつ回の指定あり）は原本どおり全問出しているので、
-    // 画面側で「同一の問題が n 回…」を出さない。その判別に使う。
     sourceExam: s.sourceExam,
   }
 
-  // 締めた・破棄したテストは、未回答の行が残っていても出題しない（BR-034）。
-  // 古い案内や残った URL をたどった利用者には、終わっていることだけを返す。
-  // 破棄したテストは行そのものが無いので上の 404 で終わる。
   if (s.status !== 'in_progress' || !q || isExpired(s)) {
     return c.json({
       session: record,
@@ -261,7 +238,6 @@ sessionRoutes.get('/:id/current', async (c) => {
       hasFigure: snap.hasFigure,
       figureDescription: snap.figureDescription,
       figureImage: snap.figureImage ?? null,
-      // 古いスナップショットには入っていないので既定値を置く
       timesAsked: snap.timesAsked ?? 1,
       otherCitations: snap.otherCitations ?? [],
     },
@@ -276,9 +252,6 @@ const answerBody = z.object({
   answer: z.enum(['ア', 'イ', 'ウ', 'エ']),
 })
 
-/** 1問回答する。採点は**出題時スナップショット**に対して行う。 */
-// @implements REQ-061, REQ-064, REQ-066, REQ-067, REQ-072, REQ-119, REQ-250, REQ-253, BR-020, BR-022, BR-023
-// @operation UC-004#answerQuestion
 sessionRoutes.post('/:id/answer', async (c) => {
   const raw = await c.req.json().catch(() => null)
   const parsed = answerBody.safeParse(raw)
@@ -306,17 +279,12 @@ sessionRoutes.post('/:id/answer', async (c) => {
   `)
   if (!current) return refuse(c, ErrorCode.CONFLICT, { error: '未回答の問題がありません', status: 409 })
 
-  // 中断・再開でクライアントとサーバの位置がずれたまま採点すると、
-  // 別の問題に答えが記録されてしまう。ずれていたら採点しない。
   if (current.idx !== parsed.data.idx) {
     return refuse(c, ErrorCode.CONFLICT, { error: '表示中の問題が最新ではありません', status: 409 })
   }
 
   const snap = JSON.parse(current.snapshot)
   const correct = snap.answer === parsed.data.answer
-  // 未回答の SELECT から UPDATE までの間に同じ位置への別の回答が記録されうる。
-  // 未回答の行だけを書き換え、書き換えた行が無ければ先に記録された回答を残して断る。
-  // @implements REQ-066
   const written = await db
     .update(schema.sessionQuestions)
     .set({
@@ -333,10 +301,7 @@ sessionRoutes.post('/:id/answer', async (c) => {
     sql`SELECT COUNT(*) AS n FROM session_questions WHERE session_id = ${s.id} AND result = 0`,
   )
   const left = remaining?.n ?? 0
-  // 模試は締めるまで正誤・正解・解説を渡さない。
-  // @implements REQ-343, BR-021
   if (s.kind === 'mock') return c.json({ remaining: left, finished: left === 0 })
-  // 演習の解説は答え合わせの応答に載せる（出題には載せない）。まだ解説が無い問題は null。
   return c.json({
     correct,
     correctAnswer: snap.answer,
@@ -346,7 +311,6 @@ sessionRoutes.post('/:id/answer', async (c) => {
   })
 })
 
-/** 集計して締める。分野別の正答率も出す（合否は分野単位の AND 条件のため）。 */
 async function finalize(db: ReturnType<typeof getDb>, sessionId: string) {
   const rows = await db.all<{ field: string | null; total: number; correct: number }>(sql`
     SELECT s.field AS field,
@@ -366,16 +330,12 @@ async function finalize(db: ReturnType<typeof getDb>, sessionId: string) {
   return { byField: rows.filter((r) => r.field), total: total ?? { total: 0, correct: 0 } }
 }
 
-// @implements REQ-069, REQ-073, REQ-075, REQ-254, BR-024
-// @operation UC-004#finishSession
 sessionRoutes.post('/:id/finish', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
   const s = await loadSession(db, userId, c.req.param('id'))
   if (!s) return refuse(c, ErrorCode.NOT_FOUND, { error: 'テストが見つかりません', status: 404 })
 
-  // 締めたテストは、最初の締めで確定した正答数をそのまま返す（BR-024）。
-  // 記録から数え直すと、確定後に記録が変わった場合に確定した結果と食い違う。
   if (s.status !== 'in_progress') {
     return c.json({ ok: true, correct: s.correctCount ?? 0, total: s.questionCount })
   }
@@ -392,16 +352,11 @@ sessionRoutes.post('/:id/finish', async (c) => {
   return c.json({ ok: true, correct: agg.total.correct, total: agg.total.total })
 })
 
-/** 結果の詳細。間違えた問題から論点へ戻れるようにする。 */
-// @implements REQ-115, REQ-120, REQ-121, REQ-252
-// @operation UC-004#getSessionResult
 sessionRoutes.get('/:id', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
   const s = await loadSession(db, userId, c.req.param('id'))
   if (!s) return refuse(c, ErrorCode.NOT_FOUND, { error: 'テストが見つかりません', status: 404 })
-  // 終わっていない回の結果は返さない。URL を直に開けば、まだ答えていない問題の
-  // 正解と解説がそのまま読めてしまう（過去問実践の途中でも開ける）。
   if (s.status !== 'completed') {
     return refuse(c, ErrorCode.NOT_FOUND, { error: 'このテストはまだ終了していません', status: 404 })
   }
@@ -438,11 +393,6 @@ sessionRoutes.get('/:id', async (c) => {
     correct: f.correct,
     pct: f.total ? Math.round((f.correct / f.total) * 100) : 0,
   }))
-  // 合格条件は試験で違う。
-  //   IT パスポート: 総合600点 **かつ** 各分野300点（素点の割合に読み替えた近似）
-  //   応用情報 午前: 総合60%のみ。分野ごとの足切りは無い
-  // 分野の足切りがある試験で AND を落とすと、落ちる人に受かると言ってしまう。
-  // IRT のスコアは再現できないので、画面にもその旨を出す。
   const e = examOf(c.env.EXAM)
   const passed =
     overallPct >= cfg.passOverallPct &&
@@ -451,8 +401,20 @@ sessionRoutes.get('/:id', async (c) => {
   const expired = isExpired(s)
 
   return c.json({
-    session: s,
-    overall: { ...agg.total, pct: overallPct },
+    session: {
+      id: s.id,
+      userId: s.userId,
+      kind: s.kind,
+      status: s.status,
+      sourceExam: s.sourceExam,
+      scopeLabel: s.scopeLabel,
+      timeLimitSec: s.timeLimitSec,
+      questionCount: s.questionCount,
+      correctCount: s.correctCount,
+      startedAt: s.startedAt,
+      finishedAt: s.finishedAt,
+    },
+    overall: { total: agg.total.total, correct: agg.total.correct, pct: overallPct },
     fields,
     passed,
     expired,
@@ -473,26 +435,29 @@ sessionRoutes.get('/:id', async (c) => {
         hasFigure: snap.hasFigure,
         figureDescription: snap.figureDescription,
         figureImage: snap.figureImage ?? null,
-        // 古いスナップショットには入っていないので既定値を置く
         timesAsked: snap.timesAsked ?? 1,
         otherCitations: snap.otherCitations ?? [],
         topicId: i.topicId,
         topicTerm: i.topicTerm,
-        // 模試（通し受験）にも出す。DupBadge は原本どおりの出題を崩すので出さないが、
-        // 解説は「なぜ間違えたか」を返すものなので、むしろ模試のほうが要る。
         explanation: explanationOf(i),
       }
     }),
   })
 })
 
-/** 受験履歴。 */
-// @implements REQ-095, REQ-096, REQ-097
-// @operation UC-007#listExamHistory
 sessionRoutes.get('/', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
-  const rows = await db.all(sql`
+  const rows = await db.all<{
+    id: string
+    kind: string
+    scopeLabel: string
+    questionCount: number
+    correctCount: number | null
+    startedAt: number
+    finishedAt: number | null
+    sourceExam: string | null
+  }>(sql`
     SELECT id, kind, scope_label AS scopeLabel, question_count AS questionCount,
            correct_count AS correctCount, started_at AS startedAt, finished_at AS finishedAt,
            source_exam AS sourceExam
@@ -501,5 +466,16 @@ sessionRoutes.get('/', async (c) => {
      ORDER BY finished_at DESC
      LIMIT 50
   `)
-  return c.json({ sessions: rows })
+  return c.json({
+    sessions: rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      scopeLabel: r.scopeLabel,
+      questionCount: r.questionCount,
+      correctCount: r.correctCount,
+      startedAt: r.startedAt,
+      finishedAt: r.finishedAt,
+      sourceExam: r.sourceExam,
+    })),
+  })
 })
