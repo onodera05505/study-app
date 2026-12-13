@@ -11,20 +11,12 @@ import { ErrorCode, refuse } from '../lib/refusal'
 
 export const authRoutes = new Hono<{ Bindings: Bindings; Variables: Variables }>()
 
-/** SSO（まなびば）が設定された環境か。判定はまなびばの場所の有無だけ。
- *  学び側のパスワードでのログイン・登録の経路は持たず、どの配備でも受け持たない経路の断り（REQ-256）になる。 */
 const ssoOn = (env: Bindings) => !!env.SSO_PORTAL_URL
 
-/** 画面がログインの形を決めるための設定（公開）。 */
-// @implements REQ-205
-// @operation UC-013#getAuthConfig
 authRoutes.get('/config', (c) => c.json({ sso: ssoOn(c.env), portal: c.env.SSO_PORTAL_URL ?? null, app: c.env.EXAM }))
 
 const ssoBody = z.object({ code: z.string().min(1).max(100) })
 
-/** まなびばから戻ってきた使い捨てコードを、まなびばのサーバでメールと名前に交換し、この学びのトークンを出す。 */
-// @implements REQ-191, REQ-192, REQ-193, REQ-206, REQ-207, REQ-208, REQ-274, BR-002
-// @operation UC-013#signInWithCode
 authRoutes.post('/sso', async (c) => {
   const secret = getSecret(c.env)
   if (!secret) return refuse(c, ErrorCode.NOT_CONFIGURED, NOT_CONFIGURED)
@@ -55,7 +47,6 @@ authRoutes.post('/sso', async (c) => {
   const email = data.email.trim().toLowerCase()
   let user = await db.query.users.findFirst({ where: eq(schema.users.email, email) })
   if (!user) {
-    // この学びでは初めての人。パスワード列は使わない印（sso）。進捗・受験履歴はこの行に付く
     user = { id: crypto.randomUUID(), email, name: (data.name ?? email).slice(0, 50), passwordHash: 'sso', role: 'MEMBER', createdAt: Math.floor(Date.now() / 1000) }
     await db.insert(schema.users).values(user)
   }

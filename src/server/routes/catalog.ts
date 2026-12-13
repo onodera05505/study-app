@@ -14,9 +14,6 @@ import { compareExam, dedupe } from '../lib/session-builder'
 
 export const catalogRoutes = new Hono<{ Bindings: Bindings; Variables: Variables }>()
 
-/** 分野ごとの論点数と理解度の内訳。理解度の段階は lib/understanding が求め、未（unanswered）は資格対策だけが持つ。 */
-// @implements REQ-014, BR-029, REQ-480
-// @operation UC-002#listFields
 catalogRoutes.get('/fields', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
@@ -43,7 +40,6 @@ catalogRoutes.get('/fields', async (c) => {
       ${joinStatus(userId, roadmap)}
      GROUP BY s.field
   `)
-  // 試験の並び順（資格版はストラテジ→マネジメント→テクノロジ、ロードマップ型は自前の分野）に揃える
   const order = examOf(c.env.EXAM).fields
   rows.sort((a, b) => order.indexOf(a.field) - order.indexOf(b.field))
   return c.json({
@@ -59,9 +55,6 @@ catalogRoutes.get('/fields', async (c) => {
   })
 })
 
-/** 分野配下の単元。理解した数は lib/understanding の段階で数える。 */
-// @implements REQ-015, REQ-019, REQ-480
-// @operation UC-002#listCategories
 catalogRoutes.get('/categories', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
@@ -106,17 +99,13 @@ catalogRoutes.get('/categories', async (c) => {
 const topicQuery = z.object({
   field: z.string().optional(),
   middleNo: z.coerce.number().int().optional(),
-  /** 理解度の番号のカンマ区切り。複数を選んで「まだ仕上がっていないものだけ見る」に使う。 */
   status: z.string().optional(),
-  /** structure: 学びの種類で決まる一覧の並び（既定）。recommended: おすすめ順。 */
   sort: z.enum(['structure', 'recommended']).default('structure'),
   limit: z.coerce.number().int().min(1).max(500).default(200),
 })
 
 type UnitStructure = { overview: string; groups: { no: number; name: string; description: string }[] }
 
-/** 資格対策の単元の構成（全体像とまとまりの並び）。構成を持たない単元では null。 */
-// @implements REQ-475, BR-031
 async function unitStructureOf(db: Db, middleNo: number): Promise<UnitStructure | null> {
   const [plan, groups] = await Promise.all([
     db.get<{ overview: string }>(sql`SELECT overview FROM unit_plans WHERE middle_no = ${middleNo}`),
@@ -131,10 +120,6 @@ async function unitStructureOf(db: Db, middleNo: number): Promise<UnitStructure 
   }
 }
 
-/** 論点一覧。並びは structure（学びの種類で決まる一覧の並び）か recommended（おすすめ順）。
- *  資格対策で単元を 1 つ指定し structure で並べたときだけ、その単元の構成を添える。 */
-// @implements REQ-474, REQ-021, REQ-042, REQ-265, REQ-478, REQ-480, BR-029, BR-031, REQ-279, REQ-282, REQ-413
-// @operation UC-002#listTopics
 catalogRoutes.get('/topics', async (c) => {
   const parsed = topicQuery.safeParse(c.req.query())
   if (!parsed.success) return refuse(c, ErrorCode.INVALID_INPUT, { error: '検索条件が正しくありません', status: 400 })
@@ -144,7 +129,6 @@ catalogRoutes.get('/topics', async (c) => {
   const userId = c.get('user').id
   const roadmap = examOf(c.env.EXAM).roadmap
 
-  // 未（0）は資格対策だけの段階。決めた段階の外の値は無視する。
   const lowest = roadmap ? 1 : 0
   const wanted = [
     ...new Set(
@@ -169,8 +153,6 @@ catalogRoutes.get('/topics', async (c) => {
       ? unitStructureOf(db, middleNo)
       : Promise.resolve(null)
 
-  // 資格版の SQL はロードマップ型の列（sort_order・round・round_label・tier・subtitle）を参照せず、
-  // ロードマップ型の SQL は単元の構成の表を参照しない。
   const rowsP = db.all<{
     id: number
     term: string
@@ -227,7 +209,6 @@ catalogRoutes.get('/topics', async (c) => {
       middle: r.middle,
       itemNo: r.itemNo,
       itemName: r.itemName,
-      // まとまりの番号は単元の構成を添えたときだけ意味を持つ
       groupNo: structure ? r.groupNo : null,
       isNew: r.isNew,
       sortOrder: r.sortOrder,
@@ -241,9 +222,6 @@ catalogRoutes.get('/topics', async (c) => {
 
 type TopicLinkRow = { id: number; term: string; questionCount: number }
 
-/** 論点の詳細。教材と、その論点が出題された過去問と、前提の論点と、同じまとまり（構成の無い単元では同じ小項目）の他の論点。 */
-// @implements REQ-023, REQ-045, REQ-478, REQ-479, REQ-480, REQ-483, REQ-284, REQ-413
-// @operation UC-002#getTopicDetail
 catalogRoutes.get('/topics/:id', async (c) => {
   const id = Number(c.req.param('id'))
   if (!Number.isInteger(id)) return refuse(c, ErrorCode.INVALID_INPUT, { error: '不正な ID です', status: 400 })
@@ -252,7 +230,6 @@ catalogRoutes.get('/topics/:id', async (c) => {
   const userId = c.get('user').id
   const roadmap = examOf(c.env.EXAM).roadmap
 
-  // D1 は 1 クエリごとに往復が要るので、論点を待たずに引けるものは同時に投げる。
   const topicP = db.get<{
     id: number
     term: string
@@ -311,8 +288,6 @@ catalogRoutes.get('/topics/:id', async (c) => {
      ORDER BY q.exam DESC, q.number
   `)
 
-  // 同じまとまりの他の論点を一覧の並びで。論点が単元の構成のまとまりに入っていなければ同じ小項目の他の論点。
-  // ロードマップ型は同じ小項目の他の論点を出題頻度の順に 8 件まで。
   const siblingsP: Promise<TopicLinkRow[]> = roadmap
     ? db.all<TopicLinkRow>(sql`
         SELECT id, term, question_count AS questionCount
@@ -339,8 +314,6 @@ catalogRoutes.get('/topics/:id', async (c) => {
          ORDER BY ${listOrder(false)}
       `)
 
-  // 前提の論点は資格対策の単元の構成だけが持つ。書かれた順に返す。
-  // @implements REQ-479
   const prerequisitesP: Promise<TopicLinkRow[]> = roadmap
     ? Promise.resolve([])
     : db.all<TopicLinkRow>(sql`
@@ -351,10 +324,8 @@ catalogRoutes.get('/topics/:id', async (c) => {
          ORDER BY tp.position
       `)
 
-  // 「次に学ぶ」の先頭。いま開いている論点自身は除く。尽きたら null。
   const nextP = nextTopics(db, userId, { roadmap, limit: 1, exclude: id }).then((rows) => rows[0])
 
-  // ロードマップ型: 学ぶ順の前後（sort_order）。資格版は sort_order を参照しない（D13）ので null。
   const neighborsP: Promise<{ prev: { id: number; term: string } | null; next: { id: number; term: string } | null } | null> = roadmap
     ? Promise.all([
         db.get<{ id: number; term: string }>(sql`
@@ -385,8 +356,6 @@ catalogRoutes.get('/topics/:id', async (c) => {
     frequencyTier: frequencyTierOf(r.questionCount, roadmap),
   })
 
-  // 同一内容の過去問は 1 枚にまとめ、代表に件数と他の出典を付ける（出題頻度は重複を数えたまま）。
-  // 並びは新しい回が先。SQL の ORDER BY q.exam は辞書順で同じ年の春（h）と秋（a）が逆になるので compareExam で並べ直す。
   const deduped = dedupe(questions).sort(
     (x, y) => compareExam(y.exam, x.exam) || x.number - y.number,
   )
@@ -429,16 +398,12 @@ catalogRoutes.get('/topics/:id', async (c) => {
     prerequisites: prerequisites.map(link),
     siblings: siblings.map(link),
     nextTopic: next ? link(next) : null,
-    // ロードマップ型だけ。学ぶ順の前後の単位（資格版は null）
     neighbors,
   })
 })
 
 const progressBody = z.object({ status: z.number().int().min(1).max(3) })
 
-/** 理解度の記録（未理解 / やや理解 / 理解）。 */
-// @implements REQ-034, REQ-035, REQ-036, REQ-037, REQ-268
-// @operation UC-003#recordUnderstanding
 catalogRoutes.put('/topics/:id/progress', async (c) => {
   const id = Number(c.req.param('id'))
   const raw = await c.req.json().catch(() => null)
@@ -447,7 +412,6 @@ catalogRoutes.put('/topics/:id/progress', async (c) => {
   if (!parsed.success) return refuse(c, ErrorCode.INVALID_INPUT, { error: bodyErrorMessage(parsed.error, raw, { status: '理解度' }), status: 400 })
   const db = getDb(c.env)
   const userId = c.get('user').id
-  // 存在しない論点は 404（外部キー違反で 500 にしない）
   const exists = await db.get<{ id: number }>(sql`SELECT id FROM topics WHERE id = ${id}`)
   if (!exists) return refuse(c, ErrorCode.NOT_FOUND, { error: '論点が見つかりません', status: 404 })
   await db
@@ -460,26 +424,15 @@ catalogRoutes.put('/topics/:id/progress', async (c) => {
   return c.json({ ok: true, status: parsed.data.status })
 })
 
-/** 用語集。本文中の `[[用語]]` を押したときに出すポップの中身。
- *
- *  数百語あるが1語が1行なので全部返す。画面側はアプリを開いている間に1度だけ取り、
- *  以降はメモリから引く（用語ごとに問い合わせると、1画面で何十回も往復する）。
- *  中身が変わるのは seed を入れ直したときだけなので、長めにキャッシュしてよい。 */
-// @implements REQ-002
-// @operation UC-001#getGlossary
 catalogRoutes.get('/glossary', async (c) => {
   const db = getDb(c.env)
   const rows = await db.all<{ term: string; brief: string; topicId: number | null }>(sql`
     SELECT term, brief, topic_id AS topicId FROM glossary ORDER BY term
   `)
-  // 個人ごとの内容ではないが、ログインしている人にしか返らない経路なので private。
   c.header('Cache-Control', 'private, max-age=3600')
   return c.json({ glossary: rows.map((r) => ({ term: r.term, brief: r.brief, topicId: r.topicId })) })
 })
 
-/** 過去問の一覧（回ごと）。過去問実践の入口で使う。 */
-// @implements REQ-102, BR-038
-// @operation UC-008#listExams
 catalogRoutes.get('/exams', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
@@ -503,8 +456,6 @@ catalogRoutes.get('/exams', async (c) => {
      GROUP BY q.exam, q.exam_label
      ORDER BY q.exam ASC
   `)
-  // ロードマップ型は最初の回から順に並べる。資格版は新しい回が先で、同じ年度は
-  // 秋期（a）・10 月（o）・特別（tokubetsu）・春期（h）の順。順位は SEASON_RANK が持つ。
   if (!examOf(c.env.EXAM).roadmap) rows.sort((x, y) => compareExam(y.exam, x.exam))
   return c.json({
     exams: rows.map((r) => ({
