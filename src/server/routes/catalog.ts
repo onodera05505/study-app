@@ -336,7 +336,10 @@ catalogRoutes.get('/topics/:id', async (c) => {
           SELECT id, term FROM topics
            WHERE sort_order IS NOT NULL AND sort_order > (SELECT sort_order FROM topics WHERE id = ${id})
            ORDER BY sort_order ASC LIMIT 1`),
-      ]).then(([prev, next]) => ({ prev: prev ?? null, next: next ?? null }))
+      ]).then(([prev, next]) => ({
+        prev: prev ? { id: prev.id, term: prev.term } : null,
+        next: next ? { id: next.id, term: next.term } : null,
+      }))
     : Promise.resolve(null)
 
   const [topic, questions, siblings, prerequisites, next, neighbors] = await Promise.all([
