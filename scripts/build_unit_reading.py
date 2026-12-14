@@ -109,7 +109,6 @@ def read_args():
 
 
 # @implements REQ-502, REQ-579
-# @operation UC-028#readReadingRegistry
 def read_reading_registry(*, key: str) -> dict:
     """登録簿の 1 つの学びがロードマップ型か（契約の readReadingRegistry）。登録簿に無ければ NOT_FOUND の失敗を渡す。"""
     t = targets().get(key)
@@ -219,7 +218,6 @@ def _unreadable_glossary_sources(d: Path) -> list[str]:
 
 
 # @implements REQ-507, REQ-579
-# @operation UC-028#readReadingUnitPlan
 def read_reading_unit_plan(*, data: str, unit: str) -> dict:
     """1 単元の単元の構成（契約の readReadingUnitPlan。前提が無ければ空として持つ）。ファイルが無ければ NOT_FOUND、
     単元の構成として読めなければ INVALID_INPUT の失敗を渡す。失敗の unreadable はそのファイル。"""
@@ -234,7 +232,6 @@ def read_reading_unit_plan(*, data: str, unit: str) -> dict:
 
 
 # @implements REQ-507, REQ-579
-# @operation UC-028#readReadingTopics
 def read_reading_topics(*, data: str) -> dict:
     """論点の一覧（契約の readReadingTopics）。無いか論点の一覧として読めなければ INVALID_INPUT の失敗を渡す。"""
     bad: list[str] = []
@@ -245,7 +242,6 @@ def read_reading_topics(*, data: str) -> dict:
 
 
 # @implements REQ-507, REQ-579
-# @operation UC-028#readReadingFigureSpec
 def read_reading_figure_spec(*, data: str, topic_id: int) -> dict:
     """1 論点の図の仕様の図（契約の readReadingFigureSpec）。図の仕様の無い論点は空。
     図の仕様として読めなければ INVALID_INPUT の失敗を渡す。失敗の unreadable はそのファイル。"""
@@ -300,7 +296,6 @@ def check_gate(d: Path, unit: str) -> None:
 
 
 # @implements REQ-506, REQ-579
-# @operation UC-028#readReadingDeliveredBody
 def read_reading_delivered_body(*, data: str) -> dict:
     """配る本文（契約の readReadingDeliveredBody）。投入と同じ選び方で論点ごとに教材の世代から選んだ本文のうち、
     説明と詳しい解説の両方を持つ物を、選んだ世代と共に論点の番号の順に並べる。
@@ -351,7 +346,6 @@ def reading_figure(png: str, caption: str) -> str:
 
 
 # @implements REQ-508, REQ-579
-# @operation UC-028#readReadingFigure
 def read_reading_figure(*, src: str, root: str | None = None) -> dict:
     """図の参照先 /figures/materials/<key>/<サブパス> が指す画像（契約の readReadingFigure）。画像は置き場の根（root。
     無ければ作業ディレクトリ）の public の下の src と同じパスにあり、そのパスを file で返す。無ければ NOT_FOUND の失敗を渡す。"""
@@ -444,7 +438,6 @@ def _draw(work: Path, files: dict[str, Path], timeout: int) -> set[str]:
 
 
 # @implements REQ-498, REQ-500, REQ-579
-# @operation UC-028#writeReadingFigure
 def write_reading_figure(*, out: str, src: str, renderTimeoutSeconds: int, root: str | None = None) -> dict:
     """図 1 つを PNG に描いて出力先の figures/ の下に置く（契約の writeReadingFigure）。置く先は src の学びの key の段より下の
     サブパスと名前を保ち拡張子だけ .png にしたパス。画像が無いか、XML として整わないか、待ち時間の上限のうちに描けなければ
@@ -515,7 +508,6 @@ def compose(plan: dict, topics: dict[int, dict], placed: dict[int, tuple[str, st
 
 
 # @implements REQ-497, REQ-579
-# @operation UC-028#readReadingGlossary
 def read_reading_glossary(*, data: str) -> dict:
     """投入が組み立てるのと同じ用語集の正式な表記（契約の readReadingGlossary）。用語集の元（問題解説・表記の上書き・
     別名・論点の一覧・教材の世代）のファイルが読めなければ INVALID_INPUT の失敗を渡す。"""
@@ -548,7 +540,6 @@ def figure_list(order: list[int], refs: list[dict]) -> list[str]:
 
 
 # @implements REQ-494, REQ-579
-# @operation UC-028#writeUnitReading
 def write_unit_reading(*, out: str, body: str) -> dict:
     """単元の読み物の全文を出力先の reading.md に書く（契約の writeUnitReading。出力先が無ければ作る）。"""
     o = Path(out)
@@ -569,7 +560,6 @@ def publish(work: Path, out: Path, body: str) -> None:
 
 
 # @implements UC-028, REQ-509, REQ-511
-# @operation UC-028#buildUnitReading
 def main() -> dict:
     a = read_args()
     key = qualification_key(a.data)

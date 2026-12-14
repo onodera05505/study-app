@@ -317,7 +317,6 @@ def _say(*parts) -> None:
     print(*parts, file=sys.stderr)
 
 
-# @operation UC-027#buildSeed
 # @implements UC-027, REQ-467, REQ-487
 def main() -> int:
     ap = argparse.ArgumentParser()

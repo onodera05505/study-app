@@ -33,7 +33,6 @@ HISTORY = "## 改訂履歴"
 
 
 # @implements REQ-359, REQ-579
-# @operation UC-019#readLearnerTemplate
 def read_learner_template(*, path: str) -> dict:
     """学習者役への指示の雛形（契約の readLearnerTemplate。path はリポジトリの根からのパス）。節の見出し・差し込みの名前・
     日で束ねる学びだけの塊の中の差し込みの名前と、描き出しに使う本文 text。"""
@@ -166,7 +165,6 @@ def render_all(key: str, brand: str | None, spec: dict, rm: dict) -> dict[str, s
 
 
 # @implements UC-019, REQ-411
-# @operation UC-019#renderLearnerInstructions
 def main() -> dict:
     a = contract_args("render_prompts.py", {"data": "data"}, ("data",))
     d = Path(a.data)
@@ -193,7 +191,6 @@ def write_instructions(d: Path, texts: dict[str, str]) -> dict:
 
 
 # @implements REQ-360, REQ-579
-# @operation UC-019#writeLearnerInstructions
 def write_learner_instructions(*, path: str, body: str) -> dict:
     """描き出した学習者役への指示 body を path にそのまま書く（契約の writeLearnerInstructions）。書くファイルの親の置き場が無ければ作る。
     body が答えと自己申告の書き方を持つことは、呼ぶ側（write_instructions）が何も書く前に確かめる。"""

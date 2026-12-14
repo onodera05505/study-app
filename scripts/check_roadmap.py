@@ -115,7 +115,6 @@ def _sources_in_shape(doc) -> bool:
     return True
 
 
-# @operation UC-021#readRoadmap
 def read_roadmap(*, path: str) -> dict:
     """ロードマップ。無ければ NOT_FOUND、JSON として読めないか、units の並びが無いか、単位が契約の単位の形
     （order・topic_id・term を持ち、欄がそれぞれの型）でなければ INVALID_INPUT。"""
@@ -126,7 +125,6 @@ def read_roadmap(*, path: str) -> dict:
     return doc
 
 
-# @operation UC-021#readMaterialFile
 def read_material_file(*, path: str) -> dict:
     """教材の置き場の 1 つのファイルの教材。無ければ NOT_FOUND、教材の並び（materials。行は論点の ID を持つ object で、
     出典 sources を持つなら object の並び。文字列を並びとして読み替えない）として読めなければ INVALID_INPUT。
@@ -138,7 +136,6 @@ def read_material_file(*, path: str) -> dict:
     return {"materials": ms}
 
 
-# @operation UC-021#readRoadmapQuestions
 def read_roadmap_questions(*, path: str) -> dict:
     """確認問題の置き場の 1 つのファイルの確認問題。無ければ NOT_FOUND、確認問題の並び（questions。行は object）として読めなければ
     INVALID_INPUT。行の形は門が確認問題の形として見る。"""
@@ -149,7 +146,6 @@ def read_roadmap_questions(*, path: str) -> dict:
     return {"questions": qs}
 
 
-# @operation UC-021#readSources
 def read_sources(*, path: str) -> dict:
     """集めた資料の 1 ファイルの資料の名前。sources の名前と、入れ子の資料（topics・themes・weights の項目の sources、
     無ければ examples）の名前を拾う。JSON として読めないか、object でないか、sources・topics・themes・weights か
@@ -176,7 +172,6 @@ def read_sources(*, path: str) -> dict:
     return {"names": names}
 
 
-# @operation UC-021#readMaterialRequirements
 def read_material_requirements(*, learning: str) -> dict:
     """登録簿（src/shared/targets.json）のその学びの種類と、ロードマップ型の値（見分けの語・使い方の見出し・避ける語・禁じた書き方・印の段）。
     見分けの語と使い方の見出しは、登録簿に無ければ前の門と同じ既定。登録簿に無い学びは NOT_FOUND。"""
@@ -200,7 +195,6 @@ def read_material_requirements(*, learning: str) -> dict:
     return res
 
 
-# @operation UC-021#readIndependentAnswers
 def read_independent_answers(*, path: str) -> dict:
     """独立解答。無ければ NOT_FOUND、answers（問題の識別子 → ア〜エ）として読めなければ INVALID_INPUT。"""
     doc = _read_json(path)
@@ -524,7 +518,6 @@ def refuse(code: str, reason: str) -> int:
     return 2
 
 
-# @operation UC-021#checkRoadmap
 def main() -> int:
     ap = RefusingArgumentParser(allow_abbrev=False, description="ロードマップ型の学び全体を教材の門にかける")
     ap.add_argument("--data", required=True)

@@ -51,7 +51,6 @@ if named:
 # 全応答に載るべきセキュリティヘッダ（CSP・HSTS・X-Frame-Options DENY・nosniff・Referrer-Policy）。
 # 抜けても画面は動くので、本番の死活確認の応答を見て確かめる。届かなければどのヘッダも載っていない側に挙げる
 # @implements REQ-523
-# @operation UC-015#readDeploymentHealthHeaders
 check_headers() {
   local url="$1" name="$2" h want code=""
   h="$(curl -s -D - -o /dev/null -A "$UA" "$url/api/health" | tr -d '\r' | tr 'A-Z' 'a-z')" || code=UPSTREAM_UNAVAILABLE
@@ -64,7 +63,6 @@ check_headers() {
 # 配備の死活確認を認証なしで叩き、生きている印でなければ（届かないときも）その配備を挙げる。
 # show を渡すと、受けた本文を 1 行で出す
 # @implements REQ-217
-# @operation UC-015#checkDeploymentHealth
 check_health() {
   local url="$1" name="$2" show="${3:-}" h
   seen "$name" checkDeploymentHealth
@@ -75,7 +73,6 @@ check_health() {
 }
 # 配備の入口の画面を成す経路を認証なしで外から開き、200 でなければ（届かないときも）その配備と経路を挙げる
 # @implements REQ-218
-# @operation UC-015#openDeploymentEntry
 check_entry() {
   local url="$1" name="$2" path="$3" s
   seen "$name" openDeploymentEntry
@@ -86,7 +83,6 @@ check_entry() {
 # 学び側のパスワードでのログインと登録の経路は学び側が受け持たない（受け持たない経路の断り＝404）。
 # 本文は決められた形を満たさない {} だけにして、経路が開いていても状態を変えない
 # @implements REQ-350
-# @operation UC-015#probeRetiredPasswordRoute
 probe_retired_password_route() {
   local url="$1" name="$2" route="$3" s code=""
   seen "$name" probeRetiredPasswordRoute
@@ -110,7 +106,6 @@ secret_targets() {
 # ログイン中のアカウントが分かり、そのどれも配備を持たないときだけアカウント違い（FORBIDDEN）として
 # 一覧の取得より先に判定する。ログインしていない・アカウントが分からないときは取得を試み、失敗は取得の失敗に挙げる。
 # @implements REQ-215, REQ-221, REQ-222, BR-009
-# @operation UC-015#listDeploymentSecretNames
 check_secrets() {
   local name project want s out have expect list
   expect="$(python3 scripts/targets.py account)"

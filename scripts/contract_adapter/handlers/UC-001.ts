@@ -1,11 +1,6 @@
-/** UC-001 の受け持ち（getGlossary）。ok は用語集に 2 語（論点 418 に紐づく語と、紐づかない語）、okEmpty は空の用語集。 */
-
 import { LEARNER, learningWorld } from '../kit/learning'
 import { defineHandler } from '../kit/protocol'
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-001',
   operations: {

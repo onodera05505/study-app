@@ -1,15 +1,3 @@
-/**
- * UC-004 の受け持ち（テストを作る・現在の問題・回答・締め・結果。演習と模試。資格対策の学び ip）。
- *
- * 学びの写し（例ごとに新しく置く）:
- * - 論点 2「オープンソースソフトウェア」（単元 7）に別々の内容の過去問 10 問。位置 3 に置く問（SEO の問。平成30年度秋期 問3）は
- *   同一内容の令和3年度 問18 を持ち（出題 2 回）、問題解説を持つ。位置 4 に置く問は正解がイで、問題解説を持たない。
- * - 令和6年度（2024r06）の 100 問（getSessionResult は問1 の 1 問だけ）。問1（論点 118「情報セキュリティの三要素」。正解イ・問題解説あり）〜問45 はテクノロジ系（単元 12）、
- *   問46〜80 はストラテジ系、問81〜100 はマネジメント系。
- * テストは作る操作（startSession）で作り、作られる ID を実例の ID にそろえる。出題の順は作ったあとで実例の位置に並べ替え、
- * 回答は回答の操作（answerQuestion）で積む。時刻は実例の時刻に止める（模試の残り時間・締めた時刻）。
- */
-
 import {
   LEARNER,
   learningWorld,
@@ -29,7 +17,6 @@ const DRILL_ID = '8f14e45f-ea2b-4f1c-9a3e-6b1d2c7f4a90'
 const MOCK_ID = '3f2a7c1e-5b84-4d6a-9e10-2c7b8a4f0d55'
 const COMPLETED_ID = 'b5d6c1a0-3f48-4e97-9d52-7a1c8e0b6f34'
 const UNFINISHED_ID = '9c5d41b2-0e7a-4f38-b6c1-5a0d3e92f7aa'
-/** 実例の時刻（getSessionResult.ok の startedAt・finishedAt）。 */
 const MOCK_START = 1759276800_000
 const MOCK_FINISH = 1759283500_000
 const AFTER_LIMIT = MOCK_START + 7300_000
@@ -56,13 +43,11 @@ function explain(w: LearningWorld, contentKey: string, correctReason: string, ch
   w.db.prepare('INSERT INTO question_explanations (content_key, correct_reason, choices_json) VALUES (?, ?, ?)').run(contentKey, correctReason, JSON.stringify(choices))
 }
 
-/** 例ごとの学びの写し。failWrites を渡すと、当たる書き込みが失敗する保存先にする。r06 は置く令和6年度の問の数（問1 から）。 */
 async function world(failWrites?: RegExp, r06Count = 100): Promise<LearningWorld> {
   const w = await learningWorld({}, 'ip', failWrites)
   w.user(LEARNER.id, LEARNER.name)
   for (const item of [STRAT, MGMT, SEC, SOFT]) putItem(w.db, item)
 
-  // 論点 2 の 10 問（位置 3 に SEO の問、位置 4 に解説の無い問を並べ替えで置く）
   putTopic(w.db, { id: 2, term: 'オープンソースソフトウェア', item: SOFT, questions: 11, manualQuestions: true })
   putQuestion(w.db, { id: '2018h30a-3', exam: '2018h30a', examLabel: '平成30年度秋期', number: 3, citation: '出典：平成30年度 秋期 ITパスポート試験 問3', ...SEO }, 2)
   putQuestion(w.db, { id: '2021r03-18', exam: '2021r03', examLabel: '令和3年度', number: 18, citation: '出典：令和3年度 ITパスポート試験 問18', ...SEO }, 2, 0)
@@ -75,7 +60,6 @@ async function world(failWrites?: RegExp, r06Count = 100): Promise<LearningWorld
   putQuestion(w.db, { id: '2019r01a-4', exam: '2019r01a', examLabel: '令和元年度秋期', number: 4, answer: 'イ' }, 2)
   for (let n = 1; n <= 8; n++) putQuestion(w.db, { id: `2017h29h-${n}`, exam: '2017h29h', examLabel: '平成29年度春期', number: n }, 2)
 
-  // 令和6年度の 100 問
   putTopic(w.db, { id: 118, term: '情報セキュリティの三要素', item: SEC, questions: 1, manualQuestions: true })
   putTopic(w.db, { id: 119, term: '情報セキュリティ管理', item: SEC, questions: 44, manualQuestions: true })
   putTopic(w.db, { id: 300, term: '経営組織', item: STRAT, questions: 35, manualQuestions: true })
@@ -101,13 +85,11 @@ async function call(w: LearningWorld, method: string, path: string, body?: unkno
   return JSON.parse(text) as Record<string, unknown>
 }
 
-/** 作る操作でテストを作り、ID を id にそろえる。 */
 async function start(w: LearningWorld, id: string, body: Record<string, unknown>): Promise<void> {
   const made = await withUuids([id], () => call(w, 'POST', '/api/sessions', body))
   if (made.id !== id) throw new Unanswerable(`前提のテストの ID を ${id} にそろえられない（作られた ID: ${String(made.id)}）`)
 }
 
-/** 出題の順を並べ替え、questionId の問（と同一内容の問）を位置 idx に置く。 */
 function placeAt(w: LearningWorld, sessionId: string, questionId: string, idx: number) {
   const row = w.db
     .prepare(
@@ -123,7 +105,6 @@ function placeAt(w: LearningWorld, sessionId: string, questionId: string, idx: n
   move.run(row.idx, sessionId, -1)
 }
 
-/** 位置の順に count 問を回答する。correct(idx) が真の問は正解、そうでなければ誤答を選ぶ。 */
 async function answerFirst(w: LearningWorld, sessionId: string, count: number, correct: (idx: number) => boolean = () => true) {
   for (let idx = 0; idx < count; idx++) {
     const row = w.db
@@ -134,20 +115,17 @@ async function answerFirst(w: LearningWorld, sessionId: string, count: number, c
   }
 }
 
-/** 演習 8f14…（論点 2 の 10 問。位置 3 に SEO の問、位置 4 に解説の無い問）を作る。 */
 async function drill(w: LearningWorld) {
   await start(w, DRILL_ID, { kind: 'drill', topicId: 2 })
   placeAt(w, DRILL_ID, '2018h30a-3', 3)
   placeAt(w, DRILL_ID, '2019r01a-4', 4)
 }
 
-/** 模試 3f2a…（令和6年度を通しで）を作り、開始の時刻を実例の時刻（MOCK_START）にする。 */
 async function mock(w: LearningWorld) {
   await start(w, MOCK_ID, { kind: 'mock', exam: '2024r06' })
   w.db.prepare('UPDATE sessions SET started_at = ? WHERE id = ?').run(MOCK_START / 1000, MOCK_ID)
 }
 
-/** 令和6年度の模試で、テクノロジ系 33/45（問1 は誤答）・ストラテジ系 20/35・マネジメント系 11/20 になる正誤。 */
 const mockCorrect = (idx: number) => {
   const n = idx + 1
   if (n <= 45) return n > 12
@@ -155,12 +133,10 @@ const mockCorrect = (idx: number) => {
   return n > 89
 }
 
-/** 進行中のテスト（演習）が既にある前提。 */
 function inProgress(w: LearningWorld) {
   putSession(w.db, { id: '0d1e2f30-0000-4000-8000-00000000c0f1', userId: LEARNER.id, kind: 'drill', status: 'in_progress', scopeLabel: '論点「経営組織」', questionCount: 1 })
 }
 
-/** 間違えた問題が 25 問ある前提（締めた演習の誤答）。 */
 function wrongHistory(w: LearningWorld) {
   putSession(w.db, { id: 'past-review-source', userId: LEARNER.id, kind: 'field', status: 'completed', scopeLabel: '分野「テクノロジ系」', questionCount: 25, correctCount: 0, finishedAt: 1_750_000_500 })
   for (let n = 2; n <= 26; n++)
@@ -260,9 +236,6 @@ const finishSession: Operation = async (line) => {
   return w.send(line, LEARNER)
 }
 
-/**
- * 結果の前提: 令和6年度が問1 の 1 問だけの学びで、模試 3f2a… を通しで受け、問1 を誤答して締めた。
- */
 const getSessionResult: Operation = async (line) => {
   const w = await world(undefined, 1)
   if (line.case === 'notFinished') {
@@ -274,17 +247,12 @@ const getSessionResult: Operation = async (line) => {
     await answerFirst(w, MOCK_ID, 1, () => false)
   })
   await withClock(MOCK_FINISH, () => call(w, 'POST', `/api/sessions/${MOCK_ID}/finish`, {}))
-  // 締めた時刻は保存先の時計で記録されるので、実例の締めた時刻に置き直す
   w.db.prepare('UPDATE sessions SET finished_at = ? WHERE id = ?').run(MOCK_FINISH / 1000, MOCK_ID)
   return w.send(line, LEARNER)
 }
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-004',
-  // プロセスに 1 つの物（口・時計・ID）を差し替えるので、ほかの受け持ちと混ざらないよう自分のプロセスで回す
   ownProcess: true,
   operations: { startSession, getCurrentQuestion, answerQuestion, finishSession, getSessionResult },
 })

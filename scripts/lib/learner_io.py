@@ -4,14 +4,12 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # 道具の置き場（scripts/。部品が読む道具の側のモジュール）
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from targets import targets  # noqa: E402
-from tool_refusal import CODE, Refused  # noqa: E402
+from targets import targets
+from tool_refusal import CODE, Refused
 
 
-# @implements REQ-579
-# @operation UC-019#readRegistryLearning
 def read_registry_learning(*, key: str) -> dict:
     """登録簿の 1 つの学び（契約の readRegistryLearning）。roadmap と、登録簿の学びの名前 brand（登録簿が持つときだけ）と、
     ロードマップを持つ学びだけ roadmapSpec を持つ。登録簿に無ければ NOT_FOUND の失敗を渡す。"""

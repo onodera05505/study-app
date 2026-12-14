@@ -1,17 +1,3 @@
-/**
- * 画面の手元の保存（`local-store` の操作）を実例ごとに回す部品。
- *
- * 入口は CLAUDE.md の「操作 → 入口（R-1204）」の `local-store` の行（`src/client/lib/` の export。`read…` は `get…`、
- * `save…` は `set…` に読み替え）と「規則に従わない入口」（markSessionExpired は `api`）。
- *
- * - deviceWorld(): 端末の記憶の代わり（localStorage・sessionStorage）を実例ごとに新しく作って置き、画面の部品を
- *   読み直す（モジュールの中に残る状態をほかの実例と共有しない）。アダプターは node の 1 プロセスで回るので、
- *   これを使う受け持ちは順に 1 件ずつ回す（parallel にしない）。
- * - 端末の記憶が使えない前提は、代わりの記憶の読み・書き・消すが例外を投げることで作る（鍵の名前に頼らない）。
- * - 覚えた値が読めない前提は、覚えた値を持つ鍵を値で探して壊れた値に置き換える（鍵の名前は仕様ではない）。
- * - 断りは投げられた値の `code` で読む。名前を持たずに投げたときは Unanswerable にする（土台が失敗で終える）。
- */
-
 import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import { Unanswerable, type Answer } from './protocol'
@@ -23,8 +9,6 @@ type FeedbackDraftModule = typeof import('../../../src/client/lib/feedbackDraft'
 
 const CLIENT_LIB = join(import.meta.dirname, '..', '..', '..', 'src', 'client', 'lib')
 
-/** 端末の記憶の代わり。blocked の読み・書きは例外を投げる（端末の記憶が使えない）。
- *  実装（src/client/lib）が呼ぶ読み・書き・消す（getItem・setItem・removeItem）だけを持つ。length・key・clear は実装が呼ばないので置かない。 */
 class MemoryStorage {
   #items = new Map<string, string>()
   readBlocked = false
@@ -48,11 +32,9 @@ class MemoryStorage {
     this.#refuseWrite()
     this.#items.delete(key)
   }
-  /** 前提を作る側だけが使う（塞いでいても見える）。 */
   entries(): [string, string][] {
     return [...this.#items.entries()]
   }
-  /** 前提を作る側だけが使う（塞いでいても書ける）。 */
   put(key: string, value: string): void {
     this.#items.set(key, value)
   }
@@ -62,10 +44,8 @@ export type DeviceWorld = {
   api: ApiModule
   lastPage: LastPageModule
   feedbackDraft: FeedbackDraftModule
-  /** 端末の記憶の読み（blockReads）・書き（blockWrites）を使えなくする。 */
   blockReads: () => void
   blockWrites: () => void
-  /** needle を含む値を持つ鍵を探し、壊れた値に置き換える。見つからなければ Unanswerable。 */
   corrupt: (needle: string) => void
 }
 
@@ -79,10 +59,6 @@ async function fresh<T>(file: string): Promise<T> {
   return (await import(`${pathToFileURL(join(CLIENT_LIB, file)).href}?tc=${generation}`)) as T
 }
 
-/**
- * 端末の記憶の代わりを新しく置き、画面の部品を読み直す。
- * @implements REQ-570
- */
 export async function deviceWorld(): Promise<DeviceWorld> {
   generation += 1
   const local = new MemoryStorage()
@@ -106,10 +82,6 @@ export async function deviceWorld(): Promise<DeviceWorld> {
   }
 }
 
-/**
- * 操作を呼び、返した物を答えにする。投げた値が `code` を持てばその名前の断り、持たなければ Unanswerable。
- * @implements REQ-568
- */
 export async function answerFrom(run: () => Promise<Record<string, unknown>> | Record<string, unknown>): Promise<Answer> {
   try {
     return { response: await run() }
@@ -120,14 +92,6 @@ export async function answerFrom(run: () => Promise<Record<string, unknown>> | R
   }
 }
 
-// ---- 本番の確かめ（UC-015）を偽の配備先に向けて回す部品 ----
-
-/**
- * 偽の curl（bash。呼び出しが多いので起動の軽い bash で書く）。引数から method・URL・出力の形（-w の状態コード、-D のヘッダ、
- * -o の本文の行き先、-i・-I）を読み、規則（http.rules: method<TAB>URL<TAB>status<TAB>exit<TAB>ヘッダのファイル。空の欄は「-」。
- * タブは read の区切りで続くと 1 つに畳まれるので、欄を空にしない）に合う応答を返す。
- * 規則に無い URL は全部そろった応答（死活確認は生きている印、認証の形は SSO の設定、パスワードの経路は 404、ほかは 200）。
- */
 const FAKE_CURL = String.raw`method=""; url=""; write_out=""; dump=""; output=""; include=0; head=0; has_data=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -186,13 +150,6 @@ fi
 printf '%s' "$out"
 `.replaceAll('@{', '$' + '{')
 
-/**
- * 偽の wrangler（npx wrangler も同じ）。配備先のアカウントの代わり。
- * - whoami: TC_FAKE_ACCOUNT が空ならログインしていない（アカウントの表を出さない）。空でなければその ID のアカウントでログイン中。
- * - pages secret list: 規則（secret.rules: プロジェクト名<TAB>終了の状態<TAB>空白区切りの名前。名前が無いときは「-」）に合う
- *   プロジェクトはその規則、ほかは TC_FAKE_LIST_EXIT（0 なら TC_FAKE_SECRET_NAMES の一覧）で答える。
- * 受けた要求と返した物は TC_FAKE_LOG に「wrangler<TAB>コマンド<TAB>プロジェクト名<TAB>終了の状態<TAB>名前」で残す。
- */
 const FAKE_WRANGLER = String.raw`[ "$1" = wrangler ] && shift
 case "$1" in wrangler@*) shift ;; esac
 NL=$'\n'
@@ -239,7 +196,6 @@ echo "偽の wrangler: $* は受けない" >&2
 exit 1
 `.replaceAll('@NL@', '$' + '{NL}').replaceAll('@{', '$' + '{')
 
-/** 子の node の外向きの接続を断る前置き（NODE_OPTIONS の --require で入れる）。手元（loopback と UNIX ソケット）だけ通す。 */
 const NET_GUARD = String.raw`const net = require('node:net')
 const connect = net.Socket.prototype.connect
 const LOCAL = new Set(['localhost', '127.0.0.1', '::1'])
@@ -256,7 +212,6 @@ net.Socket.prototype.connect = function (...args) {
 }
 `
 
-/** 定められたセキュリティヘッダ（契約 readDeploymentHealthHeaders の ok の例の値）。 */
 export const REQUIRED_HEALTH_HEADERS: Record<string, string> = {
   'content-security-policy': "default-src 'self'",
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -265,34 +220,20 @@ export const REQUIRED_HEALTH_HEADERS: Record<string, string> = {
   'referrer-policy': 'no-referrer',
 }
 
-/** ヘッダを「名前: 値」の行に並べる（偽の curl が読むヘッダのファイル）。 */
 const headerLines = (headers: Record<string, string>) => Object.entries(headers).map(([n, v]) => `${n}: ${v}\n`).join('')
 
-/** 配備ごとに必要な秘密の名前（用語集。まなびばは共有秘密、学びは共有秘密とトークンの署名の秘密）。 */
 const SECRET_NAMES = ['SSO_SECRET', 'JWT_SECRET']
 
-/** 偽の配備先の 1 つの応答の規則。url は完全一致。exit を与えると届かない（curl の終了の状態）。 */
 export type FakeHttpRule = { method?: string; url: string; status?: number; exit?: number; headers?: Record<string, string> }
 
-/** 機械向けの 1 行の problems の 1 項目（UC-015 の契約 CheckProblems）。 */
 export type CheckProblem = { deployment: string; operation: string; path?: string; route?: string; code?: string }
 
-/** 代わりの配備先が受けた要求 1 つと、その要求に返した物（exit が 0 でなければ届かなかった。status は返していない）。 */
 export type HttpCall = { kind: 'http'; method: string; url: string; status: number; exit: number; headers: Record<string, string>; body: string }
 
-/** 代わりの配備先のアカウントが受けた要求 1 つと、その要求に返した物（names は終了の状態が 0 のときだけ）。 */
 export type WranglerCall = { kind: 'wrangler'; command: string; project: string | null; exit: number; names: string[] }
 
 export type ProdCall = HttpCall | WranglerCall
 
-/**
- * 代わりの配備先のアカウントの前提。既定はログイン中で、配備を持つアカウント（scripts/pages_projects.json の account_id）、
- * どの配備の一覧も必要な名前のそろった物を返す。
- * - loggedIn: false でログインしていない（アカウントが分からない）。
- * - accountId: ログイン中のアカウントの ID（配備を持たないアカウントにするときに与える）。
- * - listExit: projects に無い配備の一覧の取得の終了の状態（0 でなければ失敗）。
- * - projects: 配備の key ごとの一覧の取得の答え（exit が 0 でなければ失敗、names はその配備の秘密の名前）。
- */
 export type FakeAccount = {
   loggedIn?: boolean
   accountId?: string
@@ -300,15 +241,10 @@ export type FakeAccount = {
   projects?: Record<string, { exit?: number; names?: string[] }>
 }
 
-/** run は道具を回した結果そのもの（標準出力・標準エラーの全体。kit/tool.ts の toolAnswer に渡せる形）。 */
 export type ProdCheckRun = { code: number; problems: CheckProblem[] | null; calls: ProdCall[]; stdoutTail: string; run: ToolRun }
 
 let deploymentUrls: Map<string, string> | null = null
 
-/**
- * 配備の key → URL（値の正本は scripts/pages_projects.json と登録簿 scripts/targets.py）。
- * @implements REQ-569
- */
 export async function deploymentUrl(key: string): Promise<string> {
   if (!deploymentUrls) {
     const { readFile } = await import('node:fs/promises')
@@ -325,7 +261,6 @@ export async function deploymentUrl(key: string): Promise<string> {
   return url
 }
 
-/** 標準出力の最後の空でない行を機械向けの 1 行として読む（REQ-578 の境界の扱い）。読めなければ null。 */
 function lastLineProblems(stdout: string): CheckProblem[] | null {
   const lines = stdout.split('\n').filter((l) => l.trim() !== '')
   if (lines.length === 0) return null
@@ -337,7 +272,6 @@ function lastLineProblems(stdout: string): CheckProblem[] | null {
   }
 }
 
-/** ヘッダのファイルの「名前: 値」の行を、名前を小文字にした鍵で読む。 */
 function parseHeaders(text: string): Record<string, string> {
   const headers: Record<string, string> = {}
   for (const line of text.split('\n')) {
@@ -347,7 +281,6 @@ function parseHeaders(text: string): Record<string, string> {
   return headers
 }
 
-/** 代わりの相手の記録（TC_FAKE_LOG）を読む。ヘッダのファイルは影の根を消す前に読む。 */
 async function readCalls(logText: string): Promise<ProdCall[]> {
   const { readFile } = await import('node:fs/promises')
   const calls: ProdCall[] = []
@@ -366,10 +299,6 @@ async function readCalls(logText: string): Promise<ProdCall[]> {
   return calls
 }
 
-/**
- * 配備の key → Pages プロジェクト名（値の正本は scripts/pages_projects.json）。
- * @implements REQ-569
- */
 export async function projectOf(key: string): Promise<string> {
   const { readFile } = await import('node:fs/promises')
   const { REPO_ROOT } = await import('./tool')
@@ -379,12 +308,6 @@ export async function projectOf(key: string): Promise<string> {
   return project
 }
 
-/**
- * 本番の確かめ（`bash scripts/check_sso_prod.sh`）を、代わりの配備先（偽の curl）と代わりの配備先のアカウント（偽の wrangler）に向けて 1 回回す。
- * 返す calls は、道具が実際に送った要求と、代わりの相手がその要求に返した物の記録（受け持ちは応答をここから読む）。
- * 子には親の環境変数を引き継ぎ、PATH の先頭に偽物を置き、子の node の外向きの接続と代理の無い通信を塞ぐ。本番にも外の相手にも届かない。
- * @implements REQ-567, REQ-569, REQ-570
- */
 export async function runProdCheck(rules: FakeHttpRule[], account: FakeAccount = {}): Promise<ProdCheckRun> {
   const { shadowRoot, fakeCommands, runTool, REPO_ROOT } = await import('./tool')
   const { readFile } = await import('node:fs/promises')
@@ -421,7 +344,6 @@ export async function runProdCheck(rules: FakeHttpRule[], account: FakeAccount =
       wrangler: `exec bash "${shadow.path('wrangler.sh')}" "$@"`,
       npx: `case "$1" in wrangler|wrangler@*) exec bash "${shadow.path('wrangler.sh')}" "$@" ;; esac\necho "偽の npx: $1 は受けない" >&2\nexit 1`,
     })
-    // 親の環境変数は引き継ぎ、外への口を塞ぐ物は足すだけにする（代理が無ければ届かない代理を置く）
     const deadProxy = 'http://127.0.0.1:9'
     const env: NodeJS.ProcessEnv = {
       ...base,

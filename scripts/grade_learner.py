@@ -24,7 +24,6 @@ ALIASES = {"understood": ("understanding", "understand"),
 
 
 # @implements REQ-322, REQ-334, REQ-579
-# @operation UC-019#readPackSnapshot
 def read_pack_snapshot(*, data: str, cycle: int) -> dict:
     """その周のパックの写し（契約の readPackSnapshot）。無ければ NOT_FOUND、写しの形として読めなければ INVALID_INPUT の失敗を渡す。"""
     p = snapshot_path(Path(data), cycle)
@@ -68,7 +67,6 @@ def readable_snapshot(p: Path) -> dict:
 
 
 # @implements REQ-339, REQ-579
-# @operation UC-019#readCycleResult
 def read_cycle_result(*, data: str, cycle: int) -> dict:
     """その周の結果（契約の readCycleResult。学びの置き場の eval/cycle_<周>.json）。無ければ NOT_FOUND、JSON として読めないか、
     cycle・rate・avg_understood のどれかが無いか型が違えば INVALID_INPUT の失敗を渡す。"""
@@ -104,7 +102,6 @@ def check_result_free(d: Path, cycle: int) -> None:
 
 
 # @implements REQ-329, REQ-579
-# @operation UC-019#readLearnerAnswers
 def read_learner_answers(*, path: str) -> dict:
     """学習者役が返した答えと自己申告（契約の readLearnerAnswers）。無ければ NOT_FOUND、JSON として読めないか、
     answers か units が無ければ INVALID_INPUT の失敗を渡す。行ごとの読めない条件はここでは見ない。"""
@@ -130,7 +127,6 @@ def read_answers(path: str) -> dict:
 
 
 # @implements REQ-330, REQ-579
-# @operation UC-019#readExplainGrades
 def read_explain_grades(*, path: str) -> dict:
     """説明テストの採点（契約の readExplainGrades。grades は語 → 0・1・2）。無ければ NOT_FOUND、形として読めなければ
     INVALID_INPUT の失敗を渡す。"""
@@ -306,7 +302,6 @@ def cycle_result(cycle: int, snap: dict, graded: list[dict], changed: list[str],
 
 
 # @implements UC-019, REQ-340
-# @operation UC-019#gradeLearnerAnswers
 def main() -> dict:
     a = contract_args("grade_learner.py", {"data": "data", "cycle": "cycle", "answers": "text", "explain": "text"},
                       ("data", "cycle", "answers"))
@@ -328,7 +323,6 @@ def main() -> dict:
 
 
 # @implements REQ-356, REQ-579
-# @operation UC-019#writeCycleResult
 def write_cycle_result(*, data: str, result: dict) -> dict:
     """周の結果（契約の writeCycleResult）を排他の作成で書く。その周の結果が既にあれば（採点する間にほかの呼び出しが
     書いた物を含む）、書き換えずに CONFLICT の失敗を渡す。"""

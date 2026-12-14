@@ -1,14 +1,3 @@
-/**
- * UC-021 の読み書きの受け持ち（道具の中の読み書き。入口は kit/py.ts の橋で呼ぶ Python の関数。ADR-0013）。
- * 前提のファイルは実例ごとの影の根（登録簿の写しを持つ。kit/tb.ts の inShadow）に置き、関数は影の根を作業ディレクトリにして呼ぶ。
- * - ok: 実例が読むファイルに、契約の例の応答と同じ中身を置く（教材・確認問題は束の名前も、集めた資料は集めた側の名前も、
- *   独立解答は書き手の名前も持つ、学びの置き場のファイルの形）。readMaterialRequirements の ok は、影の根の登録簿の eng の
- *   roadmapSpec の、例が持つ欄を例の値にする（ほかの欄は登録簿の写しのまま）
- * - missing・unknown: 読むファイル（登録簿なら学び）を置かない
- * - unreadable: 読むファイルに途中で途切れた JSON を置く。readRoadmap はリポジトリの fixture（tests/fixtures/gate-broken-roadmap）を写す。
- *   readIndependentAnswers は周の結果の形（answers を持たない JSON）を置く
- */
-
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { defineHandler, Unanswerable, type ExampleLine, type Operation } from '../kit/protocol'
@@ -49,7 +38,6 @@ const QUESTIONS_OK = {
 }
 const SOURCES_OK = { collected_at: '2026-09-14', collector: 'public_official', sources: [{ name: '経済産業省「DXレポート」', fetched: true, outline: [] }] }
 const ANSWERS_OK = { solver: 'B', answers: { 't1-1': 'ア', 't1-2': 'イ' } }
-/** readMaterialRequirements.ok の例の応答の roadmapSpec（登録簿の eng の写しに置く値）。 */
 const REQUIREMENTS_OK = {
   keywordLabel: 'キーワード',
   usageSection: 'ひとことで説明すると',
@@ -61,7 +49,6 @@ const REQUIREMENTS_OK = {
   ],
 }
 
-/** 影の根の登録簿の学び learning の roadmapSpec に、例の応答の roadmapSpec の値を置く。 */
 const registryWithExample: Put = async (shadow, _path, line) => {
   const learning = field(line.request, 'learning')!
   const registry = JSON.parse(await readFile(join(REPO_ROOT, REGISTRY), 'utf8')) as Record<string, any>
@@ -71,9 +58,6 @@ const registryWithExample: Put = async (shadow, _path, line) => {
   await writeJson(shadow, REGISTRY, registry)
 }
 
-/**
- * @implements REQ-567, REQ-570, REQ-579
- */
 export default defineHandler({
   uc: 'UC-021',
   parallel: true,

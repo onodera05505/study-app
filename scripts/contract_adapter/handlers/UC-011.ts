@@ -1,13 +1,3 @@
-/**
- * UC-011 の受け持ち（まなびばの管理の経路）。
- *
- * 前提: 管理者の山田（8a0f…・作成 1758000000・権限 ap と ip）と一般の利用者の鈴木（1c7e…・作成 1758600000・権限 ip）。
- * 呼ぶ本人は管理者の山田。例の名前が notAdmin・forbiddenBeforeInvalid（役割が管理者でない）なら鈴木、noSession なら本人無し。
- * 作る操作の成功例（createAccount.ok）は鈴木がまだ居ない状態で、作られる id を実例の値にそろえる。
- * 最後の管理者の例（lastAdmin…。errors の when「重なった別の求めが先に書き込まれ、受け付けると管理者が 0 人になる」）は、
- * もう 1 人の管理者の佐藤（3e9a…）を置き、実例の要求が書き込む直前に、佐藤が山田の役割を外す求めを先に済ませる。
- */
-
 import { withUuids } from '../kit/outside'
 import { HANAKO, JIRO, YUDAI } from '../kit/people'
 import { portalWorld, type PortalWorld } from '../kit/portal'
@@ -39,9 +29,6 @@ const run: Operation = async (line) => {
   return world.send(line, caller)
 }
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-011',
   operations: {

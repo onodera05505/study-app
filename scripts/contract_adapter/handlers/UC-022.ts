@@ -1,19 +1,3 @@
-/**
- * UC-022 の受け持ち（問題解説の門 checkExplanations ＝ `python3 scripts/check_explanations.py --data <学びの置き場> [--bundles <入力の束の置き場>]`）。
- * 引数は request の各欄と同じ名前（kit/td.ts の argsOf）。道具は実例ごとの影の根（登録簿だけを写す。kit/tb.ts の inShadow）を
- * 作業ディレクトリにして回す。応答は標準出力の全体か最後の空でない行の JSON（kit/td.ts の answerOf。止める理由ありの 1 も応答）。
- *
- * 前提（例の名前と契約の errors の when から）:
- * - pass（ip）: 1 回分の過去問 1100 問と正解表、入力の束 11 個（100 問ずつ）と、同じ名前の問題解説のファイル 11 個を置く。
- *   本文は問題ごとに違い、問題解説は過去問の原文と 30 字続けて一致しない。選択肢の用語は問題ごとに違う語で、説明は敬体で 90 字以内。
- *   止める理由にも警告にも当たらない
- * - badArguments: 同じ学び（入力の束 1 つ）を置き、知らない名前の引数を渡す
- * - unknownLearning（zzz）・notQualification（itc）: 同じ形の学びを置き、問題解説のファイルは途中で途切れている（確かめれば止まる）
- * - bundlesMissing（ip）・notQualificationBeforeBundlesMissing（itc）: 学びはあり、request の bundles の置き場が無い
- * - answerKeysMissing（fe）: 同じ形の学びから正解表を除き、問題解説のファイルは途中で途切れている（確かめれば止まる）
- * - answerKeysUnreadable（ap）: 同じ形の学びの正解表が途中で途切れている
- */
-
 import { rm } from 'node:fs/promises'
 import { defineHandler, Unanswerable } from '../kit/protocol'
 import { contentKeyOf, inShadow, keyOf, runScript, writeJson } from '../kit/tb'
@@ -23,10 +7,6 @@ import type { Shadow } from '../kit/tool'
 const LABELS = ['ア', 'イ', 'ウ', 'エ'] as const
 const EXAM = '2018h30a'
 
-/**
- * data/<key> に、過去問 count 問を 100 問ずつの束に分けた資格対策の学びを置く。brokenExplanations なら問題解説のファイルを途切れさせる。
- * @implements REQ-570
- */
 async function writeExplanationLearning(shadow: Shadow, key: string, count: number, brokenExplanations: boolean): Promise<void> {
   const qs = Array.from({ length: count }, (_, i) => {
     const n = i + 1
@@ -87,9 +67,6 @@ const PRECONDITIONS: Record<string, (shadow: Shadow, key: string) => Promise<voi
   },
 }
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-022',
   parallel: true,

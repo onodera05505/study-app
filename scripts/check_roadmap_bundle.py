@@ -76,7 +76,6 @@ def _sources_in_shape(doc) -> bool:
     return True
 
 
-# @operation UC-020#readBundleAssignment
 def read_bundle_assignment(*, path: str) -> dict:
     """束の割り当て（書き手に渡した論点）。無ければ NOT_FOUND、JSON として読めないか、topics の並びが無いか、
     topics の項目が論点の番号（整数）を持つ object でなければ INVALID_INPUT。"""
@@ -87,7 +86,6 @@ def read_bundle_assignment(*, path: str) -> dict:
     return {"topics": doc["topics"]}
 
 
-# @operation UC-020#readBundleMaterials
 def read_bundle_materials(*, path: str) -> dict:
     """書き手が書いた束の教材。無ければ NOT_FOUND、教材の並び（materials。行はそれぞれ論点の番号（整数。真偽値は
     整数として扱わない）を持つ object で、出典 sources を持つなら object の並び）として読めなければ INVALID_INPUT。
@@ -100,7 +98,6 @@ def read_bundle_materials(*, path: str) -> dict:
     return {"materials": doc["materials"]}
 
 
-# @operation UC-020#readBundleQuestions
 def read_bundle_questions(*, path: str) -> dict:
     """書き手が書いた束の確認問題。無ければ NOT_FOUND、確認問題の並び（questions。行はそれぞれ object）として読めなければ INVALID_INPUT。
     行の形は門が確認問題の形として見る（ここでは見ない）。"""
@@ -110,7 +107,6 @@ def read_bundle_questions(*, path: str) -> dict:
     return {"questions": doc["questions"]}
 
 
-# @operation UC-020#readRoadmap
 def read_roadmap(*, path: str) -> dict:
     """ロードマップの論点名と到達基準。無ければ NOT_FOUND、JSON として読めないか、units の並びが無いか、units の項目が
     論点の番号と論点名を持たないか、到達基準（goals）が整数の並びでなければ INVALID_INPUT。"""
@@ -121,7 +117,6 @@ def read_roadmap(*, path: str) -> dict:
     return {"units": doc["units"]}
 
 
-# @operation UC-020#readSources
 def read_sources(*, path: str) -> dict:
     """集めた資料の 1 ファイルの資料の名前。sources の名前と、入れ子の資料（topics[].sources[]・themes[].examples[]・
     weights[].sources[]）の名前を拾う。JSON として読めないか、object でないか、sources・topics・themes・weights か
@@ -148,7 +143,6 @@ def read_sources(*, path: str) -> dict:
     return {"names": names}
 
 
-# @operation UC-020#readMaterialRequirements
 def read_material_requirements(*, learning: str) -> dict:
     """登録簿（src/shared/targets.json）のその学びの種類と、ロードマップ型の値（見分けの語・使い方の見出し・避ける語・禁じた書き方）。
     見分けの語と使い方の見出しは、登録簿に無ければ前の門と同じ既定。登録簿に無い学びは NOT_FOUND。"""
@@ -365,7 +359,6 @@ def refuse(code: str, reason: str) -> int:
     return 2
 
 
-# @operation UC-020#checkRoadmapBundle
 def main() -> int:
     ap = RefusingArgumentParser(allow_abbrev=False, description="ロードマップ型の束 1 つを教材の門にかける")
     ap.add_argument("--data", required=True)

@@ -105,7 +105,6 @@ def _number(name: str) -> int:
     return int(mo.group(1) or 1) if mo else 0
 
 
-# @operation UC-027#listDeliveredMaterials
 # @implements REQ-530, REQ-471, REQ-487
 def main() -> int:
     ap = argparse.ArgumentParser(description="論点ごとに選んだ教材の世代と中身を JSON で出す")

@@ -1,14 +1,6 @@
-/**
- * UC-007 の受け持ち（受験履歴）。ok は本人が締めたテスト 2 つ（令和6年度の模試 3f2a… と、論点: RAID の演習 9c5d…）がある学び、
- * okEmpty は締めたテストが無い学び。
- */
-
 import { LEARNER, learningWorld, putSession } from '../kit/learning'
 import { defineHandler } from '../kit/protocol'
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-007',
   operations: {

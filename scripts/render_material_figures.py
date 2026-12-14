@@ -2086,7 +2086,6 @@ def after_headings(data: Path) -> dict:
 
 # ---------------------------------------------------------------- 実行
 
-# @operation UC-027#checkFigureSpecs
 # @implements REQ-487
 def main() -> int:
     ap = argparse.ArgumentParser(description="教材の図を仕様 JSON から SVG に描く")

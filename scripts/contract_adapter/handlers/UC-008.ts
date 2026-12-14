@@ -1,14 +1,6 @@
-/**
- * UC-008 の受け持ち（公開回の一覧）。ok は令和6年度（2024r06）と令和5年度（2023r05）の 100 問ずつがあり、
- * 本人が令和6年度の模試を 2 回締めた（正答 78 と 61）学び。
- */
-
 import { LEARNER, learningWorld, putQuestion, putSession } from '../kit/learning'
 import { defineHandler } from '../kit/protocol'
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-008',
   operations: {

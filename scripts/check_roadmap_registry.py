@@ -164,7 +164,6 @@ def seed_problems(key: str, topics: list[dict], per_exam: dict[str, int], labels
     return out
 
 
-# @operation UC-032#checkRoadmapRegistry
 # @implements REQ-546, REQ-548, REQ-571
 def main() -> int:
     # 断るとき（学びが 1 つでない・登録簿に無い）は門の判定をせず、人が読む文のあとに断りの形を出して終了コード 2 で終える

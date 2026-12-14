@@ -13,8 +13,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tool_refusal import CODE, Refused, tool_error  # noqa: E402
-from learner_io import read_json, registry_learning  # noqa: E402
+from tool_refusal import CODE, Refused, tool_error
+from learner_io import read_json, registry_learning
 
 CHOICES = ("ア", "イ", "ウ", "エ")
 DATA_ARG = re.compile(r"^(tests/fixtures/learner-pack/[a-z0-9-]+/)?data/[a-z]+$")
@@ -24,7 +24,6 @@ def _emit(obj: dict) -> None:
     print(json.dumps(obj, ensure_ascii=False, indent=1))
 
 
-# @implements BR-061, REQ-527, REQ-528, REQ-571
 def run(main) -> int:
     """入口を回し、成功なら結果の JSON と 0、errors に当たれば契約の ToolError の JSON と 1 を返す。"""
     try:
@@ -69,7 +68,6 @@ def _arg_pairs(argv: list[str]) -> list[tuple[str | None, str | None, str]]:
     return out
 
 
-# @implements REQ-340, BR-055
 def contract_args(prog: str, shape: dict[str, str], required: tuple[str, ...], argv: list[str] | None = None) -> SimpleNamespace:
     """引数を契約の request の形で読む。形の外の引数があれば、何も読み書きする前に、当たった物を 1 回ずつ挙げて断る。
     shape は契約の request の欄を request に並ぶ順に、欄の名前 → data（学びの置き場の形）・cycle（1 以上の整数）・
@@ -82,7 +80,6 @@ def contract_args(prog: str, shape: dict[str, str], required: tuple[str, ...], a
         if name is not None and name in shape:
             seen.setdefault(name, []).append(value)
             continue
-        # 名前の空の `--`・`--=値` は名前で挙げられないので、語のまま挙げる
         word = name if name else tok
         if word not in extra:
             extra.append(word)
@@ -103,7 +100,6 @@ def contract_args(prog: str, shape: dict[str, str], required: tuple[str, ...], a
     return a
 
 
-# @implements REQ-318, REQ-410
 def registered_roadmap(key: str) -> dict:
     """登録簿にあり、ロードマップを持つ学びだけを通し、その登録簿の学び（read_registry_learning の形）を返す。"""
     r = registry_learning(key)
@@ -114,8 +110,6 @@ def registered_roadmap(key: str) -> dict:
     return r
 
 
-# @implements REQ-526, REQ-579
-# @operation UC-019#readRoadmap
 def read_roadmap(*, data: str) -> dict:
     """学びのロードマップ（契約の readRoadmap。学びの置き場の roadmap.json の中身）。無ければ NOT_FOUND、
     JSON の object として読めなければ INVALID_INPUT の失敗を渡す。object として読めて units の並びを持たないときも
@@ -133,7 +127,6 @@ def read_roadmap(*, data: str) -> dict:
     return rm
 
 
-# @implements REQ-318
 def roadmap_learning(data: str) -> tuple[Path, str, dict]:
     """登録簿にあり種類がロードマップ型で、ロードマップを持つ学びだけを通す。(置き場, key, 登録簿の学び) を返す
     （登録簿の学びは read_registry_learning の形。roadmap・brand・roadmapSpec）。
@@ -153,8 +146,8 @@ def roadmap_learning(data: str) -> tuple[Path, str, dict]:
 def _question_ok(q) -> bool:
     if not isinstance(q, dict):
         return False
-    s = lambda v, n=0: isinstance(v, str) and len(v) >= n  # noqa: E731
-    i = lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= 1  # noqa: E731
+    s = lambda v, n=0: isinstance(v, str) and len(v) >= n
+    i = lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= 1
     ch = q.get("choices")
     return (s(q.get("qid"), 1) and i(q.get("topic_id")) and s(q.get("term")) and s(q.get("stem"), 1)
             and isinstance(ch, dict) and all(s(ch.get(k)) for k in CHOICES) and all(s(v) for v in ch.values())
@@ -162,8 +155,6 @@ def _question_ok(q) -> bool:
             and i(q.get("tests_goal")))
 
 
-# @implements REQ-333, REQ-579
-# @operation UC-019#readRoadmapQuestions
 def read_roadmap_questions(*, data: str) -> dict:
     """学びの今の確認問題（契約の readRoadmapQuestions。roadmap_questions/bundle_*.json をファイル名の順に、ファイルの中の順で）。
     束が 1 つも無ければ NOT_FOUND、形として読めない束があればそれをすべて挙げて INVALID_INPUT の失敗を渡す。"""
@@ -189,25 +180,21 @@ def read_roadmap_questions(*, data: str) -> dict:
     return {"questions": qs}
 
 
-# @implements REQ-333
 def current_questions(d: Path) -> list[dict]:
     """学びの今の確認問題の並び（read_roadmap_questions を通して読む）。"""
     return read_roadmap_questions(data=str(d))["questions"]
 
 
-# @implements REQ-309
 def snapshot_path(d: Path, cycle: int) -> Path:
     """その周のパックの写しの置き場（学びの置き場の eval/ の下。パックの外）。"""
     return d / "eval" / f"pack_cycle_{cycle}.json"
 
 
-# @implements REQ-314
 def result_path(d: Path, cycle: int) -> Path:
     """その周の結果の置き場（学びの置き場の eval/ の下）。"""
     return d / "eval" / f"cycle_{cycle}.json"
 
 
-# @implements REQ-355, REQ-356
 def write_exclusive(p: Path, obj) -> bool:
     """obj を p に、p がまだ無いときだけ書く（排他の作成）。同時に書く呼び出しがあっても、書けるのは 1 つだけ。
     中身を書き終えた一時のファイルを p に固定するので、p は書きかけの中身を見せない。p が既にあれば False。"""
@@ -224,7 +211,6 @@ def write_exclusive(p: Path, obj) -> bool:
         tmp.unlink(missing_ok=True)
 
 
-# @implements REQ-336, REQ-355
 def remove_created_dirs(created: list[Path]) -> None:
     """コマンドが作ったディレクトリを深い順に、空のときだけ消す（同時に進む呼び出しが置いた物は消さない）。"""
     for c in created:

@@ -19,14 +19,10 @@ type Category = {
 
 const FIELD_ORDER = exam.fields
 
-/** 理解度の絞り込みの選択肢。資格対策の学びでは未を含む 4 段階。 */
 const STATUS_FILTERS = [0, 1, 2, 3]
 
-/** 論点の一覧で見出しの下に束ねる 1 組。 */
 type TopicSection = { key: string; name: string; description: string | null; rows: TopicRow[] }
 
-/** 論点の一覧を見出しごとの組に分ける。行の並びはサーバが返した並び（BR-031）のまま変えない。 */
-// @implements REQ-475, REQ-476, REQ-477, BR-031
 function sectionsOf(topics: TopicRow[], structure: UnitStructure | null): TopicSection[] {
   if (structure) {
     const sections: TopicSection[] = structure.groups.map((g) => ({
@@ -35,7 +31,6 @@ function sectionsOf(topics: TopicRow[], structure: UnitStructure | null): TopicS
       description: g.description,
       rows: topics.filter((t) => t.groupNo === g.no),
     }))
-    // まとまりの no に当たらない行は投入の門（BR-048）が止める。届いたときも黙って消さず、見出し無しで末尾に置く
     const known = new Set(structure.groups.map((g) => g.no))
     const rest = topics.filter((t) => t.groupNo === null || !known.has(t.groupNo))
     if (rest.length > 0) sections.push({ key: 'rest', name: '', description: null, rows: rest })
@@ -51,8 +46,6 @@ function sectionsOf(topics: TopicRow[], structure: UnitStructure | null): TopicS
   return sections
 }
 
-/** 論点の一覧の 1 行。出題頻度・出題回数の印・論点の名前・理解度を並べる。 */
-// @implements REQ-474
 function TopicListRow({ t, showItem }: { t: TopicRow; showItem: boolean }) {
   return (
     <li>
@@ -66,37 +59,22 @@ function TopicListRow({ t, showItem }: { t: TopicRow; showItem: boolean }) {
           <span className="term">{t.term}</span>
           {showItem && <span className="meta">{t.itemName}</span>}
         </span>
-        {/* 理解度は文字＋記号＋色＋塗りのバッジ。色だけに頼らない。 */}
         <StatusBadge status={t.status} />
       </Link>
     </li>
   )
 }
 
-/** 学習。2階層で見せる。
- *
- *  1段目で分野を選ぶと、その下に並ぶのは論点ではなく**単元**（シラバスの中分類）。
- *  単元を選んで初めて論点の一覧に入る。
- *
- *  「中分類」はシラバスの用語で、学習者には通じない。画面では「単元」と呼ぶ。 */
-// @implements REQ-014
 export function Topics() {
   const [params, setParams] = useSearchParams()
-  // 知らせは論点の画面から移ってきた時だけ出す。履歴で戻った・再読み込みで来た（POP）ときは出し直さない
   const location = useLocation()
   const navigationType = useNavigationType()
   const resumeGone = navigationType === 'POP' ? null : resumeGoneOf(location.state)
-  // null は「まだ取得していない」、[] は「取得した結果が空」。区別しないと
-  // 読み込み中に「該当する論点がありません」と出てしまう。
   const [fields, setFields] = useState<Field[] | null>(null)
   const [categories, setCategories] = useState<Category[] | null>(null)
   const [topics, setTopics] = useState<TopicRow[] | null>(null)
-  // 単元の構成。構成を持たない単元では null
   const [structure, setStructure] = useState<UnitStructure | null>(null)
-  // 理解度は複数選べる。「未理解だけ」も「未＋未理解」も作れるように。
   const [statuses, setStatuses] = useState<number[]>(STATUS_FILTERS)
-  // 取得に失敗したことも状態のひとつ。null（未取得）のままにすると
-  // 「読み込み中…」が永久に出たままになる。
   const [structError, setStructError] = useState('')
   const [topicsError, setTopicsError] = useState('')
 
@@ -104,8 +82,6 @@ export function Topics() {
   const middleNo = params.get('middleNo') ?? ''
   const category = categories?.find((c) => String(c.middleNo) === middleNo)
 
-  // 分野と単元の集計は、単元の一覧を開いている間は取り直さない。
-  // apiCached は失敗をメモに残さないので、再読み込みを押せば取りに行く。
   const loadStructure = useCallback(() => {
     setStructError('')
     apiCached<{ fields: Field[] }>('/fields')
@@ -120,24 +96,16 @@ export function Topics() {
     loadStructure()
   }, [loadStructure])
 
-  // 単元を選び直したら、前の単元の構成を出したままにしない
   useEffect(() => {
     setStructure(null)
   }, [middleNo])
 
-  // 論点の一覧の求めの通し番号。応答は、返った時点でこの番号が自分の求めのものであるときだけ
-  // 画面に反映する。単元や理解度の絞り込みを選び直したあとに前の求めの応答が遅れて返っても、
-  // 前の単元の構成や論点を今の画面に出さない
   const topicsRequest = useRef(0)
 
-  // 並びは送らない。サーバの既定（学びの種類で決まる一覧の並び）で返る
-  // @implements REQ-021, REQ-022
   const loadTopics = useCallback(() => {
     const request = ++topicsRequest.current
     if (!middleNo) return
     setTopicsError('')
-    // 理解度をすべて外したら取りに行かない。サーバは status の指定が無いと
-    // 全件返すので、取りに行くと「全部オフ＝全件表示」という逆の見え方になる。
     if (statuses.length === 0) {
       setTopics([])
       return
@@ -162,7 +130,6 @@ export function Topics() {
     loadTopics()
   }, [loadTopics])
 
-  // @implements REQ-019
   function setFilter(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
@@ -177,12 +144,10 @@ export function Topics() {
     )
   }
 
-  // ---- 単元の中の論点一覧 ----------------------------------------
   if (category) {
     const sections = topics ? sectionsOf(topics, structure) : []
     return (
       <>
-        {/* @implements REQ-029, BR-016 */}
         <BackLink to="/topics" label="単元の一覧に戻る" />
         <p className="crumb">
           {category.field} / {category.major}
@@ -192,7 +157,6 @@ export function Topics() {
           {category.topics} 論点 · {exam.words.questions} {category.questions} 問
         </p>
 
-        {/* @implements REQ-475 */}
         {structure && <p className="unit-overview">{structure.overview}</p>}
 
         <div className="chips">
@@ -228,7 +192,6 @@ export function Topics() {
         ))}
 
         <ul className="list">
-          {/* @implements REQ-027, BR-014 */}
           {topicsError && (
             <li>
               <p className="error">{topicsError}</p>
@@ -237,15 +200,12 @@ export function Topics() {
               </button>
             </li>
           )}
-          {/* @implements REQ-028, BR-015 */}
           {topics === null && !topicsError && <li className="muted">読み込み中…</li>}
           {topics !== null && topics.length === 0 && !topicsError && (
             <li className="muted">
               {statuses.length === 0
                 ? '表示する理解度を1つ以上選んでください。'
                 : '該当する論点がありません。'}
-              {/* 絞り込んだ結果が0件だと、絞り込んだこと自体を忘れて
-                  「この単元は空だ」と受け取ってしまう。戻る道をその場に置く。 */}
               {statuses.length < STATUS_FILTERS.length && (
                 <div className="btn-row" style={{ marginTop: '0.6rem' }}>
                   <button className="btn" onClick={() => setStatuses(STATUS_FILTERS)}>
@@ -260,7 +220,6 @@ export function Topics() {
     )
   }
 
-  // ---- 単元の一覧 -------------------------------------------------
   const shown = (categories ?? []).filter((c) => !field || c.field === field)
   const majors: { major: string; field: string; items: Category[] }[] = []
   for (const c of shown) {
@@ -272,7 +231,6 @@ export function Topics() {
   return (
     <>
       <h1>学習</h1>
-      {/* @implements REQ-342 */}
       {resumeGone && (
         <p className="notice" role="status">
           {resumeGone.term
@@ -310,7 +268,6 @@ export function Topics() {
         })}
       </div>
 
-      {/* @implements REQ-014, BR-029 */}
       {fields && fields.length > 0 && (
         <div className="field-sums">
           {FIELD_ORDER.filter((f) => fields.some((x) => x.field === f)).map((f) => {
@@ -356,7 +313,6 @@ export function Topics() {
         </div>
       )}
 
-      {/* @implements REQ-016, BR-014, BR-015 */}
       {structError && (
         <>
           <p className="error">{structError}</p>
@@ -367,7 +323,6 @@ export function Topics() {
       )}
       {!structError && categories === null && <p className="muted">読み込み中…</p>}
 
-      {/* @implements REQ-015 */}
       {majors.map((m) => (
         <section key={`${m.field}-${m.major}`}>
           <div className="major-head">

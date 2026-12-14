@@ -88,7 +88,6 @@ def _read_json(path: str):
         raise Refused(CODE.INVALID_INPUT, f"{path} が JSON として読めない")
 
 
-# @operation UC-018#readLearningKind
 def read_learning_kind(*, learning: str) -> dict:
     """登録簿（src/shared/targets.json）のその学びの種類（exam が資格対策）。登録簿に無ければ NOT_FOUND。"""
     try:
@@ -101,7 +100,6 @@ def read_learning_kind(*, learning: str) -> dict:
     return {"kind": "roadmap" if entry.get("kind") == "roadmap" or entry.get("roadmap") is True else "exam"}
 
 
-# @operation UC-018#readTopics
 def read_topics(*, path: str) -> dict:
     """論点の一覧（id・term）。無ければ NOT_FOUND、形として読めなければ INVALID_INPUT。"""
     doc = _read_json(path)
@@ -111,7 +109,6 @@ def read_topics(*, path: str) -> dict:
     return {"topics": ts}
 
 
-# @operation UC-018#readPastQuestions
 def read_past_questions(*, path: str) -> dict:
     """1 回分の過去問の本文。無ければ NOT_FOUND、形として読めなければ INVALID_INPUT。"""
     doc = _read_json(path)
@@ -121,7 +118,6 @@ def read_past_questions(*, path: str) -> dict:
     return {"questions": qs}
 
 
-# @operation UC-018#readMaterialFile
 def read_material_file(*, path: str) -> dict:
     """教材の世代の置き場の 1 つのファイルの教材（materials の無いファイルは教材を持たない）。無ければ NOT_FOUND、
     JSON として読めないか論点の ID を持たない教材があれば INVALID_INPUT。"""
@@ -132,7 +128,6 @@ def read_material_file(*, path: str) -> dict:
     return {"materials": ms}
 
 
-# @operation UC-018#readMaterialBundle
 def read_material_bundle(*, path: str) -> dict:
     """束の割り当て（書き手に渡した論点）。無ければ NOT_FOUND（突き合わせない）、形として読めなければ INVALID_INPUT。"""
     doc = _read_json(path)
@@ -142,7 +137,6 @@ def read_material_bundle(*, path: str) -> dict:
     return {"topics": ts}
 
 
-# @operation UC-018#readFigure
 def read_figure(*, src: str, public: str = "public") -> dict:
     """図の行の参照先（/figures/materials/<学び>/…svg）の実体を配信の置き場の下で探す。無ければ NOT_FOUND。"""
     p = Path(public) / src.lstrip("/")
@@ -317,7 +311,6 @@ def refuse(code: str, reason: str) -> int:
     return 2
 
 
-# @operation UC-018#checkMaterials
 def main() -> int:
     ap = RefusingArgumentParser(allow_abbrev=False)
     ap.add_argument("--data", default="data/ip")

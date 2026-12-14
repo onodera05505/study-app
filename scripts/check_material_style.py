@@ -119,7 +119,6 @@ def _material_ok(m) -> bool:
 
 
 # @implements REQ-454, REQ-579
-# @operation UC-025#readRewrittenMaterialFile
 def read_rewritten_material_file(*, path: str) -> dict:
     """書き直した世代の 1 つの束の教材（契約の readRewrittenMaterialFile の response）。無ければ NOT_FOUND、
     JSON でないか束の名前と教材の並びの形でなければ INVALID_INPUT を渡す。"""
@@ -226,7 +225,6 @@ def _figure_ok(f) -> bool:
 
 
 # @implements REQ-455, REQ-579
-# @operation UC-025#readFigureSpec
 def read_figure_spec(*, path: str) -> dict:
     """1 論点の図の仕様（契約の readFigureSpec の response）。無ければ NOT_FOUND、
     JSON でないか論点の番号と図の並び（番号・差し込み位置・説明文）の形でなければ INVALID_INPUT を渡す。"""
@@ -453,7 +451,6 @@ def check_material_style() -> dict:
 
 
 # @implements REQ-451, REQ-453, REQ-571
-# @operation UC-025#checkMaterialStyle
 def main() -> int:
     try:
         res = check_material_style()
