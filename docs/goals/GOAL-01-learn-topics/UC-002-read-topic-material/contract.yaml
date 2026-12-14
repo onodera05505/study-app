@@ -254,8 +254,20 @@ operations:
           description: "ロードマップ型の学ぶ順の前後。資格対策では null"
           required: [prev, next]
           properties:
-            prev: { type: [object, "null"] }
-            next: { type: [object, "null"] }
+            prev:
+              type: [object, "null"]
+              description: "学ぶ順で直前の論点。学ぶ順の先頭の論点と、学ぶ順を持たない論点では null"
+              required: [id, term]
+              properties:
+                id: { type: integer }
+                term: { type: string, description: "論点の名前。副題を含まない" }
+            next:
+              type: [object, "null"]
+              description: "学ぶ順で直後の論点。学ぶ順の末尾の論点と、学ぶ順を持たない論点では null"
+              required: [id, term]
+              properties:
+                id: { type: integer }
+                term: { type: string, description: "論点の名前。副題を含まない" }
     errors:
       - code: UNAUTHENTICATED
         when: トークンが無い、または読めない
