@@ -1,16 +1,3 @@
-/**
- * 実行の記録の足場（ADR-0015）: テストを 1 回回し、4 種類の記録（同じプロセスの TypeScript・子プロセスの Python・シェル・Node）を
- * 取って、置き場の coverage/lcov.info に 1 つに連ねて書き出す。
- *
- *     node tests/support/coverage/run.mjs [vitest に渡す引数（テストのファイルなど）...]
- *
- * - 置き場の根は TEST_RECORD_ROOT（省略するとこのリポジトリ）。テストはその根の下の物を回し、記録はその根の coverage/ に書く。
- *   回すたびに coverage/ を空にしてから始める（前の回の分を残さない）
- * - Python の記録の道具は仮想環境 TEST_RECORD_VENV（省略するとこのリポジトリの .venv/）。無いか、固定した版（requirements-dev.txt）が
- *   入っていなければ作って入れる。作れなければ理由を標準エラーに 1 行出し、テストを回さずに終了の状態 1 で終える
- * - 読めない記録（打ち切られた・書けなかった子プロセスが残した物）は飛ばし、飛ばした数を標準エラーに 1 行出す。それでは失敗にしない
- * - 終了の状態は vitest の終了の状態（記録を書き出せなければ 1）。記録を取る間、テストと道具の出力には何も足さない
- */
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -28,15 +15,11 @@ const say = (line) => process.stderr.write(`[実行の記録] ${line}\n`)
 
 class SetupError extends Error {}
 
-// 置き場の根は、リンクを解いた本当のパスで扱う（記録の道具は、動いたファイルをリンクを解いたパスで残し、
-// 作業ディレクトリもリンクを解いたパスになる）。渡されたままのパスも、写し元へ戻すときの根として読む
 const given = resolve(process.env.TEST_RECORD_ROOT || REPO)
 const root = safeRealpath(given)
 const rootVariants = [...new Set([root, given])]
 const venv = resolve(process.env.TEST_RECORD_VENV || join(REPO, '.venv'))
 const outDir = join(root, 'coverage')
-// 生の記録の置き場は作業ツリーとその隣の外（OS の一時の置き場の下に回すたびに作り、合わせ終えたら消す）。
-// テストは道具を作業ツリーとその隣への書き込みを断つ囲いの中で回すので、作業ツリーの中では記録を書けない
 let raw = ''
 
 function safeRealpath(p) {
@@ -98,14 +81,12 @@ function readJsonObject(file) {
   }
 }
 
-/** 固定した Python の記録の道具の版（requirements-dev.txt の coverage==x.y.z）。 */
 function pinnedCoverage() {
   const m = readFileSync(join(REPO, 'requirements-dev.txt'), 'utf8').match(/^coverage==(\S+)/m)
   if (!m) throw new SetupError('requirements-dev.txt に coverage の固定した版が無い')
   return m[1]
 }
 
-/** 仮想環境を用意し、子の Python が起動のたびに記録を始める印（.pth）を置く。作れなければ SetupError。 */
 function prepareVenv() {
   const version = pinnedCoverage()
   const py = join(venv, 'bin', 'python3')
@@ -126,7 +107,6 @@ function prepareVenv() {
   }
   const site = spawnSync(py, ['-c', 'import sysconfig; print(sysconfig.get_paths()["purelib"])'], { encoding: 'utf8' }).stdout.trim()
   if (!site) throw new SetupError(`${venv} の site-packages を読めない`)
-  // 起動のたびに記録を始める部品。記録の置き場に書けないときは黙ってあきらめ、道具の出す物を変えない
   copyFileSync(join(HERE, 'test_record_start.py'), join(site, 'test_record_start.py'))
   writeFileSync(join(site, 'zz_test_record.pth'), 'import test_record_start\n')
   return py
@@ -204,8 +184,8 @@ function copyDigest(copies, copy) {
 
 function shellRecord() {
   const log = join(raw, 'sh', 'trace.log')
-  const lines = new Map() // 相対パス → Map(行 → 回数)
-  const inFn = new Map() // 相対パス → Map(関数 → 命令の数)
+  const lines = new Map()
+  const inFn = new Map()
   const copies = new Map()
   let skipped = 0
   if (existsSync(log)) {
@@ -217,7 +197,6 @@ function shellRecord() {
         continue
       }
       const [start, src, line, fn, copy] = f
-      // ファイルを持たない命令（bash -c の文字列など）は範囲のソースでないので入れない
       if (src === '') continue
       const rel = toSource(isAbsolute(src) ? src : resolve(start, src), copyDigest(copies, copy))
       if (!rel || extname(rel) !== '.sh') continue
@@ -311,28 +290,18 @@ function nodeRecord() {
   return { lcov: existsSync(join(out, 'lcov.info')) ? readFileSync(join(out, 'lcov.info'), 'utf8') : '', skipped }
 }
 
-/**
- * 4 種類の記録を連ねた lcov で、同じファイルの同じ始まりの行の関数を同じ関数とみなし、どれかの記録で呼ばれていれば、
- * その行の関数をどの記録でも呼ばれたと載せる（ADR-0015 の合わせ方）。記録の道具ごとに関数の名前の付け方が違う
- * （同じプロセスの記録は constructor・(anonymous_N)、子の Node の記録はクラスの名前・推した名前）ので、連ねるだけだと
- * 片方の 0 回が門に「呼ばれていない」と落ちる。行ごとの回数は足し直さず、節・関数・名前は落とさず書き換えない。
- * 呼ばれた行の関数の回数は、その行のどれかの記録の回数の最大にする。
- * @implements REQ-666
- */
 export function alignCalledFunctions(text, rootDir = root) {
   const fileKey = (sf) => {
     const p = sf.trim()
     for (const r of [rootDir, safeRealpath(rootDir)]) if (p.startsWith(r + sep)) return p.slice(r.length + 1)
     return p
   }
-  // 記録の節ごとに、関数を「名前と、同じ名前の中の何番目か」で数える（同じ名前の関数が 1 つの節に 2 つ以上あっても取り違えない。
-  // lcov は同じ名前の FN と FNDA を同じ並びで書く）
   const sections = text.split(/(?<=^end_of_record$\n?)/m)
   const parsed = sections.map((sec) => {
     const lines = sec.split('\n')
     const sf = lines.find((l) => l.startsWith('SF:'))
-    const starts = new Map() // 名前 → 始まりの行の並び（FN の順）
-    const counts = new Map() // 名前 → 回数の並び（FNDA の順）
+    const starts = new Map()
+    const counts = new Map()
     for (const l of lines) {
       let m = /^FN:(\d+)(?:,\d+)?,(.*)$/.exec(l)
       if (m) {
@@ -348,7 +317,6 @@ export function alignCalledFunctions(text, rootDir = root) {
     }
     return { sec, lines, key: sf ? fileKey(sf.slice(3)) : null, starts, counts }
   })
-  // ファイルごと・始まりの行ごとに、どれかの記録で呼ばれた回数の最大
   const called = new Map()
   for (const r of parsed) {
     if (!r.key) continue
@@ -365,7 +333,6 @@ export function alignCalledFunctions(text, rootDir = root) {
     .map((r) => {
       if (!r.key || r.starts.size === 0) return r.sec
       const byLine = called.get(r.key)
-      // 0 回の関数だけを、同じ始まりの行がほかの記録で呼ばれていれば、その回数に上げる（回数を下げることはしない）
       const lifted = new Map()
       let changed = false
       for (const [name, at] of r.starts) {
@@ -427,12 +394,10 @@ function main() {
   return status
 }
 
-// コマンドとして回したときだけ実行する（合わせる段を、ほかから読み込んで確かめられるように）
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     process.exitCode = main()
   } finally {
-    // 生の記録の置き場は合わせ終えたら消す（残すのは coverage/lcov.info だけ）
     if (raw) rmSync(raw, { recursive: true, force: true })
   }
 }

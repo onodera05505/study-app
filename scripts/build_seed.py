@@ -26,54 +26,32 @@ import re
 import sys
 from pathlib import Path
 
-# 図として描かれているものの目印。表や擬似言語の書き起こしと区別する。
 DIAGRAM_MARKER = re.compile(r"(箱|矢印|→|←|↑|↓|線が|分岐|合流|結合点|ノード|角丸|"
                             r"書類形|図形|ブロック図|構成図|アローダイアグラム|フロー)")
 
-# 担当が書いた問題ごとの解説の置き場。1担当1ファイル。
 EXPLANATION_DIR = "question_explanations"
 
 
-# 出典表示に入れる試験名と模試設定は対象の登録簿（src/shared/targets.json）から引く。
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE, tool_error  # noqa: E402
-from targets import exam_names as _exam_names, exam_settings as _exam_settings  # noqa: E402
-from material_generations import emit_refusal, generation_counts, learning_refusal, select_materials  # noqa: E402
-from learning_parts import exam_of_question_id, materials_of  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, tool_error
+from targets import exam_names as _exam_names, exam_settings as _exam_settings
+from material_generations import emit_refusal, generation_counts, learning_refusal, select_materials
+from learning_parts import exam_of_question_id, materials_of
 EXAM_NAMES = _exam_names()
 EXAM_SETTINGS = _exam_settings()
 
-# 単元の構成の表。消すときは子の表から（外部キーの向き）、入れるときは逆の順。
 UNIT_PLAN_TABLES = ("topic_prerequisites", "unit_group_topics", "unit_groups", "unit_plans")
 
-# 原文を書き換えている箇所の目印。ここに当たれば `modified` を立て、
-# 画面に「一部改変」を併記する（IPA の利用条件）。
-#
-# 何を「改変」とするかの線引き:
-#
-#   改変にする   … 原文の記号や構造を別の表記に置き換えたもの。
-#                  数式（上付き・下付き・平方根・対数・オーバーライン）、
-#                  横線の分数、空欄の記号、選択肢の組合せ表
-#   改変にしない … 本文の文言が原文のままのもの。
-#                  行の折り返しを繋いだ、ルビや下線を notes に移した
-#
-# 抽出仕様（scripts/prompts/extract_questions.md）が指示している変換と対応させてある。
-# 仕様に変換を足したら、ここにも足すこと。
 MODIFICATION_MARKS = (
-    # 指数 2^10 / 添字 a_1 / 平方根 √(…) / 対数 log2 n / 否定 ¬A
     (re.compile(r"\^|(?<![A-Za-z])_(?=[0-9a-zA-Z])|√|log\d|¬"), "数式を平文の記法に置き換えた"),
-    # 横線の分数を 1/216 の形にした
     (re.compile(r"\d/\d"), "分数を斜線の形にした"),
-    # 空欄を ［ a ］ に統一した
     (re.compile(r"［\s*[0-9a-zA-Zａ-ｚＡ-Ｚ]\s*］"), "空欄の記号を統一した"),
-    # 選択肢の組合せ表を a：… ，b：… に整形した
     (re.compile(r"[0-9a-zA-Zａ-ｚ]：[^，]+，\s*[0-9a-zA-Zａ-ｚ]："), "選択肢の組合せ表を文字列に整形した"),
 )
 
 
-# @implements BR-052
 def content_key_of(qq: dict) -> str:
     """同一内容の問題をまとめるキー。
 
@@ -92,17 +70,11 @@ def content_key_of(qq: dict) -> str:
     return hashlib.sha1(re.sub(r"\s", "", body).encode("utf-8")).hexdigest()[:16]
 
 
-# 回の新旧。src/server/lib/session-builder.ts の compareExam と同じ規則。
-# 先頭4桁が西暦、末尾1文字が実施時期（h=春 < o=10月 < a=秋）。IT パスポートは
-# 通年 CBT なので末尾が無い回がある（2024r06）ので、その場合は年内で最後に置く。
-# **文字列の大小では比べられない**（2016h28a と 2016h28h は辞書順だと逆になる）。
 SEASON_RANK = {"h": 0, "o": 1, "a": 2}
 
-# 本文中の用語のポップ記法。`[[用語]]` と書かれた箇所だけ押せる文字になる。
 TERM_REF = re.compile(r"\[\[([^\[\]\n]+)\]\]")
 
 
-# @implements REQ-462
 def exam_rank(exam: str) -> tuple[int, int]:
     """回の新旧。大きいほど新しい。"""
     head = exam[:4]
@@ -113,7 +85,6 @@ def _unit_plan_files(d: Path) -> list[Path]:
     return sorted((d / "unit_plans").glob("*.json")) if (d / "unit_plans").is_dir() else []
 
 
-# @implements REQ-469 / BR-048
 def unit_plan_stops(d: Path) -> list[dict]:
     """単元の構成の門（scripts/check_unit_plans.py の gate）の止める理由。通れば空。
     判定は門の 1 か所が持つので、ここでは門を呼んで結果を読むだけにする。門が学びを断ったときも止める理由として返す。"""
@@ -125,7 +96,6 @@ def unit_plan_stops(d: Path) -> list[dict]:
     return result["stops"]
 
 
-# @implements REQ-468
 def unit_plan_statements(files: list[Path]) -> list[str]:
     """単元の構成の表を書き直す文。全体像・まとまりの名前と説明と順・まとまりの中の学ぶ順・前提の論点。
     受け持ち（owners）は投入しない。4 表は利用者のデータを持たないので、投入のたびに消してから入れ直す。"""
@@ -156,7 +126,6 @@ def unit_plan_statements(files: list[Path]) -> list[str]:
     return lines
 
 
-# @implements BR-052
 def read_explanations(d: Path) -> tuple[dict[str, dict], list[str]]:
     """問題ごとの解説を読む。戻り値は (content_key → 解説, 複数ファイルに重複した鍵)。
 
@@ -184,7 +153,6 @@ def _strip_marks(text: str) -> str:
     return body.strip()
 
 
-# @implements BR-062
 def note_brief(note: str) -> str:
     """誤答 note のうち用語集（ポップ）に使う部分＝1 文目。「〜です。〜ではありません」の 2 文目は
     その問題の正解との対比で、他の問題のポップに出ると浮くので落とす。"""
@@ -220,7 +188,6 @@ def _term_index(d: Path, topics: list[dict]) -> dict[str, int]:
     return idx
 
 
-# @implements REQ-529, BR-062
 def build_glossary(
     d: Path, explanations: dict[str, dict], materials: dict[int, dict], topics: list[dict]
 ) -> tuple[dict[str, dict], list[str]]:
@@ -245,10 +212,7 @@ def build_glossary(
         for c in e.get("choices", []):
             term = (c.get("term") or "").strip()
             note = _strip_marks(c.get("note") or "")
-            # 正解の行は「正解。〜」で始まる約束。用語の説明としては要らない
             note = re.sub(r"^正解[。．，、]?\s*", "", note).strip()
-            # ポップの説明は note の 1 文目だけ。2 文目は「正解と違う点」で
-            # その問題の文脈に寄るため、用語集に持ち込まない
             note = note_brief(note)
             if not term or not note:
                 continue
@@ -257,8 +221,6 @@ def build_glossary(
                 continue
             gl[term] = {"brief": note, "topic_id": to_topic.get(term), "_rank": rank}
 
-    # 手で直したいものはここで上書きする。派生元の note を書き換えると、
-    # その問題の解説の文としては不自然になることがあるので口を分けてある。
     ov_path = d / "glossary_overrides.json"
     if ov_path.exists():
         for term, v in json.loads(ov_path.read_text(encoding="utf-8")).items():
@@ -271,7 +233,6 @@ def build_glossary(
             if "topic_id" in v:
                 cur["topic_id"] = v["topic_id"]
 
-    # 本文中の `[[用語]]` の穴埋め
     refs: set[str] = set()
     for m in materials.values():
         refs |= set(TERM_REF.findall((m.get("explanation") or "") + "\n" + (m.get("detail") or "")))
@@ -294,7 +255,6 @@ def build_glossary(
     return {k: v for k, v in gl.items() if v["brief"]}, unresolved
 
 
-# @implements BR-027
 def is_modified(qq: dict) -> bool:
     """原文を書き換えているか。立っていれば画面に「一部改変」を併記する。"""
     body = qq.get("text", "") + " " + " ".join((qq.get("choices") or {}).values())
@@ -317,28 +277,23 @@ def _say(*parts) -> None:
     print(*parts, file=sys.stderr)
 
 
-# @implements UC-027, REQ-467, REQ-487
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/ip", type=Path)
-    # 既定は <data>/seed.sql。学びごとに出力先が分かれ、別の学びの seed を上書きしない。
     ap.add_argument("--out", default=None, type=Path)
     ap.add_argument("--exam-name", default=None,
                     help="出典表示に入れる試験名。既定は --data から決まるので普段は不要")
-    # 既定は public/figures/<試験>。試験ごとに分けないとファイル名がぶつかる（下の注記）。
     ap.add_argument("--figures", default=None, type=Path)
     args = ap.parse_args()
     d = args.data
     out = args.out or (d / "seed.sql")
     args.figures = args.figures or Path("public/figures") / d.name
 
-    # 出典表示は IPA の利用条件で必須。渡し忘れで別の試験名を名乗らないよう、試験名は --data の学びから決める。
     refusal = learning_refusal(d, registered=True)
     if refusal:
         return emit_refusal(refusal)
     exam_name = args.exam_name or EXAM_NAMES[d.name]
 
-    # 単元の構成は門を通ったものだけを投入する。止める理由があれば何も書き出さない。
     plan_files = _unit_plan_files(d)
     if plan_files:
         stops = unit_plan_stops(d)
@@ -357,16 +312,11 @@ def main() -> int:
     if not question_files:
         sys.exit(f"{d}/questions に問題データがありません")
 
-    # 再実行できるよう UPSERT で入れる。DELETE してから INSERT すると、
-    # 学習の進捗（progress）や受験履歴（session_questions）が参照している
-    # 行を消すことになり、外部キー制約で失敗する。教材を入れ替えても
-    # 進捗が飛ばないようにするため、消さずに更新する。
     lines: list[str] = [
         "-- study-app 初期データ。scripts/build_seed.py が生成。手で編集しない。",
         "DELETE FROM topic_questions;  -- 紐付けは毎回作り直す（参照されていない）",
     ]
 
-    # --- シラバス項目 ---------------------------------------------------
     for it in syllabus["items"]:
         lines.append(
             "INSERT INTO syllabus_items (id, name, field, major_no, major, middle_no, middle) VALUES ("
@@ -379,9 +329,7 @@ def main() -> int:
             " middle_no=excluded.middle_no, middle=excluded.middle;"
         )
 
-    # --- 過去問 ---------------------------------------------------------
     question_ids: set[str] = set()
-    # content_key → その内容の問題 ID（新しい回が先）。解説は content_key ごとに1本。
     content_keys: dict[str, list[str]] = {}
     missing_answer: list[str] = []
     missing_figure_image: list[str] = []
@@ -400,14 +348,8 @@ def main() -> int:
             question_ids.add(qid)
             content_keys.setdefault(content_key_of(qq), []).append(qid)
             citation = f"出典：{label} {exam_name} 問{n}"
-            # 図として描かれている問題だけ、切り出した画像がある（scripts/crop_figures.py）
-            # 画像は試験ごとのディレクトリに置く。IT パスポートと応用情報には
-            # **同じ試験 ID が存在する**（令和2年度10月＝2020r02o）ので、平置きにすると
-            # 同じ問番号でファイル名がぶつかり、別の試験の図が出る。
             fig = args.figures / f"{qid}.png"
             figure_image = f"/figures/{d.name}/{qid}.png" if fig.exists() else None
-            # 図として描かれているのに画像を切り出していないものを拾う。
-            # 表や擬似言語は文章のままで読みやすいので対象外。
             fd = qq.get("figure_description") or ""
             if not figure_image and DIAGRAM_MARKER.search(fd) and fd.count("|") <= 4:
                 missing_figure_image.append(qid)
@@ -426,8 +368,6 @@ def main() -> int:
                     is_modified(qq),
                     content_key_of(qq),
                 ))
-                # exam_label も更新する。ここから漏らすと、exam_labels.json を直しても
-                # 既存行のラベルが古いまま残る
                 + ") ON CONFLICT(id) DO UPDATE SET text=excluded.text, choices=excluded.choices,"
                 " answer=excluded.answer, exam_label=excluded.exam_label,"
                 " has_figure=excluded.has_figure,"
@@ -436,14 +376,10 @@ def main() -> int:
                 " modified=excluded.modified, content_key=excluded.content_key;"
             )
 
-    # --- 教材（解説・周辺知識）-------------------------------------------
-    # 教材は topic_id で論点を指す。ID は topic_ids.json で固定されており、回を追加して
-    # 並び順が変わってもずれない。念のため term も突き合わせて食い違いを検出する。
     chosen = select_materials(d)
     materials = materials_of(chosen)
     material_mismatch: list[str] = []
 
-    # --- 論点と紐付け ---------------------------------------------------
     linked = 0
     orphan_links: list[str] = []
     for t in topics["topics"]:
@@ -458,16 +394,10 @@ def main() -> int:
         if m and m.get("term") and m["term"] != t["term"]:
             material_mismatch.append(f"id={tid} 教材『{m['term']}』 ⇔ 論点『{t['term']}』")
             m = None
-        # sort_order・round・round_label・tier・subtitle はロードマップ型だけが持つ。資格版の topics.json に無いときは列そのものを出さない
-        # （資格版の D1 に列が無くても投入できる）。
-        # @implements REQ-414
-        # 副題は topics.json の subtitle をそのまま subtitle 列へ移し、名前（term）とは混ぜない。欄の無い論点は NULL。
         has_order = any("sort_order" in x for x in topics["topics"])
         has_round = any("round" in x for x in topics["topics"])
         extra_cols = (["sort_order"] if has_order else []) + (["round", "round_label", "tier", "subtitle"] if has_round else [])
         cols = ", ".join(["id", "term", "syllabus_item_id", "is_new", "explanation", "detail", "question_count"] + extra_cols)
-        # 出題頻度（question_count）と topic_questions は同一内容（content_key）の重複を畳まずに数える。
-        # 1 問にまとめるのは学習側の出題だけ。
         vals = [tid, t["term"], t["syllabus_item"], bool(t["is_new"]), (m or {}).get("explanation"), (m or {}).get("detail"), len(valid)]
         vals += [t.get(c) for c in extra_cols]
         lines.append(
@@ -484,25 +414,12 @@ def main() -> int:
             )
             linked += 1
 
-    # --- 消えた論点の掃除 -------------------------------------------------
-    # 表記揺れを統合すると、統合された側の論点 ID は topics.json から消える。
-    # UPSERT は消さないので、放っておくと「1回出題」と表示されるのに紐づく
-    # 過去問が0件という幽霊論点が残る。ここで消す。
-    # progress は ON DELETE CASCADE なので、その論点に付けた理解度も一緒に消える。
-    # 統合先に引き継ぐのが理想だが、統合はまれなので単純に消す方を選んだ。
     kept = ", ".join(str(t["id"]) for t in topics["topics"])
     lines.append(f"DELETE FROM topics WHERE id NOT IN ({kept});")
 
-    # --- 単元の構成 -------------------------------------------------------
-    # 論点の UPSERT と消えた論点の掃除の後に書き直す（外部キーが論点を指す）。
-    # @implements REQ-472
     if plan_files:
         lines.extend(unit_plan_statements(plan_files))
 
-    # --- 問題ごとの解説 ---------------------------------------------------
-    # 論点の教材が「定義・見分け方・計算手順」に絞られたぶん、誤答選択肢のケアは
-    # 問題側に持たせる。キーは問題 ID ではなく content_key なので、同じ問題が
-    # 別の回で使い回されていても解説は1本で足りる。
     explanations, expl_dup = read_explanations(d)
     expl_unknown: list[str] = []
     expl_written = 0
@@ -529,9 +446,6 @@ def main() -> int:
         )
         expl_written += 1
 
-    # --- 用語集 -----------------------------------------------------------
-    # 解説から派生させる（人が別に書くものではない）。派生なので毎回作り直す。
-    # 参照している側が無い（FK を張っていない）ので DELETE しても壊れるものは無い。
     glossary, unresolved_terms = build_glossary(d, explanations, materials, topics["topics"])
     lines.append("DELETE FROM glossary;  -- 解説から毎回派生させる（誰も参照していない）")
     for term in sorted(glossary):
@@ -542,9 +456,6 @@ def main() -> int:
             + ") ON CONFLICT(term) DO UPDATE SET brief=excluded.brief, topic_id=excluded.topic_id;"
         )
 
-    # --- 設定 -----------------------------------------------------------
-    # 模試の問題数と制限時間は試験ごとに違うが、app_settings の列の既定値は 100 問 / 7200 秒（IT パスポート）。
-    # 新しい D1 に最初に流すとき、その試験の値で行を作る（既にある行は触らない。運用で変えた値を上書きしない）。
     mock_size, mock_sec = EXAM_SETTINGS[d.name]
     lines.append(
         f"INSERT INTO app_settings (id, mock_size, mock_time_limit_sec) VALUES ('default', {mock_size}, {mock_sec})"

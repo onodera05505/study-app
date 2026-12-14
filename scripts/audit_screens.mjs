@@ -1,39 +1,4 @@
 #!/usr/bin/env node
-/**
- * L5: 画面の検査 — 本物のブラウザ（Chromium）で全画面 × 全状態を機械採取する。
- *
- * 入口は scripts/audit_screens.sh（ビルドと wrangler dev の起動込み）。
- * ここは採取の本体で、すでに起きているアプリに対して撮るだけ。
- *
- *   node scripts/audit_screens.mjs --exam ip --base http://127.0.0.1:8787 [--out DIR] [--limit N]
- *
- * ## 何を撮るか（docs/検査観点カタログ.md の L5 が仕様の親）
- *
- *   画面     全ルート ＋ 未ログインのログイン画面 ＋ 存在しない URL。
- *            :id は実データから代表を選ぶ（教材が長い・図がある・表がある・重複バッジがある）
- *   アカウント 未ログイン / audit_new（空）/ audit_mid（学習途中・中断あり）/ audit_heavy（履歴多）
- *   画面幅   375×812 / 768×1024 / 1280×800
- *   配色     light / dark（colorScheme エミュレーション）
- *   特殊状態 読み込み中（API を 3 秒遅延）/ API 500 / ネットワーク断（abort）
- *   操作後   用語ポップ・アカウントメニュー・折りたたみ・解説・図の拡大・回答直後の正誤色
- *            押せるものは **押す前にフォーカスを当てたショットも1枚**（フォーカスリングの確認）
- *
- * ## 直積は撮らない
- *
- * 幅 × 配色は基準アカウント（audit_mid）で全部撮り、他のアカウントは 1280×light だけにする。
- * 全部を掛け合わせると千枚を超えて、見るほうが破綻する。**どの組合せを撮ったかは
- * manifest.json に必ず残す**ので、抜けは後から数えられる。
- *
- * ## 各ショットで記録するもの
- *
- *   PNG / console.error / console.warning / pageerror / 失敗したリクエスト
- *   ページ全体の横スクロール（hscroll: true は不合格候補。表・図は自分の枠内で
- *   スクロールするのが正で、ページ全体が横に伸びるのは崩れ）
- *   文字がはみ出た葉要素の数（overflow-x が auto/scroll のものは意図的として別に数える）
- *   axe-core の violation（各画面 × 1280 × light で 1 回）
- *
- * 失敗したショットは manifest に error として残して先へ進む。1枚こけても採取は止めない。
- */
 import { chromium } from 'playwright'
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -42,7 +7,7 @@ import { buildFixtures, apiCall, fieldOf, toolErrorLine, UnreadableAnswer } from
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const AXE_PATH = join(ROOT, 'node_modules/axe-core/axe.min.js')
-const TOKEN_KEY = 'study-app.token' // src/client/lib/api.ts と同じキー
+const TOKEN_KEY = 'study-app.token'
 
 const argv = process.argv.slice(2)
 const arg = (n, d) => {
@@ -61,15 +26,13 @@ const LIMIT = Number(arg('--limit', '0')) || 0
 const CONCURRENCY = Number(arg('--concurrency', '4'))
 
 const WIDTHS = [
-  { w: 375, h: 812, label: '375' }, // スマホ
-  { w: 768, h: 1024, label: '768' }, // タブレット（breakpoint 640 の上）
-  { w: 1280, h: 800, label: '1280' }, // PC
+  { w: 375, h: 812, label: '375' },
+  { w: 768, h: 1024, label: '768' },
+  { w: 1280, h: 800, label: '1280' },
 ]
 const SCHEMES = ['light', 'dark']
 
-// ---------------------------------------------------------------- 代表 ID の選定
 
-/** 論点を全件ぶん取る。API の limit は 500 までなので、単元ごとに分けて取る。一覧が読めない答えは UnreadableAnswer で止まる。 */
 async function allTopics(token) {
   const listOf = async (path, key) => fieldOf(await apiCall(BASE, path, { token }), key, 'list', 'GET', path)
   const cats = await listOf('/categories', 'categories')
@@ -82,10 +45,6 @@ async function allTopics(token) {
   return out.sort((a, b) => b.questionCount - a.questionCount)
 }
 
-/** 実データから「見どころのある」論点を選ぶ。手で ID を書かない（回を足すとずれる）。
- *
- *  図がある問題は 1,100 問中 39 問しかない、といった具合に薄いので、
- *  **抜き取りではなく全件を舐める**（ローカルなら1論点あたり10ミリ秒程度で済む）。 */
 async function pickTopics(token) {
   const all = await allTopics(token)
 
@@ -98,10 +57,8 @@ async function pickTopics(token) {
         if (!t) return
         try {
           const d = await apiCall(BASE, `/topics/${t.id}`, { token })
-          // 中身の無い答え・論点や過去問の並びを持たない答えも、取れなかった 1 件として飛ばす
           if (d && d.topic && Array.isArray(d.questions)) details.push(d)
         } catch {
-          /* 1件くらい取れなくても選定は続ける */
         }
       }
     }),
@@ -146,7 +103,6 @@ async function pickTopics(token) {
     used.add(p.id)
     out.push(p)
   }
-  // 満たせなかった観点は「撮れなかった組合せ」として残す（黙って落とさない）。
   const missing = ['long', 'figure', 'table', 'dup', 'terms', 'sparse'].filter(
     (l) => !picks.some((p) => p.label === l),
   )
@@ -159,12 +115,7 @@ async function pickTopics(token) {
   }
 }
 
-// ---------------------------------------------------------------- 操作（押した後の状態）
 
-/**
- * 押せるものは **フォーカスを当てたショット** → **押した後のショット** の2枚を撮る。
- * target が見つからなければ skipped として manifest に残す（黙って落とさない）。
- */
 const ACTIONS = [
   {
     name: 'account-menu',
@@ -213,8 +164,6 @@ const ACTIONS = [
   {
     name: 'figure-zoom',
     routeKey: 'topic-figure',
-    // 拡大できる図は2種類ある（過去問の切り出し .figure-image と教材の図 .md-figure）。
-    // ページの先頭に近いほうが押されるので、待つ相手も両方を見る。
     desc: '図を原寸に拡大する',
     target: (p) => p.locator('.figure-zoom').first(),
     perform: async (p) => {
@@ -235,12 +184,8 @@ const ACTIONS = [
   {
     name: 'answer-choice',
     routeKey: 'session',
-    // 中断中のセッションは過去問実践（模試）。模試は本番と同じく1問ごとの正誤を
-    // 出さずに次の問題へ進むので、`.verdict` を待つと必ずタイムアウトする。
-    // 練習系（正誤が出る）と模試（出ない）のどちらでも撮れるよう、
-    // 「正誤が出た」か「次の問題に進んだ」かのどちらかを待つ。
     desc: '1問答えた直後（練習系は正誤の色、模試は次の問題）',
-    serial: true, // 実際に回答を送るので並列にしない
+    serial: true,
     target: (p) => p.locator('.choices button.choice').first(),
     perform: async (p) => {
       const before = (await p.locator('.exam-top .idx').textContent().catch(() => '')) ?? ''
@@ -271,18 +216,15 @@ const ACTIONS = [
   },
 ]
 
-// ---------------------------------------------------------------- 採取
 
 const axeSource = readFileSync(AXE_PATH, 'utf8')
 
 function fileNameOf(s) {
-  // 操作名まで入れないと、同じルートで2つの操作を撮ったときにファイルがぶつかる
   const parts = [s.account, s.routeKey, s.width, s.scheme, s.state]
   if (s.action) parts.splice(2, 0, s.action)
   return `${parts.join('__')}.png`.replace(/[^\w.\-]+/g, '_')
 }
 
-/** ページ全体の横スクロールと、はみ出した葉要素を数える。 */
 const MEASURE = () => {
   const de = document.documentElement
   const scrollWidth = Math.max(de.scrollWidth, document.body?.scrollWidth ?? 0)
@@ -302,7 +244,6 @@ const MEASURE = () => {
       })
     }
     if (el.children.length > 0) continue
-    // インライン要素は clientWidth が 0 になる。比較しても意味が無いので外す。
     if (el.clientWidth === 0) continue
     if (el.scrollWidth > el.clientWidth + 1) {
       const ox = getComputedStyle(el).overflowX
@@ -333,7 +274,6 @@ const MEASURE = () => {
     widerThanViewport: wide,
     textLen: (document.body?.innerText ?? '').length,
     title: document.title,
-    // 「読み込み中…」で止まったまま撮れていないかの判定に使う
     loadingText: /読み込み中|集計中/.test(document.body?.innerText ?? ''),
   }
 }
@@ -377,8 +317,6 @@ async function shoot(browser, spec) {
         [TOKEN_KEY, spec.token],
       )
     }
-    // axe は CSP（script-src 'self'）で addScriptTag が弾かれる。
-    // 初期化スクリプトは CSP の外側で走るので、そちらから入れる。
     if (spec.axe) await context.addInitScript({ content: axeSource })
 
     const page = await context.newPage()
@@ -395,7 +333,6 @@ async function shoot(browser, spec) {
       if (r.status() >= 400) rec.failedRequests.push({ url: r.url().replace(BASE, ''), status: r.status() })
     })
 
-    // 特殊状態は /api/* だけを触る。静的アセットは通す（画面自体は出したい）。
     if (spec.state === 'loading') {
       await page.route('**/api/**', async (route) => {
         await new Promise((r) => setTimeout(r, 3000))
@@ -415,13 +352,12 @@ async function shoot(browser, spec) {
 
     const url = `${BASE}${spec.path}`
     if (spec.state === 'loading') {
-      // 読み込み中の**瞬間**を撮る。networkidle を待つと 3 秒後の完了状態になってしまう。
       await page.goto(url, { waitUntil: 'commit', timeout: 20000 })
       await page.waitForTimeout(1500)
     } else {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 })
       await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {})
-      await page.waitForTimeout(500) // 描画の落ち着き待ち
+      await page.waitForTimeout(500)
     }
 
     const shots = []
@@ -432,9 +368,8 @@ async function shoot(browser, spec) {
       if (n === 0) {
         rec.error = `操作の対象が見つからない（${def.desc}）`
         rec.skipped = true
-        rec.file = null // 撮れていないので manifest でもファイル名を名乗らない
+        rec.file = null
       } else {
-        // まずフォーカスだけ当てて1枚（フォーカスリングが見えるかの確認）
         await target.scrollIntoViewIfNeeded().catch(() => {})
         await target.focus().catch(() => {})
         await page.waitForTimeout(200)
@@ -450,7 +385,6 @@ async function shoot(browser, spec) {
       const file = fileNameOf(r)
       r.file = file
       const opts = { path: join(OUT, file), fullPage: true }
-      // 極端に長いページ（過去問が20問並ぶ論点など）は上から 12000px で切る
       if (m.docHeight > 12000) {
         opts.clip = { x: 0, y: 0, width: spec.width, height: 12000 }
         r.clipped = true
@@ -497,7 +431,6 @@ async function shoot(browser, spec) {
   }
 }
 
-// ---------------------------------------------------------------- 行列を組む
 
 function buildSpecs(fx, reps, middleNo) {
   const specs = []
@@ -561,30 +494,23 @@ function buildSpecs(fx, reps, middleNo) {
       height: wd.h,
       scheme,
       state,
-      // 404 を出させるために組んだルート（存在しないセッション）と、
-      // わざと壊した特殊状態は、失敗リクエストが出て当然。
-      // 「見つけたい失敗」を数えるために印を付けて除ける。
       expectFailure: !!r.expectFailure || ['loading', 'api500', 'offline'].includes(state),
       ...extra,
     })
 
-  // 基準アカウント（audit_mid）: 全ルート × 全幅 × 両配色
   const mid = byKey.audit_mid
   for (const r of routesFor(mid))
     for (const wd of WIDTHS)
       for (const sc of SCHEMES)
         push(mid, r, wd, sc, 'normal', {
-          // axe は 1280 × light で 1 画面 1 回だけ
           axe: wd.w === 1280 && sc === 'light',
         })
 
-  // 他のアカウント: 1280 × light のみ（状態の違いが見たいのであって、幅は mid で見ている）
   for (const key of ['audit_new', 'audit_heavy']) {
     const a = byKey[key]
     for (const r of routesFor(a)) push(a, r, WIDTHS[2], 'light', 'normal')
   }
 
-  // 未ログイン。ログイン画面は全幅 × 両配色で撮る（最初に出る画面なので）。
   const guest = { ...byKey.guest, inprog: bogus, done: bogus }
   for (const wd of WIDTHS)
     for (const sc of SCHEMES)
@@ -595,17 +521,14 @@ function buildSpecs(fx, reps, middleNo) {
   ])
     push(guest, r, WIDTHS[2], 'light', 'normal')
 
-  // 特殊状態（読み込み中 / API 500 / ネットワーク断）。audit_mid で撮る。
   const stateRoutes = routesFor(mid).filter((r) =>
     ['home', 'topics', 'practice', 'exams', 'session', 'result', 'history', topicRoutes[0]?.key].includes(r.key),
   )
   for (const state of ['loading', 'api500', 'offline'])
     for (const r of stateRoutes) push(mid, r, WIDTHS[2], 'light', state)
-  // 狭い画面でもエラー・読み込み中を見る（文言が折り返して崩れないか）
   for (const state of ['loading', 'api500'])
     for (const r of stateRoutes.slice(0, 3)) push(mid, r, WIDTHS[0], 'light', state)
 
-  // 操作後の状態。フォーカスを当てた1枚が自動で足される。
   for (const def of ACTIONS) {
     const a = byKey[def.account ?? 'audit_mid']
     const all = routesFor(a)
@@ -618,13 +541,7 @@ function buildSpecs(fx, reps, middleNo) {
   return specs
 }
 
-// ---------------------------------------------------------------- 実行
 
-/**
- * 出力先 out から、前の回の採取が書いた物（前の回の一覧 manifest.json が挙げる写しと、一覧そのもの）だけを消す。
- * 出力先のほかのファイルは残す。一覧が無いか読めないときは、どの写しを前の回が書いたかを一覧から引けないので、
- * 出力先の直下の PNG を前の回の写しとして消す。一覧が挙げる名前は出力先の直下のファイル名に限る（出力先の外は消さない）。
- */
 function removePreviousShots(out) {
   const listPath = join(out, 'manifest.json')
   let listed = null
@@ -643,7 +560,6 @@ async function main() {
   console.log(`▶ L5 画面の検査 — exam=${EXAM} base=${BASE}`)
   console.log(`  出力先: ${OUT}`)
 
-  // 前の回の写しと一覧は消す（残っていると「今回撮れなかった」ものが撮れたように見える）。--keep のときは残す
   if (existsSync(OUT) && !has('--keep')) removePreviousShots(OUT)
   mkdirSync(OUT, { recursive: true })
 
@@ -680,13 +596,11 @@ async function main() {
       }
     }),
   )
-  // 実際にデータを書き換える操作（回答の送信）は最後に1つずつ
   for (const s of serial) await runOne(s)
 
   await browser.close()
 
   const sum = (f) => shots.reduce((n, s) => n + f(s), 0)
-  // わざと壊した状態（API 500・断・存在しないセッション）を除いた分だけを「見つけたい失敗」として数える
   const real = (f) => shots.reduce((n, s) => n + (s.expectFailure ? 0 : f(s)), 0)
   const summary = {
     shots: shots.length,
@@ -705,10 +619,7 @@ async function main() {
     axeViolationIds: [
       ...new Set(shots.flatMap((s) => (Array.isArray(s.axe) ? s.axe.map((v) => v.id) : []))),
     ].sort(),
-    // 通常状態なのに「読み込み中…」のまま撮れてしまった＝無限スピナーの疑い
     stuckLoading: shots.filter((s) => !s.expectFailure && s.loadingText).length,
-    // API が 500 で返る／ネットワークが切れているのに「読み込み中…」のまま。
-    // 検査観点カタログ L5 が「無限スピナーは不合格」としている状態そのもの。
     spinnerOnError: shots.filter(
       (s) => ['api500', 'offline'].includes(s.state) && s.loadingText,
     ).length,
@@ -779,7 +690,6 @@ async function main() {
 
 main().catch((e) => {
   if (e instanceof UnreadableAnswer) {
-    // 撮る前に止まった。読めなかった問い合わせを断りの形で標準出力の最後の行に出す（パイプへの書き出しを打ち切らないよう exit しない）
     process.stdout.write(`${toolErrorLine(e)}\n`)
     process.exitCode = 1
     return

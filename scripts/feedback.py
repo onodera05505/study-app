@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from targets import deploy, keys  # noqa: E402
+from targets import deploy, keys
 
 
 def live_keys() -> list[str]:
@@ -28,13 +28,11 @@ def live_keys() -> list[str]:
 STATUSES = ("new", "triaged", "done")
 
 
-LOCAL = False  # --local でローカル D1（リハーサル）
+LOCAL = False
 
 
 def d1(exam: str, command: str) -> list[dict]:
     db = deploy(exam)["db"]
-    # 定期確認（1 時間おき）の最初の呼び出しだけが一時的に落ちることがある（2026-09-17 に 3 回。直後の再実行は通る）。
-    # 2 回まで待って取り直す。--json のとき wrangler はエラーを stdout に出すので、落ちたときは両方を見せる
     for attempt in range(3):
         out = subprocess.run(
             ["npx", "wrangler", "d1", "execute", db, "--env", exam, "--local" if LOCAL else "--remote", "--json", "--command", command],
@@ -46,7 +44,7 @@ def d1(exam: str, command: str) -> list[dict]:
             time.sleep(5 * (attempt + 1))
     else:
         sys.exit(f"{exam}: wrangler が 3 回失敗\n[stdout] {out.stdout[-800:]}\n[stderr] {out.stderr[-800:]}")
-    text = out.stdout[out.stdout.find("[") :]  # 起動メッセージが混ざることがあるので JSON 部分だけ
+    text = out.stdout[out.stdout.find("[") :]
     data = json.loads(text)
     return data[0].get("results", []) if data else []
 
@@ -108,7 +106,6 @@ def main() -> int:
                 print(f"  → {p.relative_to(ROOT)}")
         print(f"合計 {total} 件")
         return 0
-    # mark
     ids = ",".join(q(i) for i in a.ids)
     handled = "unixepoch()" if a.status == "done" else "handled_at"
     note = f", note = {q(a.note)}" if a.note else ""

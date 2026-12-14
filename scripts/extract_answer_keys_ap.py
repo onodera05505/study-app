@@ -49,8 +49,6 @@ FIELD = {
     "S": "ストラテジ系",
 }
 
-# 「問 12 イ Ｔ」。問番号と正解の間、正解と分野の間に空白が入ることがある。
-# 最終行だけ分野が欠ける回があるので、分野は任意にしておく。
 ROW = re.compile(r"問\s*(\d{1,3})\s*([アイウエ])\s*([ＴＭＳTMS])?")
 
 
@@ -69,7 +67,6 @@ def main() -> int:
     args.fields_out = args.fields_out or args.data / "question_fields.json"
     args.manual = args.manual or args.data / "answer_keys_manual.json"
 
-    # 自動抽出が空になる回の受け皿。{"2022r04h": {"1": ["ア", "T"], …}}
     manual: dict[str, dict[str, list[str]]] = {}
     if args.manual.exists():
         manual = {
@@ -95,7 +92,6 @@ def main() -> int:
             if f and f in FIELD:
                 by_field[num] = FIELD[f]
 
-        # 人が読んだぶんを上書きする（テキストレイヤーが無い回はこちらが唯一の情報源）
         for num, (mark, f) in manual.get(exam, {}).items():
             answers[num] = mark
             if f in FIELD:

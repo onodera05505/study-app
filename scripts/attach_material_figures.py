@@ -36,23 +36,15 @@ from pathlib import Path
 from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from material_generations import (emit_refusal, generation_counts, is_rewritten, learning_refusal,  # noqa: E402
+from material_generations import (emit_refusal, generation_counts, is_rewritten, learning_refusal,
                                   select_materials)
 
-# 図の行は、前後の空白（半角の空白・タブ・全角の空白など、JavaScript の trim が外す字）を外した行全体が
-# `![キャプション](指す先)` で、指す先が /figures/materials/ で始まる行。画面（Markdown.tsx）が図として出す行と同じ。
-# キャプションには角括弧が入ることがある（「A[1]」など）。`](` だけは入らない。
-# 指す先は `)` と空白を含まない字の並び。ここでの空白は、画面の正規表現の `\s` が空白と読む字から U+FEFF を除いた字で、
-# U+0085・U+001C〜U+001F を含まない（Python の `\s` はこれらも空白と読むので使わない）。
 LINE_SPACES = ("\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
                "\u2028\u2029\u202f\u205f\u3000\ufeff")
 SRC_SPACES = LINE_SPACES.replace("\ufeff", "")
-# 指す先の 1 字（図の行を読むどの道具もこの字の集合で指す先を読む）
 SRC_CHAR = "[^)" + re.escape(SRC_SPACES) + "]"
 IMAGE = re.compile(r"^!\[(?:[^\]]|\](?!\())*\]\((" + SRC_CHAR + r"+)\)$")
 FIGURE_PREFIX = "/figures/materials/"
-# 見出しの行は、前後の空白を外した行全体が `###`・1 字以上の空白・見出しの文 の行。画面（Markdown.tsx）が見出しとして出す行と同じ。
-# 見出しの文は行の区切りの字（U+000D・U+2028・U+2029）を含まない（画面の正規表現の `.` がこれらに当たらない）。
 LINE_SPACE = "[" + re.escape(LINE_SPACES) + "]"
 HEADING = re.compile(r"^###" + LINE_SPACE + r"+[^\n\r\u2028\u2029]*[^" + re.escape(LINE_SPACES) + r"]"
                      + LINE_SPACE + r"*\Z")
@@ -75,7 +67,6 @@ def _is_heading(line: str) -> bool:
     return HEADING.match(line.strip(LINE_SPACES)) is not None
 
 
-# @implements REQ-470
 def insert_at_section_end(detail: str, heading: str, line: str) -> str:
     """見出しの節の末尾（次の見出しの行の直前。後に見出しが無ければ detail の末尾）に 1 行入れる。
     同じ見出しに続けて呼ぶと、後から入れた行が下に並ぶ。"""
@@ -88,7 +79,6 @@ def insert_at_section_end(detail: str, heading: str, line: str) -> str:
     raise KeyError(heading)
 
 
-# @implements REQ-542
 def insert_after_heading(detail: str, heading: str, line: str) -> str:
     """見出しの行の直後に 1 行入れる。同じ見出しに続けて呼ぶと、後から入れた行が上に並ぶ。
     見出しが本文に無ければ KeyError（呼ぶ側が短い説明の末尾へ回す）。"""
@@ -100,7 +90,6 @@ def insert_after_heading(detail: str, heading: str, line: str) -> str:
     raise KeyError(heading)
 
 
-# @implements REQ-470
 def keep_placed(text: str, lines_by_src: dict[str, str]) -> tuple[str, set[str]]:
     """既に入っている図の行をその場所のまま（同じ図が何度あっても数も変えず）仕様の行に合わせ、仕様に無い図の行を外す。
     (本文, 入っていた src) を返す。"""
@@ -123,7 +112,6 @@ def _unplaced(problems: list, where: str, reason: str) -> None:
     problems.append(f"{where}: {reason}")
 
 
-# @implements REQ-488
 def write_materials(changed_files: dict[Path, dict], problems: list[str], dry_run: bool) -> int:
     """全部の図を確かめたあとに呼ぶ。置けない図が 1 つでもあれば教材のファイルを 1 つも書き換えず、
     図ごとの問題を残したまま失敗（終了 1）で終える。問題が無ければ変わった教材のファイルを書き、終了 0。"""
@@ -135,7 +123,6 @@ def write_materials(changed_files: dict[Path, dict], problems: list[str], dry_ru
     return 0
 
 
-# @implements REQ-470
 def place_figures(m: dict, spec: dict, spec_name: str, exam: str, public: Path, rewritten: bool,
                   all_to_explanation: bool, problems: list) -> tuple[str, str, int]:
     """1 論点の教材に図を差し込んだ (explanation, detail, 教材にある図の数)。"""
@@ -177,12 +164,10 @@ def place_figures(m: dict, spec: dict, spec_name: str, exam: str, public: Path, 
             try:
                 det = insert_after_heading(det, after, line)
             except KeyError:
-                # 前の世代の教材は見出しが消えていれば explanation の末尾へ逃がす（図が落ちるより、上に出る方がよい）
                 ex = ex.rstrip("\n") + "\n\n" + line
     return ex, det, len(figs)
 
 
-# @implements REQ-471, REQ-487
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/ap")
@@ -211,7 +196,6 @@ def main() -> int:
     touched = 0
     inserted = 0
     changed_files: dict[Path, dict] = {}
-    # 選んだ論点を全部回す。図の仕様のファイルが無い論点は図の仕様に図が 1 つも無い論点として扱い、本文の図の行を外す
     for tid, c in sorted(chosen.items()):
         if args.only and tid not in set(args.only):
             continue
@@ -227,7 +211,6 @@ def main() -> int:
             touched += 1
     status = write_materials(changed_files, problems, args.dry_run)
 
-    # --only のときは絞った論点だけを数える
     counts = generation_counts({t: c for t, c in chosen.items() if not args.only or t in set(args.only)})
     print(f"対象論点 {len(specs)} / 教材を更新 {touched} 論点 / 差し込んだ画像行 {inserted}"
           + ("（dry-run、書き込みなし）" if args.dry_run else "（問題があるため書き込みなし）" if problems else ""),

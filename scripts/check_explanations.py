@@ -23,15 +23,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from build_seed import TERM_REF, _strip_marks, content_key_of, exam_rank, note_brief  # noqa: E402  計算・派生の定義は1か所に持つ
-from learning_parts import exam_of_question_id  # noqa: E402
-from material_generations import generation_dirs  # noqa: E402
-from tool_refusal import CODE, Refused, RefusingArgumentParser, tool_error_line  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from build_seed import TERM_REF, _strip_marks, content_key_of, exam_rank, note_brief
+from learning_parts import exam_of_question_id
+from material_generations import generation_dirs
+from tool_refusal import CODE, Refused, RefusingArgumentParser, tool_error_line
 
 REGISTRY = Path("src/shared/targets.json")
 LABELS = ["ア", "イ", "ウ", "エ"]
-# 門が使う閾値と表示の制約（契約の limits）
 LIMITS = {"quoteLength": 30, "choiceNoteLength": 90}
 DEAD_END = re.compile(r"(には|は)なりません。?$|出ない値です。?$")
 POLITE = re.compile(r"(です|ます|ません|でしょう|ました)[。）)]*$")
@@ -172,7 +171,6 @@ def refuse(code: str, reason: str) -> int:
 def main() -> int:
     ap = RefusingArgumentParser(allow_abbrev=False)
     ap.add_argument("--data", default="data/ip")
-    # 入力バンドルの置き場。build_explanation_bundles.py に --out を渡して別名で作り直したときは、ここにも同じ置き場を渡す。
     ap.add_argument("--bundles", default=None, help="入力バンドルの置き場。既定は <data>/explanation_bundles")
     ap.add_argument("--all", action="store_true", help="人が読む行の警告・問題を上位 20 件で打ち切らず全件出す（機械向けの 1 行はいつも全件）")
     args = ap.parse_args()
@@ -193,10 +191,9 @@ def main() -> int:
 
     stops: list[dict] = []
     warns: list[dict] = []
-    stop = lambda k, w, r: stops.append({"kind": k, "where": w, "reason": r})  # noqa: E731
-    warn = lambda k, w, r: warns.append({"kind": k, "where": w, "reason": r})  # noqa: E731
+    stop = lambda k, w, r: stops.append({"kind": k, "where": w, "reason": r})
+    warn = lambda k, w, r: warns.append({"kind": k, "where": w, "reason": r})
 
-    # --- 読み物 -----------------------------------------------------------
     topics = _optional(lambda: read_topics(path=(d / "topics.json").as_posix())["topics"], "（論点の名前で用語を解決しない）", [])
     aliases = _optional(lambda: read_topic_aliases(path=(d / "topic_aliases.json").as_posix()), "", {})
     overrides = _optional(lambda: read_glossary_overrides(path=(d / "glossary_overrides.json").as_posix()), "", {})
@@ -207,7 +204,6 @@ def main() -> int:
         try:
             doc = read_past_questions(path=path.as_posix())
         except Refused:
-            # 読めないファイルの問題は照らさない（その問題を指す問題解説は「指す過去問が無い」側に数える）
             stop("unreadableOutput", f"過去問のファイル {path.stem}（{path.as_posix()}）", "過去問の形として読めない")
             continue
         for qq in doc["questions"]:
@@ -215,12 +211,9 @@ def main() -> int:
             qq = dict(qq, _exam=doc["exam"], _key=content_key_of(qq))
             questions[qid] = qq
             by_key.setdefault(qq["_key"], []).append(qid)
-            # 本文と選択肢の文は 1 つずつ照らす（文をまたぐ一致は数えない）
             corpus.append(str(qq.get("text") or ""))
             corpus += [str(v) for v in (qq.get("choices") or {}).values()]
-    # 原文の窓をハッシュで持つ。文字列のまま持つと数百 MB になる
     corpus_grams = {hash(g) for text in corpus for g in shingles(text)}
-    # 配る教材: 論点ごとに後の世代・後のファイルの教材
     materials: dict[int, dict] = {}
     for g in generation_dirs(d):
         for path in sorted(g.glob("*.json")):
@@ -228,7 +221,6 @@ def main() -> int:
             for m in ms:
                 materials[m["topic_id"]] = m
 
-    # --- 問題解説と入力の束 ---------------------------------------------------
     files: dict[str, list[dict]] = {}
     for path in sorted((d / "question_explanations").glob("*.json")):
         try:
@@ -245,7 +237,6 @@ def main() -> int:
         if len(names) >= 2:
             stop("duplicate", f"問題 {qid}", f"同じ問題の問題解説が 2 つ以上のファイルにある: {'・'.join(names)}")
     covered_files = 0
-    # 入力の束は束を作る道具（build_explanation_bundles.py）が書く expl_NN.json。同じ置き場の index.json（束の一覧）は束でない
     for bp in sorted(bundles.glob("expl_*.json")):
         try:
             btopics = read_explanation_bundle(path=bp.as_posix())["topics"]
@@ -255,7 +246,7 @@ def main() -> int:
         want = [q["question_id"] for t in btopics for q in t["questions"]]
         if bp.stem not in files:
             if (d / "question_explanations" / bp.name).exists():
-                continue  # 読めない問題解説のファイルは unreadableOutput で挙げた
+                continue
             for qid in want:
                 stop("missingExplanation", f"問題 {qid}（{bp.stem}）", "入力の束にある問題の問題解説が無い（同じ名前の問題解説のファイルが無い）")
             continue
@@ -268,7 +259,6 @@ def main() -> int:
             if x.get("question_id") not in want:
                 stop("bundleMismatch", f"問題 {x.get('question_id')}（{bp.stem}）", "同じ名前の入力の束に無い問題の問題解説")
 
-    # --- 用語集で解決できる語（選択肢の用語・用語の上書き・教材のある論点の名前と別名） ----------------
     resolvable: set[str] = set()
     for _, x in entries:
         for c in x.get("choices") or []:
@@ -294,7 +284,6 @@ def main() -> int:
     def resolved(term: str) -> bool:
         return term in resolvable or to_topic.get(term) in has_material
 
-    # --- 問題解説ごと ---------------------------------------------------------
     notes_by_term: dict[str, set[str]] = {}
     for name, e in entries:
         qid = e.get("question_id") if _text(e.get("question_id")) else "?"
@@ -339,7 +328,6 @@ def main() -> int:
                 continue
             lab, note = c.get("label"), c["note"].strip()
             term = c.get("term").strip() if isinstance(c.get("term"), str) else ""
-            # 用語の説明に使う説明の字数は、正解の選択肢でも「正解。」を含めて数える
             if term and len(note) > LIMITS["choiceNoteLength"]:
                 warn("choiceNoteLong", f"{where} {lab}", f"用語の説明に使う選択肢の説明が {len(note)} 字（上限 {LIMITS['choiceNoteLength']} 字）")
             if lab == correct:
@@ -353,7 +341,6 @@ def main() -> int:
             if DEAD_END.search(note):
                 warn("noteValueOnly", f"{where} {lab}", "「この値にはなりません」型で終わる（どの誤りでその値になるかを 1 つ書く）")
             if term:
-                # 用語集に入るのは 1 文目だけ（build_seed.note_brief と同じ切り方）なので、割れも 1 文目で見る
                 notes_by_term.setdefault(term, set()).add(note_brief(note))
         if marks:
             stop("correctMarkMismatch", where, f"正解の印が正解と食い違う: {'・'.join(marks)}")
@@ -377,7 +364,6 @@ def main() -> int:
         if len(notes) > 1:
             warn("termNotesDiffer", term, f"同じ用語の誤答の説明の 1 文目が {len(notes)} 通りある（用語集では最新の回の 1 文目だけを採る）")
 
-    # --- 人が読む行 -----------------------------------------------------------
     print(f"解説 {len(entries)} 本")
     print(f"  担当バンドルと突合できたファイル: {covered_files}")
     limit = None if args.all else 20

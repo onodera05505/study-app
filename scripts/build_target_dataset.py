@@ -29,10 +29,9 @@ import argparse, glob, json, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE, tool_error_line  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, tool_error_line
 
-# @implements REQ-539
 def check_units(units: list[dict], mats: dict[int, dict], qs: dict[int, list[dict]], levels: set | None) -> tuple[str, str] | None:
     """ロードマップの単位に教材があり確認問題が 1 単位あたりの数（2 問）であること、印を持つ学び（levels が None でない）では
     補足の論点を含む全単位の印が登録簿の段にあることを確かめる。当たらなければ (断りの種類の名前, その単位の名前を挙げた断りの文) を返し、
@@ -48,7 +47,6 @@ def check_units(units: list[dict], mats: dict[int, dict], qs: dict[int, list[dic
     return None
 
 
-# @implements REQ-540
 def supplementary_units(units: list[dict], mats: dict[int, dict], cands: dict[int, dict], field: str, middle: str) -> list[dict]:
     """ロードマップの単位に無い論点の教材を、補足の分野・中分類の単位にして論点の ID の順に返す。order は学ぶ順の末尾から続け、
     `_extra` の印で補足の回に入れる。問題が無い論点も載せる（question_count 0）。印は候補の印を移す。"""
@@ -58,7 +56,6 @@ def supplementary_units(units: list[dict], mats: dict[int, dict], cands: dict[in
             for i, tid in enumerate(sorted(set(mats) - unit_ids), 1)]
 
 
-# @implements REQ-582
 def dataset_refusal(d: Path, registered: set[str]) -> tuple[str, str] | None:
     """投入データを書き出す前に断る学び。学びの置き場の最後の段が登録簿に無ければ INVALID_INPUT、学びの置き場に
     ロードマップのデータ（roadmap.json）が無ければ NOT_FOUND の (断りの種類の名前, 断りの文)。どちらでもなければ None。
@@ -70,7 +67,6 @@ def dataset_refusal(d: Path, registered: set[str]) -> tuple[str, str] | None:
     return None
 
 
-# @implements REQ-414, REQ-422, REQ-571
 def main() -> int:
     ap = argparse.ArgumentParser(); ap.add_argument("--data", default="data/itc", type=Path)
     a = ap.parse_args(); d = a.data; key = d.name
@@ -111,7 +107,6 @@ def main() -> int:
         print(reason)
         print(tool_error_line(code, reason))
         return 1
-    # 副題は名前とは別の欄で受け取り、名前から切り出さない。欄が無い単位は副題なし。空の文字列や文字列でない値は投入しない
     bad_sub = [u["term"] for u in units if "subtitle" in u and u["subtitle"] is not None and (not isinstance(u["subtitle"], str) or not u["subtitle"].strip())]
     if bad_sub:
         reason = f"副題が空か文字列でない単位（何も書き出していない。副題が無いなら subtitle の欄を書かない）: {'、'.join(bad_sub[:5])}"
@@ -119,8 +114,7 @@ def main() -> int:
         print(tool_error_line(CODE.INVALID_INPUT, reason))
         return 1
 
-    # --- 階層: 分野 → 中分類 ---
-    fields = list(target(key)["fields"])  # 登録簿の並び（補足の分野を含む）
+    fields = list(target(key)["fields"])
     items: list[dict] = []; item_no: dict[tuple[str, str], int] = {}
     for fi, fld in enumerate(fields, 1):
         mids = []
@@ -133,9 +127,8 @@ def main() -> int:
     (d / "syllabus.json").write_text(json.dumps({"version": f"roadmap-{key}-2026-09-15", "source": "自前の階層（要件定義書 §13）", "item_count": len(items),
                                                  "term_count": len(units), "items": items}, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    # --- 回。問題番号は回の中で 1.. ---
     labels: dict[str, str] = {}; keys: dict[str, dict] = {}; qfiles: dict[str, list] = {}
-    qid_of: dict[str, str] = {}  # 元の qid → 新しい question_id
+    qid_of: dict[str, str] = {}
     for u in units:
         exam, _, labels_head = round_of(u); labels[exam] = labels_head
         for q in sorted(qs.get(u["topic_id"], []), key=lambda q: q["qid"]):
@@ -150,7 +143,6 @@ def main() -> int:
     (d / "exam_labels.json").write_text(json.dumps(labels, ensure_ascii=False, indent=1), encoding="utf-8")
     (d / "answer_keys.json").write_text(json.dumps(keys, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    # --- 論点 ---
     topics = []
     for u in units:
         c = cands.get(u["topic_id"], {})
@@ -164,8 +156,7 @@ def main() -> int:
                                                "topics": topics}, ensure_ascii=False, indent=1), encoding="utf-8")
     (d / "topic_ids.json").write_text(json.dumps({t["match_key"]: t["id"] for t in topics}, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    # --- 問題解説（reason → correct_reason。誤答の note は空）---
-    sys.path.insert(0, str(Path(__file__).parent)); from build_seed import content_key_of  # 同じ鍵の作り方
+    sys.path.insert(0, str(Path(__file__).parent)); from build_seed import content_key_of
     expl = []
     for exam, lst in qfiles.items():
         for qq in lst:
@@ -176,7 +167,6 @@ def main() -> int:
     (d / "question_explanations").mkdir(exist_ok=True)
     (d / "question_explanations" / "roadmap.json").write_text(json.dumps({"bundle": "roadmap", "explanations": expl}, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    # --- 教材 v3: 出典を末尾に ---
     v3 = []
     for u in units:
         m = dict(mats[u["topic_id"]]); srcs = m.pop("sources", [])
@@ -185,7 +175,6 @@ def main() -> int:
         v3.append(m)
     (d / "materials_v3").mkdir(exist_ok=True)
     (d / "materials_v3" / "roadmap.json").write_text(json.dumps({"bundle": "roadmap", "materials": v3}, ensure_ascii=False, indent=1), encoding="utf-8")
-    # 図があれば教材 v3 に画像行を差し込む（attach は materials_v2/v3 を編集する。source の materials/ は触らない）
     if any((d / "material_figures").glob("*.json")):
         import subprocess
         subprocess.run([sys.executable, str(Path(__file__).with_name("attach_material_figures.py")), "--data", str(d)], check=True)

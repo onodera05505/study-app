@@ -8,38 +8,30 @@ ROOT = Path(__file__).resolve().parent.parent
 _T = ROOT / "src" / "shared" / "targets.json"
 _P = ROOT / "scripts" / "pages_projects.json"
 
-# @implements BR-005
 def targets() -> dict:
     return {k: v for k, v in json.loads(_T.read_text(encoding="utf-8")).items() if not k.startswith("_")}
 
-# @implements BR-005
 def target(key: str) -> dict:
     t = targets()
     if key not in t: raise SystemExit(f"対象 '{key}' が src/shared/targets.json に無い（scripts/new_target.py で登録する）")
     return t[key]
 
-# @implements BR-005
 def keys() -> list[str]:
     return sorted(targets())
 
-# @implements BR-005
 def deploy(key: str) -> dict:
     p = {k: v for k, v in json.loads(_P.read_text(encoding="utf-8")).items() if not k.startswith("_")}
     if key not in p: raise SystemExit(f"対象 '{key}' が scripts/pages_projects.json に無い")
     return p[key]
 
-# 資格版の互換: 出典の試験名と模試設定
-# @implements BR-005
 def exam_names() -> dict[str, str]:
     return {k: v["examName"] for k, v in targets().items()}
 
-# @implements BR-005
 def exam_settings() -> dict[str, tuple[int, int]]:
     return {k: (v["mockSize"], v["mockMinutes"] * 60) for k, v in targets().items()}
 
 if __name__ == "__main__":
     import sys
-    # シェルから: python3 scripts/targets.py db ip → study-app-db / keys → ap fe ip … / project ip → itpass-study
     what, key = (sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
     if what == "keys": print(" ".join(keys()))
     elif what == "title": print(target(key)["title"])

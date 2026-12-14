@@ -70,7 +70,6 @@ def main() -> int:
             both.append(a)
 
     if scored == 0:
-        # 回だけを挙げると、問番号が無いだけの問題でもその回が正解表に無いと読めるので、問題ごとに理由を添えて示す
         print("照合できる結果がありません。正解表で引けなかった問題:")
         for qid in sorted({a["question_id"] for a in rows}):
             exam = qid.rpartition("-q")[0]

@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// SVG を Chromium（Playwright）で、元の幅と高さのまま PNG に描く。build_learner_pack.py が呼ぶ。
-//   引数: 1 つの図を描く待ち時間の上限（秒）
-//   標準入力: [{"src": "<svg のパス>", "dst": "<png のパス>"}, ...]
-//   標準出力: {"failed": [{"src": ..., "reason": ...}]}（描けなかった物だけ）
-// 図は画像（img）として読み込んで描く。画像として読む SVG は、ブラウザが図の中の script を走らせず、
-// 図のファイルの外の資源（http・隣のファイル・CSS の読み込み・フォント・use の参照先）を取りに行かない。
-// 加えて、ページが出す要求は data: 以外をすべて断る。
-// 画像として読めない SVG（xmlns の無い物・図でない XML など）は読み込みに失敗し、描けない図になる。
-// 文字はブラウザの文字の描画で描くので、長音符・中黒などの字も手元の日本語の字形で欠かさず描ける。
-// Chromium を起こせないときは終了コード 2 で、全件を failed に入れる。
 import { readFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { chromium } from 'playwright'
@@ -25,8 +15,6 @@ try {
   process.exit(2)
 }
 
-/** 図を画像（img）としてページに読み込む。ページが出す要求は data: 以外をすべて断る。 */
-// @implements REQ-357
 async function loadFigure(page, src) {
   await page.route('**/*', (route) => route.abort())
   const svg = readFileSync(src)
@@ -37,8 +25,6 @@ async function loadFigure(page, src) {
   )
 }
 
-/** 1 つの図を描く。読み込めない・幅か高さが無い・待ち時間の上限を超えた図は描けない図とする。 */
-// @implements REQ-336
 async function drawOne(context, src, dst) {
   const page = await context.newPage()
   let timer

@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 try:
-    import fitz  # PyMuPDF
+    import fitz
 except ImportError:
     sys.exit("PyMuPDF が必要です:  pip install pymupdf")
 
@@ -36,10 +36,6 @@ def main() -> int:
     args.pdf_dir = args.pdf_dir or args.data / "pdfs"
     args.out = args.out or args.data / "pages"
 
-    # 問題冊子のファイル名は試験ごとに違う。試験コードは PDF 置き場の親（データ置き場）の名前。
-    #   IT パスポート  … 2024r06_ip_qs.pdf
-    #   応用情報 午前  … 2025r07a_ap_am_qs.pdf
-    #   基本情報 科目A … 2019r01a_fe_am_qs.pdf
     code = args.pdf_dir.parent.name
     candidates = [f"{args.exam}_{code}_qs.pdf", f"{args.exam}_{code}_am_qs.pdf"]
     pdf_path = next((args.pdf_dir / n for n in candidates if (args.pdf_dir / n).exists()), None)

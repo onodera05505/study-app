@@ -23,12 +23,12 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 try:
-    import fitz  # PyMuPDF
+    import fitz
 except ImportError:
     sys.exit("PyMuPDF が必要です:  pip install pymupdf")
 
 QUESTIONS_PER_EXAM = 100
-ROW_TOLERANCE = 4.0  # 同じ行とみなす y 座標の許容差 (pt)
+ROW_TOLERANCE = 4.0
 PAIR_RE = re.compile(r"問\s*(\d{1,3})\s*([アイウエ])")
 
 

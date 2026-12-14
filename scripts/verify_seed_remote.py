@@ -7,14 +7,14 @@
 契約は docs/goals/GOAL-11-run-content-pipeline/UC-027-assemble-rewritten-generation/contract.yaml の verifySeedRemote。
 標準出力に結果の JSON（{"exitCode": 0|1}、断ったときは {"error": …}）を 1 つ出し、人が読む報告は標準エラーに出す。
 
-## なぜ要るか
+\x23# なぜ要るか
 
 **投入が成功したことと、入った中身が正しいことは別。** `Executed N queries` は SQL が
 通ったとしか言っていない。出典が全880問おかしいまま数か月気づかなかった事故のあと、
 「投入後は件数と代表値を SELECT して確かめる」が手順書の文言になったが、人の手順は飛ばされる。
 ここで機械にする（`docs/不変条件と門.md` O1・O2・O10）。
 
-## 見るもの
+\x23# 見るもの
 
 - **件数** — seed.sql の `INSERT INTO <表>` の行数と、DB の `COUNT(*)` を突き合わせる。
   投入のたびに作り直す表（topics / topic_questions / glossary）は一致、
@@ -37,13 +37,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from targets import deploy as _deploy, keys as _keys  # 対象と DB の対応は登録簿から
-from material_generations import emit_refusal, learning_refusal  # noqa: E402
-from tool_refusal import CODE, tool_error  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from targets import deploy as _deploy, keys as _keys
+from material_generations import emit_refusal, learning_refusal
+from tool_refusal import CODE, tool_error
 DB_OF = {k: _deploy(k)["db"] for k in _keys()}
 
-# 表ごとの比較のしかた。"eq" は seed が作り直す表、"ge" は UPSERT だけの表（古い行が残ってよい）
 TABLES = {
     "syllabus_items": "ge",
     "topics": "eq",
@@ -53,8 +52,6 @@ TABLES = {
     "glossary": "eq",
 }
 
-# 単元の構成の表。seed が書き直すとき（DELETE FROM unit_plans を含むとき）だけ "eq" で突き合わせる。
-# 単元の構成を持たない学びの seed はこの表に触らない
 UNIT_PLAN_TABLES = ("unit_plans", "unit_groups", "unit_group_topics", "topic_prerequisites")
 REWRITES_UNIT_PLANS = re.compile(r"^DELETE FROM unit_plans;", re.M)
 
@@ -92,7 +89,6 @@ def _d1_query(db: str, exam: str, where: str, sql: str) -> list[dict]:
     if proc.returncode != 0:
         print(proc.stderr.strip() or proc.stdout.strip(), file=sys.stderr)
         raise SystemExit(f"wrangler d1 execute が失敗（exit {proc.returncode}）")
-    # wrangler は JSON の前後にバナーを出すことがあるので、最初の '[' から読む
     out = proc.stdout
     data = json.loads(out[out.index("["):])
     results = []
@@ -103,7 +99,6 @@ def _d1_query(db: str, exam: str, where: str, sql: str) -> list[dict]:
     return results
 
 
-# @implements REQ-583
 def seed_refusal(sql: Path) -> dict | None:
     """突き合わせる投入（渡した投入か、学びの置き場の seed.sql）が無ければ、DB を見る前に断る NOT_FOUND の ToolError。あれば None。"""
     return None if sql.is_file() else tool_error(CODE.NOT_FOUND, f"seed が無い: {sql}")
@@ -119,7 +114,6 @@ def _result(code: int) -> int:
     return code
 
 
-# @implements REQ-487, REQ-489
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True, type=Path)
@@ -148,13 +142,10 @@ def main() -> int:
     stmts.append(f"SELECT id, term FROM topics WHERE id = {topic[0]}")
     stmts.append(f"SELECT id, exam, exam_label FROM past_questions WHERE id = '{question[0]}'")
     stmts.append("SELECT COUNT(*) AS n FROM past_questions WHERE exam_label = exam")
-    # 出典が「出典：<年度ラベル> <試験名> 問N」の形になっていない行
     stmts.append(
         "SELECT COUNT(*) AS n FROM past_questions"
         " WHERE citation IS NULL OR citation = ''"
         "    OR citation NOT GLOB '出典：* 問[0-9]*'"
-        # 「出典：<回のラベル> 」で始まるかは前方の切り出しで比べる。LIKE の型にすると、長い回のラベル
-        # （章の見出しなど）で D1 の型の長さの上限（50 バイト）を超えて SQLITE_ERROR になる
         "    OR substr(citation, 1, length('出典：' || exam_label || ' ')) <> '出典：' || exam_label || ' '"
     )
     _say(f"▶ {db}（{where}）を seed {sql} と突き合わせる")
@@ -176,7 +167,6 @@ def main() -> int:
     else:
         _say(f"  ✓ 論点 {topic[0]} = {topic[1]!r}")
 
-    # 先頭の過去問の出典（回・年度ラベル）が DB でも同じ値か（表の取り違えはここで止まる）
     row = results[len(tables) + 1]
     got_q = (row[0]["id"], row[0]["exam"], row[0]["exam_label"]) if row else None
     if got_q != question:
@@ -184,14 +174,12 @@ def main() -> int:
     else:
         _say(f"  ✓ 過去問 {question[0]} の年度ラベル = {question[2]!r}")
 
-    # 年度ラベルが内部コード（exam と同じ値）のまま残っている行は 0
     n_raw = results[len(tables) + 2][0]["n"]
     if n_raw:
         problems.append(f"年度ラベルが内部コードのままの過去問が {n_raw} 件（exam_labels.json の足し忘れ）")
     else:
         _say("  ✓ 年度ラベルが内部コードのままの行: 0")
 
-    # 出典が「出典：<年度ラベル> <試験名> 問N」の形をしていない行は 0
     n_bad = results[len(tables) + 3][0]["n"]
     if n_bad:
         problems.append(

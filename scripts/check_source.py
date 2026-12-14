@@ -4,7 +4,7 @@
     python3 scripts/check_source.py                 # プロジェクト全体
     python3 scripts/check_source.py --auth <ts> --client <dir>   # 変異テスト用に対象を差し替える
 
-## 見るもの
+\x23# 見るもの
 
 - **O5** `src/server/lib/auth.ts` の `const ITERATIONS = N` が 100,000 以下か。
   Cloudflare Workers の PBKDF2 はこれを超えると NotSupportedError になるが、ローカルの
@@ -25,20 +25,18 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import RefusingArgumentParser  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import RefusingArgumentParser
 
 PBKDF2_MAX = 100_000
 ITER_RE = re.compile(r"^\s*(?:export\s+)?const\s+ITERATIONS\s*=\s*([\d_]+)", re.M)
 _USE_STATE_RE = re.compile(r"\buseState\b")
-# 初期値が空の一覧か: そのまま渡す形・関数で返す形、型を後ろに添える形（as / satisfies）を含む
 _EMPTY_INIT_RE = re.compile(
     r"^(?:\(\s*\)\s*=>\s*)?\(?\s*\[\s*\]\s*(?:(?:as|satisfies)\s+[\s\S]+)?\)?\s*$"
 )
 _CLOSE = {"(": ")", "[": "]", "{": "}"}
 
 
-# @implements REQ-550, BR-039
 def check_iterations(auth: Path, errors: list[str]) -> None:
     if not auth.exists():
         errors.append(f"O5: {auth} が無い（改名したらこの検査も直す）")
@@ -109,7 +107,6 @@ def _empty_list_sites(text: str) -> list[int]:
     return lines
 
 
-# @implements REQ-551, BR-015
 def check_empty_lists(client: Path, errors: list[str]) -> int:
     n = 0
     for f in sorted(p for p in client.rglob("*") if p.is_file() and p.suffix in (".ts", ".tsx")):
@@ -120,7 +117,6 @@ def check_empty_lists(client: Path, errors: list[str]) -> int:
     return n
 
 
-# @implements REQ-549, REQ-571
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
     ap = RefusingArgumentParser()

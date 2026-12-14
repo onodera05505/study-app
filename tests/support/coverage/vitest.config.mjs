@@ -1,8 +1,3 @@
-/**
- * 実行の記録の足場（ADR-0015）: 記録つきで回す vitest の設定。run.mjs だけが使う（既定の vitest.config.ts の動きは変えない）。
- * 置き場（TEST_RECORD_ROOT）の vitest.config.ts があればそれを土台にし、同じプロセスの記録（V8）と、子プロセスに記録の環境を足す
- * setupFiles を重ねる。範囲のファイルは 1 行も実行されなくても記録に載せ、テストが落ちた回も記録を書き出す。
- */
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'

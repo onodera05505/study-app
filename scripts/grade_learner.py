@@ -10,20 +10,18 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE, Refused  # noqa: E402
-from learner_io import read_json  # noqa: E402
-from learner_eval import (CHOICES, contract_args, current_questions, result_path,  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, Refused
+from learner_io import read_json
+from learner_eval import (CHOICES, contract_args, current_questions, result_path,
                           roadmap_learning, run, snapshot_path, write_exclusive)
 
 SHIFT_WINDOW = 3
-# 自己申告の欄の別名 → 決めた名前（契約の LearnerAnswers）
 ALIASES = {"understood": ("understanding", "understand"),
            "confusing": ("confusing_with",),
            "unknown_terms": ("unclear_terms", "unexplained_terms")}
 
 
-# @implements REQ-322, REQ-334, REQ-579
 def read_pack_snapshot(*, data: str, cycle: int) -> dict:
     """その周のパックの写し（契約の readPackSnapshot）。無ければ NOT_FOUND、写しの形として読めなければ INVALID_INPUT の失敗を渡す。"""
     p = snapshot_path(Path(data), cycle)
@@ -32,7 +30,6 @@ def read_pack_snapshot(*, data: str, cycle: int) -> dict:
     return readable_snapshot(p)
 
 
-# @implements REQ-322
 def read_snapshot(d: Path, cycle: int) -> dict:
     """採点に使うその周のパックの写し（read_pack_snapshot を通して読む）。"""
     return read_pack_snapshot(data=str(d), cycle=cycle)
@@ -46,7 +43,6 @@ def _text(v) -> bool:
     return isinstance(v, str) and v != ""
 
 
-# @implements REQ-334
 def readable_snapshot(p: Path) -> dict:
     """写しを契約の PackSnapshot の形として読む。読めなければその写しを挙げて止める。"""
     try:
@@ -66,7 +62,6 @@ def readable_snapshot(p: Path) -> dict:
     return s
 
 
-# @implements REQ-339, REQ-579
 def read_cycle_result(*, data: str, cycle: int) -> dict:
     """その周の結果（契約の readCycleResult。学びの置き場の eval/cycle_<周>.json）。無ければ NOT_FOUND、JSON として読めないか、
     cycle・rate・avg_understood のどれかが無いか型が違えば INVALID_INPUT の失敗を渡す。"""
@@ -76,11 +71,10 @@ def read_cycle_result(*, data: str, cycle: int) -> dict:
     return readable_result(p)
 
 
-# @implements REQ-339
 def readable_result(p: Path) -> dict:
     """周の結果のファイル p を契約の CycleResult として読む（read_cycle_result と previous_result が共に使う）。
     JSON として読めないか、cycle・rate・avg_understood のどれかが無いか型が違えば、そのファイルを挙げて INVALID_INPUT で止める。"""
-    num = lambda v, hi: type(v) in (int, float) and 0 <= v <= hi  # noqa: E731
+    num = lambda v, hi: type(v) in (int, float) and 0 <= v <= hi
     try:
         r = read_json(p)
         assert isinstance(r, dict) and type(r.get("cycle")) is int and r["cycle"] >= 1
@@ -90,7 +84,6 @@ def readable_result(p: Path) -> dict:
     return r
 
 
-# @implements REQ-332
 def check_result_free(d: Path, cycle: int) -> None:
     """その周の結果があれば（読めるかに依らず）断る。あるかは read_cycle_result を通して見る。"""
     try:
@@ -101,7 +94,6 @@ def check_result_free(d: Path, cycle: int) -> None:
     raise Refused(CODE.CONFLICT, "その周の結果が既にある")
 
 
-# @implements REQ-329, REQ-579
 def read_learner_answers(*, path: str) -> dict:
     """学習者役が返した答えと自己申告（契約の readLearnerAnswers）。無ければ NOT_FOUND、JSON として読めないか、
     answers か units が無ければ INVALID_INPUT の失敗を渡す。行ごとの読めない条件はここでは見ない。"""
@@ -116,7 +108,6 @@ def read_learner_answers(*, path: str) -> dict:
     return L
 
 
-# @implements REQ-329
 def read_answers(path: str) -> dict:
     """採点する答えと自己申告（read_learner_answers を通して読む）。選択肢の外の答えがあれば挙げて断る。"""
     L = read_learner_answers(path=path)
@@ -126,7 +117,6 @@ def read_answers(path: str) -> dict:
     return L
 
 
-# @implements REQ-330, REQ-579
 def read_explain_grades(*, path: str) -> dict:
     """説明テストの採点（契約の readExplainGrades。grades は語 → 0・1・2）。無ければ NOT_FOUND、形として読めなければ
     INVALID_INPUT の失敗を渡す。"""
@@ -154,11 +144,10 @@ def _in_range(name: str, v) -> bool:
     return True
 
 
-# @implements REQ-312
 def unreadable_rows(rows: list, unit_ids: set[int]) -> list[dict]:
     """自己申告の読めない行を、当たった条件（契約の ToolError の conditions の語）とともにすべて挙げる。"""
     ids = [r.get("topic_id") if isinstance(r, dict) else None for r in rows]
-    valid = lambda v: type(v) is int  # noqa: E731
+    valid = lambda v: type(v) is int
     count: dict[int, int] = {}
     for v in ids:
         if valid(v):
@@ -190,7 +179,6 @@ def unreadable_rows(rows: list, unit_ids: set[int]) -> list[dict]:
     return hits
 
 
-# @implements REQ-311
 def normalize_row(r: dict) -> dict:
     """別名を決めた名前に写す。"""
     v = dict(r)
@@ -202,7 +190,6 @@ def normalize_row(r: dict) -> dict:
     return v
 
 
-# @implements REQ-310
 def grade_questions(snap: dict, answers: dict, current: list[dict]) -> tuple[list[dict], list[str]]:
     """写しの問題と正解で採点し、写しと今とで正解が変わった問題を挙げる。"""
     now = {q["qid"]: q["answer"] for q in current}
@@ -211,7 +198,6 @@ def grade_questions(snap: dict, answers: dict, current: list[dict]) -> tuple[lis
     return graded, changed
 
 
-# @implements REQ-313
 def shift_suspects(graded: list[dict]) -> list[str]:
     out: list[str] = []
     for i in range(len(graded) - SHIFT_WINDOW + 1):
@@ -229,7 +215,6 @@ def _frac(c: int, n: int) -> str:
     return f"{c}/{n}"
 
 
-# @implements REQ-339
 def previous_result(d: Path, cycle: int) -> dict | None:
     """その周より小さい番号の周の結果のうち最も大きい番号の物。見つけたファイルをそのまま読み（ファイル名の周の数字が 0 で始まる物も読む）、
     形の確かめは read_cycle_result と同じ readable_result を使う。読めなければ挙げて止める。"""
@@ -247,7 +232,6 @@ def previous_result(d: Path, cycle: int) -> dict | None:
         raise Refused(CODE.INVALID_INPUT, "差を取る前の周の結果が読めない", unreadable=[p.as_posix()])
 
 
-# @implements REQ-314
 def cycle_result(cycle: int, snap: dict, graded: list[dict], changed: list[str], rows: list[dict],
                  grades: dict | None, prev: dict | None) -> dict:
     per_unit: dict[str, dict] = {}
@@ -301,7 +285,6 @@ def cycle_result(cycle: int, snap: dict, graded: list[dict], changed: list[str],
     return res
 
 
-# @implements UC-019, REQ-340
 def main() -> dict:
     a = contract_args("grade_learner.py", {"data": "data", "cycle": "cycle", "answers": "text", "explain": "text"},
                       ("data", "cycle", "answers"))
@@ -322,7 +305,6 @@ def main() -> dict:
     return res
 
 
-# @implements REQ-356, REQ-579
 def write_cycle_result(*, data: str, result: dict) -> dict:
     """周の結果（契約の writeCycleResult）を排他の作成で書く。その周の結果が既にあれば（採点する間にほかの呼び出しが
     書いた物を含む）、書き換えずに CONFLICT の失敗を渡す。"""
@@ -332,7 +314,6 @@ def write_cycle_result(*, data: str, result: dict) -> dict:
     return {"path": p.as_posix()}
 
 
-# @implements REQ-356
 def write_result(d: Path, cycle: int, res: dict) -> None:
     """周の結果を書く（write_cycle_result を通して書く。res の cycle は採点した周）。"""
     write_cycle_result(data=str(d), result=res)

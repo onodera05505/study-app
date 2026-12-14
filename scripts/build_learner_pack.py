@@ -19,22 +19,19 @@ from xml.parsers import expat
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE, Refused  # noqa: E402
-from material_generations import generation_dirs  # noqa: E402
-from material_figure_line import figure_line, malformed_lines, map_figure_lines, png_target  # noqa: E402
-from learner_io import place_root, read_json  # noqa: E402
-from learner_eval import (contract_args, current_questions, read_roadmap,  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, Refused
+from material_generations import generation_dirs
+from material_figure_line import figure_line, malformed_lines, map_figure_lines, png_target
+from learner_io import place_root, read_json
+from learner_eval import (contract_args, current_questions, read_roadmap,
                           remove_created_dirs, result_path, roadmap_learning, run, snapshot_path, write_exclusive)
 
 CHOICES = ("ア", "イ", "ウ", "エ")
-# 1 つの図を描く待ち時間の上限（契約の writePackFigure の renderTimeoutSeconds）
 RENDER_TIMEOUT_SECONDS = 30
-# 描き手（node と Chromium）を起こすのに見込む時間
 RENDER_LAUNCH_SECONDS = 60
 
 
-# @implements REQ-331
 def check_out(out: Path, d: Path) -> None:
     data_root = (place_root(d) / "data").resolve()
     o = out.resolve()
@@ -44,7 +41,6 @@ def check_out(out: Path, d: Path) -> None:
         raise Refused(CODE.CONFLICT, "出力先に中身がある")
 
 
-# @implements REQ-321
 def check_cycle_free(d: Path, cycle: int) -> None:
     if snapshot_path(d, cycle).exists():
         raise Refused(CODE.CONFLICT, "その周の写しがある")
@@ -52,7 +48,6 @@ def check_cycle_free(d: Path, cycle: int) -> None:
         raise Refused(CODE.CONFLICT, "その周の周の結果がある")
 
 
-# 契約の readRoadmap の行の欄 → (型, 欠けてはならないか)
 ROADMAP_FIELDS = {"order": ("pos", True), "topic_id": ("pos", True), "term": ("text", True), "field": ("text", True),
                   "middle": ("text", True), "summary": ("str", True),
                   "day": ("pos", False), "round": ("pos", False), "chapter": ("str", False)}
@@ -66,7 +61,6 @@ def _typed(kind: str, v) -> bool:
     return isinstance(v, str)
 
 
-# @implements REQ-338
 def roadmap_units(d: Path) -> tuple[dict, list[dict]]:
     """ロードマップを読み、欠けてはならない欄が無いか型の違う欄（任意の欄は有るときだけ見る）を持つ行をすべて挙げて止める。"""
     rm = read_roadmap(data=str(d))
@@ -84,7 +78,6 @@ def roadmap_units(d: Path) -> tuple[dict, list[dict]]:
     return rm, sorted(rm["units"], key=lambda u: u["order"])
 
 
-# @implements REQ-358, REQ-579
 def read_delivered_body(*, data: str) -> dict:
     """配る本文（契約の readDeliveredBody）。投入と同じく教材の世代を古い順（material_generations.generation_dirs）に、
     世代の中はファイル名の順に読み、論点ごとに後の物を選んで materials に並べる。契約の教材の世代の形（JSON で、どの行も
@@ -112,7 +105,6 @@ def read_delivered_body(*, data: str) -> dict:
     return {"materials": list(out.values())}
 
 
-# @implements REQ-358
 def read_generations(d: Path) -> dict[int, dict]:
     """論点 ID → 選んだ教材の行（read_delivered_body を通して読む）。選べる行が無ければ空。"""
     try:
@@ -124,7 +116,6 @@ def read_generations(d: Path) -> dict[int, dict]:
     return {m["topic_id"]: m for m in rows}
 
 
-# @implements REQ-319
 def delivered_bodies(d: Path, units: list[dict]) -> dict[int, dict]:
     """教材の世代を後勝ちで重ねて選んだ論点ごとの配る本文。配る本文の無い単位があれば挙げて止める。"""
     bodies = {tid: m for tid, m in read_generations(d).items()
@@ -135,7 +126,6 @@ def delivered_bodies(d: Path, units: list[dict]) -> dict[int, dict]:
     return bodies
 
 
-# @implements REQ-513
 def check_figure_lines(units: list[dict], bodies: dict[int, dict]) -> None:
     """配る本文に図の置き場を指すのに図の行の形に合わない行があれば、単位の学ぶ順に、その単位と書かれたままの行を挙げて止める。"""
     hit = [{"unit": u["topic_id"], "line": l} for u in units
@@ -144,7 +134,6 @@ def check_figure_lines(units: list[dict], bodies: dict[int, dict]) -> None:
         raise Refused(CODE.INVALID_INPUT, "図の置き場を指すのに図の行の形に合わない行がある", lines=hit)
 
 
-# @implements REQ-320, REQ-579
 def read_figure(*, src: str, root: str | None = None) -> dict:
     """配る本文の図の行が指す画像（契約の readFigure）。画像は置き場の根（root。無ければ作業ディレクトリ）の public の下の
     src と同じパスにあり、そのパスを file で返す。無ければ NOT_FOUND の失敗を渡す。"""
@@ -154,7 +143,6 @@ def read_figure(*, src: str, root: str | None = None) -> dict:
     return {"file": f.as_posix()}
 
 
-# @implements REQ-320
 def figure_refs(root: Path, units: list[dict], bodies: dict[int, dict]) -> list[dict]:
     """本文の図の行を {unit, ref, src, target} で並べる。画像は置き場の根の public の下の同じパスにある。
     指す画像が置き場所に無ければ、その単位と図を挙げて止める。"""
@@ -179,7 +167,6 @@ def figure_refs(root: Path, units: list[dict], bodies: dict[int, dict]) -> list[
     return refs
 
 
-# @implements REQ-337
 def figures_by_target(refs: list[dict]) -> dict[str, Path]:
     """パックの中の PNG のパス → 元の画像。別の画像が同じ PNG の名前になるときは、どれも上書きせず挙げて止める。"""
     srcs: dict[str, set[Path]] = {}
@@ -192,13 +179,11 @@ def figures_by_target(refs: list[dict]) -> dict[str, Path]:
     return {t: next(iter(s)) for t, s in srcs.items()}
 
 
-# @implements REQ-305, REQ-306
 def to_pack_refs(text: str) -> str:
     """図の行の指す先だけを、単位のファイルから見たパックの中の PNG に変える。"""
     return map_figure_lines(text, lambda f: f"{f.head}{f.caption}{f.mid}../{png_target(f.src)}{f.tail}")
 
 
-# @implements REQ-306, REQ-336
 def draw_figures(out: Path, figures: dict[str, Path], timeout: int) -> tuple[set[str], set[str]]:
     """パックの中の PNG のパス → 元の画像を、サブパスを保ち拡張子を .png にした PNG にして out の下に置く。
     元が PNG の図は写し、SVG はブラウザの文字の描画で元の幅と高さのまま描く（1 つの図の待ち時間の上限は timeout 秒）。
@@ -216,7 +201,6 @@ def draw_figures(out: Path, figures: dict[str, Path], timeout: int) -> tuple[set
     return set(), (render_svgs(jobs, timeout) if jobs else set())
 
 
-# @implements REQ-306, REQ-579
 def write_pack_figure(*, out: str, file: str, target: str, renderTimeoutSeconds: int) -> dict:
     """図 1 つを PNG に描いてパックの中の target に置く（契約の writePackFigure。元が PNG ならそのまま写す）。
     図が XML として整わないか、待ち時間の上限のうちに描けなければ INTERNAL の失敗を渡す。"""
@@ -228,7 +212,6 @@ def write_pack_figure(*, out: str, file: str, target: str, renderTimeoutSeconds:
     return {"path": target, "mediaType": "image/png"}
 
 
-# @implements REQ-306
 def write_figures(out: Path, figures: dict[str, Path], refs: list[dict]) -> list[str]:
     """配る本文の図をすべて figures/ の下に PNG で置く（本文の参照先は to_pack_refs が合わせる）。描き手を 1 回だけ起こして
     全部を描くので、図 1 つの書き出し（write_pack_figure）と同じ draw_figures でまとめて描く。"""
@@ -242,7 +225,6 @@ def write_figures(out: Path, figures: dict[str, Path], refs: list[dict]) -> list
     return sorted(figures)
 
 
-# @implements REQ-336
 def well_formed(svg: Path) -> bool:
     """図のファイルが XML として整っているか（途中で切れた・要素が閉じない・XML で決まっていない実体参照・引用符が閉じない物は整わない）。"""
     try:
@@ -252,7 +234,6 @@ def well_formed(svg: Path) -> bool:
     return True
 
 
-# @implements REQ-336
 def render_svgs(jobs: list[dict], timeout: int = RENDER_TIMEOUT_SECONDS) -> set[str]:
     """SVG を描き、描けなかった物のパックの中のパスを返す（node か Chromium が無いとき、描き手が待ち時間の上限のうちに返らないときは全部）。
     1 つの図の待ち時間の上限は描き手が守り、ここでは図の数だけの上限と起動の見込みを足した長さで描き手そのものを打ち切る。"""
@@ -267,7 +248,6 @@ def render_svgs(jobs: list[dict], timeout: int = RENDER_TIMEOUT_SECONDS) -> set[
     return {j["target"] for j in jobs if j["src"] in bad_src or not Path(j["dst"]).is_file()}
 
 
-# @implements REQ-305, REQ-579
 def write_pack_unit(*, out: str, file: str, topic_id: int, term: str, field: str, middle: str,
                     explanation: str, detail: str) -> dict:
     """単位のファイル（契約の writePackUnit）を out の下の file に書く。explanation と detail は図の行がパックの中を指す本文。
@@ -278,7 +258,6 @@ def write_pack_unit(*, out: str, file: str, topic_id: int, term: str, field: str
     return {"path": file}
 
 
-# @implements REQ-305
 def write_unit(out: Path, u: dict, body: dict) -> str:
     """単位のファイルを、配る本文の図の行をパックの中の PNG に向けて書く（write_pack_unit を通して書く）。"""
     return write_pack_unit(out=str(out), file=_unit_file(u), topic_id=u["topic_id"], term=u["term"], field=u["field"],
@@ -297,7 +276,6 @@ def _unit_file(u: dict) -> str:
     return f"units/{u['order']:02d}_{safe}.md"
 
 
-# @implements REQ-304
 def round_label(u: dict, by_chapter: bool, spec: dict) -> str:
     """回の見出しの語。章で束ねる学びは roundLabel を章の番号と名前で、日で束ねる学びは日で埋める。
     ロードマップの任意の欄（round・chapter・day）が無い行は、ある欄だけで見出しを作る。"""
@@ -315,7 +293,6 @@ def round_label(u: dict, by_chapter: bool, spec: dict) -> str:
 ANSWER_FORMAT = {"answers": {}, "units": [{"topic_id": 1, "minutes": 5, "understood": 3, "confusing": "", "unknown_terms": []}]}
 
 
-# @implements REQ-304, REQ-579
 def write_pack_roadmap(*, out: str, units: list[dict], target: str | None = None) -> dict:
     """パックの一覧 roadmap.md（契約の writePackRoadmap）を書く。units は学ぶ順で、各行が回の見出しの語 round と単位のファイル file を持つ。
     target は一覧の題に添える学びの名前（ロードマップの target）で、省略すると題に名前を添えない。出力先が無ければ作る。"""
@@ -333,7 +310,6 @@ def write_pack_roadmap(*, out: str, units: list[dict], target: str | None = None
     return {"path": "roadmap.md"}
 
 
-# @implements REQ-304, REQ-579
 def write_pack_quiz(*, out: str, answerFormat: dict, questions: list[dict]) -> dict:
     """確認問題のファイル quiz.md（契約の writePackQuiz）を、答えと自己申告の書き方 answerFormat を先頭に添えて書く。出力先が無ければ作る。"""
     q = ["# 確認問題（各単位を読んだ直後に答える）", "",
@@ -351,7 +327,6 @@ def write_pack_quiz(*, out: str, answerFormat: dict, questions: list[dict]) -> d
     return {"path": "quiz.md"}
 
 
-# @implements REQ-304, REQ-579
 def write_pack_explain(*, out: str, terms: list[str]) -> dict:
     """説明テストのファイル explain.md（契約の writePackExplain）を書く。出力先が無ければ作る。"""
     e = ["# 説明テスト（全部読み終えた後、教材を読み返さずに書く）", "",
@@ -361,7 +336,6 @@ def write_pack_explain(*, out: str, terms: list[str]) -> dict:
     return {"path": "explain.md"}
 
 
-# @implements REQ-304
 def write_roadmap_quiz_explain(out: Path, rm: dict, units: list[dict], spec: dict, files: list[str],
                                questions: list[dict], terms: list[str] | None) -> None:
     """一覧・確認問題・説明テスト（語の一覧を持つ学びだけ）のファイルを、それぞれの書き出しの関数を通して書く。"""
@@ -374,7 +348,6 @@ def write_roadmap_quiz_explain(out: Path, rm: dict, units: list[dict], spec: dic
         write_pack_explain(out=str(out), terms=terms)
 
 
-# @implements REQ-335, REQ-579
 def read_explain_terms(*, data: str) -> dict:
     """説明テストの語の一覧（契約の readExplainTerms。学びの置き場の explain_terms.json の terms）。無ければ NOT_FOUND、
     JSON として読めないか語の行の形を満たさなければ INVALID_INPUT の失敗を渡す。"""
@@ -393,7 +366,6 @@ def read_explain_terms(*, data: str) -> dict:
     return {"terms": terms}
 
 
-# @implements REQ-335
 def explain_terms(d: Path) -> list[str] | None:
     """説明テストの語（read_explain_terms を通して読む）。一覧の無い学びと語が 1 つも無い学びは None（説明テストを出さない）。"""
     try:
@@ -405,14 +377,12 @@ def explain_terms(d: Path) -> list[str] | None:
     return [t["term"] for t in terms] or None
 
 
-# @implements REQ-308
 def roadmap_questions(units: list[dict], current: list[dict]) -> list[dict]:
     """その時点のロードマップの単位の問題だけを、単位の学ぶ順に（同じ単位の中は今の確認問題の順で）並べる。"""
     order = {u["topic_id"]: u["order"] for u in units}
     return sorted((q for q in current if q["topic_id"] in order), key=lambda q: order[q["topic_id"]])
 
 
-# @implements REQ-307
 def quiz_items(units: list[dict], questions: list[dict]) -> list[dict]:
     """パックの確認問題に出す欄だけを取り出す。正解・正解の根拠・選択肢ごとの説明・測る到達基準は持たない。"""
     order = {u["topic_id"]: u["order"] for u in units}
@@ -420,7 +390,6 @@ def quiz_items(units: list[dict], questions: list[dict]) -> list[dict]:
              "choices": {k: q["choices"][k] for k in CHOICES}} for q in questions]
 
 
-# @implements REQ-309
 def make_snapshot(cycle: int, units: list[dict], questions: list[dict]) -> dict:
     field = {u["topic_id"]: u["field"] for u in units}
     return {"cycle": cycle,
@@ -439,7 +408,6 @@ def _missing_ancestors(p: Path) -> list[Path]:
     return out
 
 
-# @implements REQ-336, REQ-355
 def discard_pack(out: Path, created: list[Path]) -> None:
     """作りかけのパックを消す。コマンドが作った出力先はディレクトリごと、前からあった出力先は中身だけを消し、
     コマンドが作った親のディレクトリは空のときだけ消す。"""
@@ -451,7 +419,6 @@ def discard_pack(out: Path, created: list[Path]) -> None:
             shutil.rmtree(c, ignore_errors=True) if c.is_dir() else c.unlink(missing_ok=True)
 
 
-# @implements REQ-355, REQ-579
 def write_pack_snapshot(*, data: str, snapshot: dict) -> dict:
     """その周の写し（契約の writePackSnapshot）を排他の作成で書く。その周の写しが既にあれば（作る間にほかの呼び出しが
     書いた物を含む）、写しを書き換えずに CONFLICT の失敗を渡す。"""
@@ -461,13 +428,11 @@ def write_pack_snapshot(*, data: str, snapshot: dict) -> dict:
     return {"path": sp.as_posix()}
 
 
-# @implements REQ-355
 def keep_snapshot(d: Path, snapshot: dict) -> Path:
     """その周の写しを書く（write_pack_snapshot を通して書く）。"""
     return Path(write_pack_snapshot(data=str(d), snapshot=snapshot)["path"])
 
 
-# @implements UC-019, REQ-340
 def main() -> dict:
     a = contract_args("build_learner_pack.py", {"data": "data", "cycle": "cycle", "out": "text"}, ("data", "cycle", "out"))
     d, key, t = roadmap_learning(a.data)
@@ -493,8 +458,6 @@ def main() -> dict:
         write_roadmap_quiz_explain(out, rm, units, t.get("roadmapSpec") or {}, files, quiz_items(units, questions), terms)
         sp = keep_snapshot(d, snapshot)
     except BaseException:
-        # 失敗したときはパックも、コマンドが作った出力先とその親のディレクトリも残さない。
-        # 写しは最後に排他の作成で書くので、ここに来たときこの呼び出しの写しは無い（あるのはほかの呼び出しの写し）
         discard_pack(out, created)
         remove_created_dirs(created_eval)
         raise

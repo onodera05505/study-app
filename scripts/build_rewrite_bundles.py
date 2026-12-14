@@ -22,14 +22,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE  # noqa: E402
-from build_seed import content_key_of, exam_rank, read_explanations  # noqa: E402
-from material_generations import select_materials  # noqa: E402
-from check_unit_plans import (  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE
+from build_seed import content_key_of, exam_rank, read_explanations
+from material_generations import select_materials
+from check_unit_plans import (
     Refused, gate_findings, learning_files, learning_order, qualification_learning, tool_error,
 )
-from learning_parts import topic_units  # noqa: E402
+from learning_parts import topic_units
 
 UNIT_INPUT_NAME = re.compile(r"^[0-9]{2}\.json$")
 REWRITE_BUNDLE_NAME = re.compile(r"^[0-9]{2}-[1-9][0-9]*\.json$")
@@ -39,20 +39,17 @@ def _read(p: Path):
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-# @implements REQ-461, REQ-462
 def latest_materials(d: Path) -> dict[int, tuple[str, dict]]:
     """論点 ID → (世代の名前, 教材)。選び方は配る本文と同じ material_generations.select_materials。"""
     return {tid: (c.generation, c.material) for tid, c in select_materials(d).items()}
 
 
-# @implements REQ-461
 def topical_units(syllabus: dict[int, dict], topics: list[dict]) -> list[int]:
     """論点が 1 つ以上あるシラバスの単元の番号。"""
     unit_of = topic_units(syllabus, topics)
     return sorted(u for u in syllabus if any(v == u for v in unit_of.values()))
 
 
-# @implements REQ-465
 def requested_units(units: list[int] | None, syllabus: dict[int, dict], topics: list[dict]) -> list[int]:
     """束を作る単元の番号。指定が無ければ論点のあるすべての単元。指定にシラバスに無い単元があれば断る。"""
     if not units:
@@ -63,7 +60,6 @@ def requested_units(units: list[int] | None, syllabus: dict[int, dict], topics: 
     return sorted(set(units))
 
 
-# @implements REQ-464
 def refuse_existing_output(out: Path, name: re.Pattern) -> None:
     """出力先に既に束のファイルがあれば、何も書き出さずに断る。"""
     if out.is_dir():
@@ -95,13 +91,11 @@ def _write_new(path: str, body: dict) -> dict:
     return {"path": path}
 
 
-# @implements REQ-464, REQ-579
 def write_unit_input(*, path: str, unit_no: int, unit: str, field: str, major: str, topics: list[dict]) -> dict:
     """1 単元の単元の入力の束を新しいファイルとして書き出す（契約の writeUnitInput）。"""
     return _write_new(path, {"unit_no": unit_no, "unit": unit, "field": field, "major": major, "topics": topics})
 
 
-# @implements REQ-464, REQ-579
 def write_rewrite_bundle(*, path: str, bundle: str, unit_no: int, unit: str, overview: str, group: dict,
                          groups_in_unit: list[dict], owners: list[dict], topics: list[dict]) -> dict:
     """1 つのまとまりの書き直しの束を新しいファイルとして書き出す（契約の writeRewriteBundle）。"""
@@ -109,7 +103,6 @@ def write_rewrite_bundle(*, path: str, bundle: str, unit_no: int, unit: str, ove
                              "groups_in_unit": groups_in_unit, "owners": owners, "topics": topics})
 
 
-# @implements REQ-464, REQ-584
 def write_all(out: Path, files: list[tuple[str, dict]], write) -> list[str]:
     """組み立てた束をすべて、束の形の書き出し（write_unit_input か write_rewrite_bundle）で新しいファイルとして書き出す。
     1 つでも書き出せなければ書いた分を消して、出力先を示して断る（出力先がディレクトリでないファイルのときも書き出せない側）。"""
@@ -138,7 +131,6 @@ def write_all(out: Path, files: list[tuple[str, dict]], write) -> list[str]:
     return [str(out / name) for name, _ in files]
 
 
-# @implements REQ-461
 def unit_inputs(d: Path, units: list[int], syllabus: dict[int, dict], topics: list[dict]) -> list[tuple[str, dict]]:
     """論点のある単元ごとに 1 つ、その単元の全論点を小項目と論点 ID の順に並べ、最も新しい世代の教材を持つ単元の入力の束を組み立てる。
     論点の無い単元の束は組み立てない。"""
@@ -215,7 +207,6 @@ def _linked_questions(t: dict, questions: dict[str, dict]) -> list[dict]:
     return [q for link in t.get("questions", []) if (q := questions.get(f"{link['exam']}-q{link['number']}"))]
 
 
-# @implements REQ-492
 def refuse_missing_answers(units: list[int], plans: dict[int, dict], questions: dict[str, dict], by_id: dict[int, dict]) -> None:
     """同一内容の組を 1 件に畳んだあとに束に入る代表の過去問に、正解表に正解の無い物があれば、束を 1 つも
     書き出さずに断る。畳まれて束に入らない過去問の正解が無いだけでは断らない。"""
@@ -225,7 +216,6 @@ def refuse_missing_answers(units: list[int], plans: dict[int, dict], questions: 
         raise Refused(CODE.NOT_FOUND, f"束に入る過去問 {missing} の正解が正解表に無い")
 
 
-# @implements BR-052
 def explanation_index(d: Path, questions: dict[str, dict]) -> dict[str, dict]:
     """content_key → 問題解説。解説の content_key で結び、解説に鍵が無ければ解説を書いた過去問から同じ判定で作る。"""
     explanations, _ = read_explanations(d)
@@ -237,7 +227,6 @@ def explanation_index(d: Path, questions: dict[str, dict]) -> dict[str, dict]:
     return explanations
 
 
-# @implements REQ-462, REQ-492
 def topic_questions(t: dict, questions: dict[str, dict]) -> list[dict]:
     """論点に紐づく過去問を同一内容（content_key）で 1 件に畳む。代表は最も新しい回の問題で、新しい順に並べる。"""
     best: dict[str, dict] = {}
@@ -248,13 +237,12 @@ def topic_questions(t: dict, questions: dict[str, dict]) -> list[dict]:
     return [{k: v for k, v in q.items() if k != "_exam"} for q in ordered]
 
 
-# @implements REQ-462
 def rewrite_bundles(d: Path, units: list[int], plans: dict[int, dict], topics: list[dict],
                     questions: dict[str, dict]) -> list[tuple[str, dict]]:
     """単元の構成のまとまりごとに 1 つ、学ぶ順の論点と各論点の教材・過去問・問題解説・図の仕様・前提、
     まとまりの論点が触れる受け持ちを持つ書き直しの束を組み立てる。"""
     by_id = {t["id"]: t for t in topics}
-    ref = lambda tid: {"topic_id": tid, "term": by_id[tid]["term"]}  # noqa: E731
+    ref = lambda tid: {"topic_id": tid, "term": by_id[tid]["term"]}
     materials = latest_materials(d)
     explanations = explanation_index(d, questions)
     figures = _figure_files(d)
@@ -304,7 +292,6 @@ def rewrite_bundles(d: Path, units: list[int], plans: dict[int, dict], topics: l
     return files
 
 
-# @implements REQ-463, BR-048
 def gated_plans(d: Path, units: list[int]) -> dict[int, dict]:
     """求めた単元の単元の構成を返す。どれかが無ければ NOT_FOUND、学びの全部の単元の構成と合わせて判定した
     教材の門の止める理由のうち求めた単元の構成に関わる物があれば CONFLICT で断る。他の単元だけの止める理由では断らない。"""
@@ -329,7 +316,6 @@ def _parse_args() -> argparse.Namespace:
     return ap.parse_args()
 
 
-# @implements UC-026, REQ-461, REQ-462
 def main() -> int:
     args = _parse_args()
     try:

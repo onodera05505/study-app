@@ -19,12 +19,11 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE, Refused, RefusingArgumentParser, tool_error_line  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, Refused, RefusingArgumentParser, tool_error_line
 
 REGISTRY = Path("src/shared/targets.json")
 CHOICES = ("ア", "イ", "ウ", "エ")
-# 門が使う閾値と表示の制約（契約の limits）
 LIMITS = {
     "verbatimLength": 14,
     "independentMismatchRate": 0.2,
@@ -48,20 +47,17 @@ LIMITS = {
     "styleMinorityShare": 0.25,
     "goalsWhenNone": 6,
 }
-# 登録簿が値を持たない学びの既定（前の門と同じ）
 DEFAULT_KEYWORD_LABEL = "キーワード"
 DEFAULT_USAGE_SECTION = "面接で話すなら"
 NG_DEFAULT = ["激務", "ブラック(?!ボックス)", "年収", "万円", "最新", "近年"]
 TALLY = re.compile(r"[^（]+の集計(?:（[a-z_]+）)?$")
 NOT_A_SOURCE = "一般常識"
-# 出典の where で読者に見せない書き方: 番号つきの項目名（第 7 週・第 3 章・14.01・GE-DIG3・丸数字・ローマ数字）と英語の文。
-# 技術の略語・技術語（CPU・SQL・Web・Git・Cookie・TLS 1.3・SHA-256 など）は読者が本文でも出会う語なので認める
 WHERE_CODE = re.compile(
     r"[①-⑳Ⅰ-Ⅹ]"
     r"|第\s*[0-9０-９]+\s*[章節条週]"
-    r"|(?<![0-9A-Za-z/.v])(?<![A-Za-z] )[0-9]+[.．][0-9]+(?![0-9])"  # 技術語の後の版番号（TLS 1.3・HTTP/1.1）は除く
-    r"|(?<![A-Za-z0-9])(?=[A-Za-z0-9-]*[0-9])[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*(?![A-Za-z0-9])"  # 記号つきの項目番号
-    r"|[A-Za-z][a-z]+(?:[ ,]+[A-Za-z][a-z]+){2,}")  # 英語の文（3 語以上）
+    r"|(?<![0-9A-Za-z/.v])(?<![A-Za-z] )[0-9]+[.．][0-9]+(?![0-9])"
+    r"|(?<![A-Za-z0-9])(?=[A-Za-z0-9-]*[0-9])[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*(?![A-Za-z0-9])"
+    r"|[A-Za-z][a-z]+(?:[ ,]+[A-Za-z][a-z]+){2,}")
 KEIGO = re.compile(r"(?:です|ます|ません|ましょう|でした)(?:。|$)")
 JOTAI = re.compile(r"(?:だ|である|ない|した|いる)(?:。|$)")
 LINE_OF_SPEECH = re.compile(r"^(?:相手|自分|こちら)[:：]")
@@ -78,7 +74,6 @@ def _read_json(path: str):
         raise Refused(CODE.INVALID_INPUT, f"{path} が JSON として読めない")
 
 
-# 契約の単位の欄と型（order・topic_id・term は必須）
 UNIT_FIELDS = {"order": int, "topic_id": int, "term": str, "summary": str, "prereq": list, "round": int,
                "chapter": str, "tier": int, "goals": list}
 
@@ -298,7 +293,7 @@ def check_tables(g: Gate, tag: str, field: str, text: str) -> None:
 def verbatim(choice: str, text: str) -> bool:
     """正解の選択肢が本文と一致の閾値以上の字数で連続して一致するか（記号・空白は除いて比べる。閾値より短い選択肢は対象外）。"""
     n = LIMITS["verbatimLength"]
-    norm = lambda t: re.sub(r"[\s、。・「」『』（）()\[\]*#\-|]", "", t)  # noqa: E731
+    norm = lambda t: re.sub(r"[\s、。・「」『』（）()\[\]*#\-|]", "", t)
     c, t = norm(choice), norm(text)
     if len(c) < n:
         return False
@@ -438,7 +433,6 @@ def question_shape(q: dict) -> list[str]:
     elif answer in CHOICES:
         if not notes[answer].startswith("正解"):
             bad.append("choice_notes（正解の説明は「正解」で始める）")
-        # 誤答で止めるのは「正解。」の印で始まるときだけ（「正解の〜」のように文として始まる説明は止めない）
         if any(notes[k].startswith("正解。") for k in CHOICES if k != answer):
             bad.append("choice_notes（誤答の説明は「正解。」の印で始めない）")
     if not _pos_int(q.get("tests_goal")):
@@ -566,7 +560,6 @@ def main() -> int:
         except Refused as e:
             print(f"注: 集めた資料のファイルを読めないので名前を拾わない: {e.reason}")
 
-    # 教材（ロードマップの外の補足の論点の教材は見ない）
     mats: dict[int, dict] = {}
     for mp in sorted(Path(d, "materials").glob("*.json")):
         try:
@@ -590,7 +583,6 @@ def main() -> int:
             g.stop("missingMaterial", _unit(u), "教材が無い単位")
     check_style(g, mats)
 
-    # 確認問題（ロードマップの外の補足の論点の問題は見ない）
     qfiles = sorted(Path(d, "roadmap_questions").glob("bundle_*.json"))
     qs_all: list[dict] = []
     for qp in qfiles:
@@ -628,7 +620,6 @@ def main() -> int:
             g.stop("questionCount", _unit(u), f"確認問題が {per_topic.get(tid, 0)} 問（{LIMITS['questionsPerUnit']} 問のはず）")
     check_question_clues(g, shaped, units, mats)
 
-    # 独立解答（1 本ずつ、ロードマップの単位の問題だけを数える）
     counted = [q for q in roadmap_qs if _text(q.get("qid"))]
     for path, ans in solutions:
         bad = []

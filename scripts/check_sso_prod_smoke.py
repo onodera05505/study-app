@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
 """本番の SSO を一時アカウントで 1 巡する。ハッシュはローカル mkt の apicheck（パスワード既知）から借り、終わったら消す。
 
     python3 scripts/check_sso_prod_smoke.py [対象の key]   # 既定 mkt。新しい対象を出したらその key で回す
 """
 import json, subprocess, sys, urllib.request, urllib.error, urllib.parse, http.cookiejar
 from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent  # 道具を置いたリポジトリ（保存先の設定と配備の道具はここから）
+ROOT = Path(__file__).resolve().parent.parent
 KEY = sys.argv[1] if len(sys.argv) > 1 else "mkt"
-sys.path.insert(0, str(ROOT / "scripts" / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE, tool_error_line  # noqa: E402
-from account_check import account_mismatch  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+from tool_refusal import CODE, tool_error_line
+from account_check import account_mismatch
 _cfg = json.load(open(ROOT / "scripts" / "pages_projects.json"))
 
 
@@ -22,7 +21,6 @@ def _refuse_missing(reason: str):
 
 if not isinstance(_cfg.get("_portal"), dict) or not _cfg["_portal"].get("url"): _refuse_missing("pages_projects.json の _portal に url が無い（まなびばの本番の場所が分からない）")
 if not isinstance(_cfg.get(KEY), dict) or not _cfg[KEY].get("url"): _refuse_missing(f"{KEY} は pages_projects.json に url が無い（まだ本番に出していない）")
-# 手元を読む前・本番に書く前に、ログイン中のアカウントを決めたアカウントと照らす。違えば何もせずに FORBIDDEN で断る
 _mismatch = account_mismatch(ROOT)
 if _mismatch:
     print(_mismatch, file=sys.stderr)

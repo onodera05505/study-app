@@ -5,7 +5,7 @@
     python3 scripts/spec_inventory.py scripts/prompts/write_materials.md --old <rev>        # 旧版 = 指定の版
     python3 scripts/spec_inventory.py <path> --dropped brain/spec_consolidation/<名前>.md   # 消した・変えた理由の一覧（追記のみ）
 
-## なぜ要るか
+\x23# なぜ要るか
 
 仕様書を「足す」形から「現在形に書き換える」形へ変えた（2026-09-27）。書き換えは元の良さ
 （個別の規則・例・数値・理由）を落としやすく、書いた本人は抜けに気づけない。そこで旧版の
@@ -14,7 +14,7 @@
 それも無ければ --dropped の一覧に理由つきで載っているかを見る。1 つでも説明できない欠けが
 あれば終了コード 1。
 
-## 見ないもの
+\x23# 見ないもの
 
 言い回しの違い（原子が丸ごと一致しなくても鍵が残れば通す）。新版で増えた文（増える方向は
 別の目で読む）。改訂履歴の節（`## 改訂履歴` 以降）は旧版・新版とも対象外。
@@ -56,7 +56,6 @@ def atoms(text: str) -> list[str]:
     for line in body(text).splitlines():
         if line.strip().startswith("```"):
             if in_code:
-                # コード例は 1 行 1 原子（例の caption を直したときに、その行だけが欠けとして出る）
                 out.extend(c.strip() for c in code if len(c.strip()) >= 6)
                 code = []
             else:
@@ -84,7 +83,7 @@ def atoms(text: str) -> list[str]:
             out.append(s)
             continue
         if para and re.match(r"^\s{2,}", line) and out and re.match(r"^([-*]|\d+\.)\s", out[-1]):
-            out[-1] += " " + s  # 箇条書きの続きの行
+            out[-1] += " " + s
             continue
         if not para and out and re.match(r"^([-*]|\d+\.)\s", out[-1]) and re.match(r"^\s{2,}", line):
             out[-1] += " " + s
@@ -111,7 +110,7 @@ def main() -> int:
     try:
         rel = path.resolve().relative_to(ROOT).as_posix()
     except ValueError:
-        rel = path.as_posix()  # プロジェクト外（変異テストの複製など）。旧版はファイルで渡す
+        rel = path.as_posix()
     if Path(a.old).exists():
         old_text = Path(a.old).read_text(encoding="utf-8")
     else:
@@ -133,8 +132,8 @@ def main() -> int:
         if n and n in new_norm:
             kept += 1
             continue
-        keys = [norm(k) for k in KEY.findall(re.sub(r"\d{4}-\d{2}-\d{2}", "", at))]  # 日付は経緯なので鍵にしない
-        keys = [k for k in keys if not (k.isdigit() and len(k) < 2)]  # 1 桁の数は他の文にもあるので鍵にならない
+        keys = [norm(k) for k in KEY.findall(re.sub(r"\d{4}-\d{2}-\d{2}", "", at))]
+        keys = [k for k in keys if not (k.isdigit() and len(k) < 2)]
         if keys and all(k in new_norm for k in keys):
             merged += 1
             continue

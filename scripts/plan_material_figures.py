@@ -28,7 +28,6 @@ def main() -> None:
     args = ap.parse_args()
     d = Path(args.data)
 
-    # 読む物が欠けたら、例外の跡でなく、無い物を 1 行で名指して止める
     for name in ("topics.json",):
         if not (d / name).is_file():
             sys.exit(f"{d / name} がありません")
@@ -66,7 +65,6 @@ def main() -> None:
             continue
         if r["type"] == "E" or r["template"] == "none" or r["benefit"] <= 0:
             continue
-        # 出題1回でも出典に図があれば対象に残す（文章だけでは追えない構造の可能性）
         if qc < args.min_count and src == 0:
             continue
         row["priority"] = qc * r["benefit"] * (1 + r["weakness"])

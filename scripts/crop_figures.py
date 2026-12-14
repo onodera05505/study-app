@@ -8,7 +8,7 @@
       座標はページに対する比率（0〜1）。左上が (0,0)。
 出力: public/figures/<exam>-q<N>.png
 
-## なぜ画像が要るか
+\x23# なぜ画像が要るか
 
 図表は `figure_description` に文章として書き起こしてある。実際、抽出の品質検証では
 図表つき64問すべてが「文章だけで解答可能」と判定された。
@@ -30,11 +30,10 @@ import sys
 from pathlib import Path
 
 try:
-    import fitz  # PyMuPDF
+    import fitz
 except ImportError:
     sys.exit("PyMuPDF が必要です:  pip install pymupdf")
 
-# 切り出しの余白（ページ幅・高さに対する比率）。図の縁が切れるのを防ぐ。
 MARGIN = 0.01
 
 
@@ -66,7 +65,6 @@ def load_boxes(path: Path) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    # ファイルでもディレクトリでもよい。ディレクトリなら boxes*.json を全部読む。
     ap.add_argument("--boxes", default="data/figures/boxes.json", type=Path)
     ap.add_argument("--pdf-dir", default="data/ip/pdfs", type=Path)
     ap.add_argument("--out", default="public/figures", type=Path)
@@ -83,12 +81,10 @@ def main() -> int:
     problems = []
 
     for qid, box in sorted(boxes.items()):
-        if qid.startswith("_"):  # コメント用のキー
+        if qid.startswith("_"):
             continue
         exam = qid.split("-q")[0]
         if exam not in docs:
-            # 試験ごとにファイル名が違う（ip は `_ip_qs`、応用情報と基本情報は `_<試験>_am_qs`）。
-            # 試験コードは PDF 置き場の親（データ置き場）の名前から取る
             code = args.pdf_dir.parent.name
             for name in (f"{exam}_{code}_qs.pdf", f"{exam}_{code}_am_qs.pdf"):
                 path = args.pdf_dir / name

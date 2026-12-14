@@ -29,7 +29,6 @@ LATIN = re.compile(r"[A-Za-z][A-Za-z0-9.\-]{1,}")
 NUMBER = re.compile(r"\d[\d,]*")
 KATAKANA = re.compile(r"[ァ-ヴー]{4,}")
 
-# 表記の揺れで誤検出しやすいものを吸収する
 NORMALIZE = str.maketrans({"（": "(", "）": ")", "，": ",", "　": " "})
 
 
@@ -68,7 +67,7 @@ def main() -> int:
     for tid, new in sorted(v2.items()):
         old = v1.get(tid)
         if not old:
-            continue  # 新規執筆。比べる相手がいない
+            continue
         a = terms(f"{old.get('explanation')}\n{old.get('detail')}")
         b = terms(f"{new.get('explanation')}\n{new.get('detail')}")
         lost = sorted(a - b)

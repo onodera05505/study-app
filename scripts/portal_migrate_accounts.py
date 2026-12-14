@@ -15,15 +15,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from targets import deploy, keys  # noqa: E402
-sys.path.insert(0, str(ROOT / "scripts" / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from account_check import account_mismatch  # noqa: E402
+from targets import deploy, keys
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+from account_check import account_mismatch
 
 
 def d1_json(args: list[str], cwd: Path, lenient: bool = False) -> list[dict]:
     out = subprocess.run(["npx", "wrangler", "d1", "execute", *args, "--json"], capture_output=True, text=True, cwd=cwd)
     if out.returncode != 0:
-        # wrangler はエラーを stdout に JSON で出す（stderr は空のことがある）
         msg = (out.stdout + out.stderr).strip()[-600:]
         if lenient:
             print(f"注: 読めなかったので飛ばす: {' '.join(args[:3])} … {msg[:120]}")
@@ -47,12 +46,11 @@ def main() -> int:
     skip = {s.strip().lower() for s in a.skip.split(",") if s.strip()}
     if a.admin.lower() in skip: sys.exit(f"--admin {a.admin} は移さないメール（--skip）に含まれている。既定パスワードの管理者は使わない（brain 04）")
 
-    # 本番を指すときは、保存先を読む前にログイン中のアカウントを決めたアカウントと照らす（手元を指すときは照らさない）
     if not a.local:
         reason = account_mismatch(ROOT)
         if reason: sys.exit(reason)
 
-    accounts: dict[str, dict] = {}  # email -> {id, name, hash, created, grants:set}
+    accounts: dict[str, dict] = {}
     for k in keys():
         rows = d1_json([deploy(k)["db"], "--env", k, where, "--command", "SELECT email, name, password_hash, role, created_at FROM users ORDER BY created_at"], ROOT, lenient=a.local)
         for r in rows:

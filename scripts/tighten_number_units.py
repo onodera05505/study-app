@@ -19,14 +19,12 @@ def walk(x, cnt):
         y, n = RX.subn(r"\1\2", x); cnt[0] += n; return y
     if isinstance(x, list): return [walk(v, cnt) for v in x]
     if isinstance(x, dict):
-        # 出典の name は sources/*.json の登録名と突き合わせるので触らない（2026-09-25 に「No.2662 年末調整」が詰まって門が落ちた）
         return {k: (v if k == "name" else walk(v, cnt)) for k, v in x.items()}
     return x
 
 def main() -> int:
     ap = argparse.ArgumentParser(); ap.add_argument("--data", required=True); ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(); d = Path(a.data)
-    # 学びの置き場が無ければ、0 箇所の成功にせず、置き場を名指して止める
     if not d.is_dir(): sys.exit(f"学びの置き場 {d} がありません")
     files = sorted(glob.glob(str(d / "materials" / "*.json"))) + sorted(glob.glob(str(d / "roadmap_questions" / "*.json"))) + [str(d / "roadmap.json"), str(d / "roadmap_config.json")]
     total = 0

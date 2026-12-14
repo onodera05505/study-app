@@ -18,12 +18,11 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE, Refused, RefusingArgumentParser, tool_error_line  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, Refused, RefusingArgumentParser, tool_error_line
 
 REGISTRY = Path("src/shared/targets.json")
 CHOICES = ("ア", "イ", "ウ", "エ")
-# 門が使う閾値と表示の制約（契約の limits）
 LIMITS = {
     "verbatimLength": 14,
     "headingLevel": "###",
@@ -31,11 +30,9 @@ LIMITS = {
     "tableRows": {"min": 2, "max": 8},
     "tableCellLength": 40,
 }
-# 登録簿が値を持たない学びの既定（前の門と同じ）
 DEFAULT_KEYWORD_LABEL = "キーワード"
 DEFAULT_USAGE_SECTION = "面接で話すなら"
 NG_DEFAULT = ["激務", "ブラック(?!ボックス)", "年収", "万円", "最新", "近年"]
-# 集計を出典名にした書き方: 「記事の集計（interview_frequency）」「シラバスの集計」など（括弧の中の鍵は任意）
 TALLY = re.compile(r"[^（]+の集計(?:（[a-z_]+）)?$")
 NOT_A_SOURCE = "一般常識"
 
@@ -258,7 +255,7 @@ def check_tables(g: Gate, m: dict, field: str, text: str) -> None:
 def verbatim(choice: str, text: str) -> bool:
     """正解の選択肢が本文と一致の閾値以上の字数で連続して一致するか（記号・空白は除いて比べる。閾値より短い選択肢は対象外）。"""
     n = LIMITS["verbatimLength"]
-    norm = lambda t: re.sub(r"[\s、。・「」『』（）()\[\]*#\-|]", "", t)  # noqa: E731
+    norm = lambda t: re.sub(r"[\s、。・「」『』（）()\[\]*#\-|]", "", t)
     c, t = norm(choice), norm(text)
     if len(c) < n:
         return False
@@ -330,7 +327,6 @@ def check_question(g: Gate, i: int, q: dict, goals: set[int], bodies: str, banne
     elif answer in CHOICES:
         if not notes[answer].startswith("正解"):
             bad.append("choice_notes（正解の説明は「正解」で始める）")
-        # 誤答で止めるのは「正解。」の印で始まるときだけ（「正解の〜」のように文として始まる説明は止めない）
         if any(notes[k].startswith("正解。") for k in CHOICES if k != answer):
             bad.append("choice_notes（誤答の説明は「正解。」の印で始めない）")
     if not _pos_int(q.get("tests_goal")):

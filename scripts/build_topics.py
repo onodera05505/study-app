@@ -11,7 +11,7 @@ study-app の設計の根幹は「論点に紐づく過去問の件数＝出題�
       data/topic_aliases.json（任意）
 出力: data/topics.json
 
-## 表記揺れを潰す必要がある理由
+\x23# 表記揺れを潰す必要がある理由
 
 同じ論点が別表記で登録されると**頻度が分散して重要度が壊れる**。実際に分類を
 分担させたところ「IT ガバナンス」と「ITガバナンス」、「アジャイル」と
@@ -29,7 +29,7 @@ study-app の設計の根幹は「論点に紐づく過去問の件数＝出題�
 自動でやりすぎると別物を誤って統合するため、**似ているだけの候補は統合せず
 報告にとどめる**。報告を見て別名辞書に足す運用にする。
 
-### 大小文字だけが違う別物に注意
+\x23## 大小文字だけが違う別物に注意
 
 照合キーは `.lower()` を通すので、**`ARP`（プロトコル）と `arp`（コマンド）が
 自動統合される**。実際に起きた（応用情報 2021r03a 問32 と 2024r06a 問36）。
@@ -42,7 +42,7 @@ IT 分野ではプロトコル名とコマンド名が同綴りのことがあ�
 名前を変えるのは**新しく現れた側**にすること（既存側を改名すると照合キーが変わり、
 別 ID が採番されて教材と進捗が孤立する）。
 
-## 同じ論点が別のシラバス項目に割り当てられた場合
+\x23# 同じ論点が別のシラバス項目に割り当てられた場合
 
 論点は学習の単位なので、所属する項目は1つに決まっていないと画面が破綻する。
 担当者ごとに項目の判断が割れた場合は**多数決**で決め、割れた事実を報告する。
@@ -56,7 +56,6 @@ import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
-# 照合時に無視する文字（表記の揺れやすい記号と空白）
 NOISE = re.compile(r"[\s　・･\-−－_/／()（）\[\]［］「」『』,，、.。:：;；]")
 
 
@@ -72,7 +71,6 @@ def similar(a: str, b: str) -> bool:
         return False
     if a.startswith(b) or b.startswith(a):
         return True
-    # 短いほうが長いほうに含まれ、差が3文字以内
     if (a in b or b in a) and abs(len(a) - len(b)) <= 3:
         return True
     return False
@@ -84,7 +82,6 @@ def main() -> int:
     args = ap.parse_args()
     d = args.data
 
-    # 読む物が欠けたら、例外の跡でなく、無い物を 1 行で名指して止める
     for name in ("syllabus.json", "exam_labels.json", "answer_keys.json"):
         if not (d / name).is_file():
             sys.exit(f"{d / name} がありません（論点を組むのに要る {name.removesuffix('.json')}）")
@@ -96,11 +93,9 @@ def main() -> int:
 
     alias_path = d / "topic_aliases.json"
     aliases_raw = json.loads(alias_path.read_text(encoding="utf-8")) if alias_path.exists() else {}
-    # 別名辞書も照合キーで引けるようにする
     aliases = {match_key(k): v for k, v in aliases_raw.items()}
 
-    # --- 分類結果を読む -------------------------------------------------
-    records = []  # (exam, number, syllabus_item, term, is_new, related, confidence)
+    records = []
     for exam_dir in sorted((d / "classified").glob("*")):
         if not exam_dir.is_dir():
             continue
@@ -124,7 +119,6 @@ def main() -> int:
     if not records:
         sys.exit("data/classified 配下に分類結果がありません")
 
-    # --- 論点を統合する -------------------------------------------------
     groups: dict[str, dict] = {}
     for r in records:
         key = match_key(r["term"])
@@ -138,7 +132,6 @@ def main() -> int:
             "questions": [],
             "seen": set(),
         })
-        # 同じ回・同じ問番号は、分類の結果が重なっても 1 回だけ数える
         if (r["exam"], r["number"]) in g["seen"]:
             continue
         g["seen"].add((r["exam"], r["number"]))
@@ -150,7 +143,7 @@ def main() -> int:
         g["questions"].append((r["exam"], r["number"], r["confidence"]))
 
     topics = []
-    split_items = []  # 項目の判断が割れた論点
+    split_items = []
     for key, g in groups.items():
         display = g["displays"].most_common(1)[0][0]
         item_no, item_votes = g["items"].most_common(1)[0]
@@ -158,7 +151,7 @@ def main() -> int:
             split_items.append((display, dict(g["items"])))
         item = item_by_no[item_no]
         topics.append({
-            "id": None,  # 下の採番で埋める
+            "id": None,
             "term": display,
             "match_key": key,
             "syllabus_item": item_no,
@@ -178,11 +171,6 @@ def main() -> int:
 
     topics.sort(key=lambda t: (-t["question_count"], t["syllabus_item"], t["term"]))
 
-    # --- 論点 ID を固定する -------------------------------------------
-    # 並び順は出題頻度で決まるので、回を追加するたびに変わる。ID を並び順から
-    # 採ると、ユーザーの理解度（progress）や執筆済みの教材が別の論点を指して
-    # しまう。照合キーごとに採番した ID を data/<試験>/topic_ids.json に残し、
-    # 一度振った ID は二度と使い回さない。
     id_path = d / "topic_ids.json"
     id_map: dict[str, int] = (
         json.loads(id_path.read_text(encoding="utf-8")) if id_path.exists() else {}
@@ -198,7 +186,6 @@ def main() -> int:
         t["id"] = id_map[key]
     id_path.write_text(json.dumps(id_map, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    # --- 統合しそこねている候補を報告する -------------------------------
     all_keys = sorted(groups)
     candidates = []
     for i, a in enumerate(all_keys):
@@ -216,7 +203,6 @@ def main() -> int:
     }
     (d / "topics.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    # --- レポート -------------------------------------------------------
     print(f"→ {d / 'topics.json'}")
     print(f"  対象回数     : {len(out['exams'])} 回 {out['exams']}")
     print(f"  分類済み問題 : {len(records)} 問")
