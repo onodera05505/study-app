@@ -1,14 +1,3 @@
-/** 演習のテスト（UC-004）の、出題を組む・現在の問題・回答・締め の境界。
- *
- *  叩くのは契約の操作の入口だけ（startSession ＝ POST /api/sessions、getCurrentQuestion ＝
- *  GET /api/sessions/:id/current、answerQuestion ＝ POST /api/sessions/:id/answer、
- *  finishSession ＝ POST /api/sessions/:id/finish、getSessionResult ＝ GET /api/sessions/:id）。
- *
- *  偽の D1 は列名で持った行を返し、UPDATE をその行に当てる（状態を持つ）。回答のあとの件数・
- *  2 回目の回答・2 回目の締め のように「前の要求が残した状態」で決まる振る舞いを、
- *  同じ偽の D1 への続けた要求で見るため。走らせた SQL と束ねた値を `executed` に残し、
- *  断られた要求が何も書いていないことを見る。 */
-
 import { describe, expect, it } from 'vitest'
 import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
@@ -18,22 +7,17 @@ const SECRET = 'test-secret'
 const JAPANESE = /[ぁ-んァ-ヶ一-龥]/
 
 type Row = Record<string, unknown>
-/** 行の束。`name` は from／update の表の名前、`match` は SQL の目印（名前より優先）。
- *  `count` の表は、絞った行の件数だけを返す。 */
 type Table = { name?: string; match?: RegExp; rows: Row[]; count?: boolean }
 type Executed = { sql: string; params: unknown[] }
 
 const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
 const camel = (s: string) => s.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())
 
-/** 行が持つ鍵のうち、列名（別名の camelCase でも DB の snake_case でも）に当たるもの。 */
 function keyOf(row: Row, name: string): string | undefined {
   for (const k of [name, snake(name), camel(name)]) if (k in row) return k
   return undefined
 }
 
-/** SQL の select の並び（別名があれば別名、無ければ最後の識別子）。
- *  drizzle は値を位置で読むので、行を列名から並べ直すのに使う。 */
 function selectNames(sql: string): string[] {
   const head = /\bselect\b([\s\S]*?)\bfrom\b/i.exec(sql)
   if (!head) return []
@@ -62,8 +46,6 @@ function selectNames(sql: string): string[] {
 
 type Cond = { column: string; op: string; value: unknown }
 
-/** where 句の条件（`列 = ?`・`列 <> ?`・`列 = 0`・`列 is null` …）を、束ねた値と組にして取り出す。
- *  `?` の番号は SQL 全体の並びで数える（update の set 句の分だけずれるため）。 */
 function whereOf(sql: string, params: unknown[]): Cond[] {
   const m = /\bwhere\b([\s\S]*?)(?=\border\s+by\b|\blimit\b|\bgroup\s+by\b|\breturning\b|$)/i.exec(sql)
   if (!m) return []
@@ -115,7 +97,6 @@ function passes(row: Row, c: Cond): boolean {
   }
 }
 
-/** where・order by・limit を当てた行。 */
 function select(rows: Row[], sql: string, params: unknown[]): Row[] {
   const conds = whereOf(sql, params)
   let out = rows.filter((row) => conds.every((c) => passes(row, c)))
@@ -139,7 +120,6 @@ function select(rows: Row[], sql: string, params: unknown[]): Row[] {
   return out
 }
 
-/** `update <表> set 列 = ?, … where …` を store の行に当てる。 */
 function applyUpdate(stores: Record<string, Row[]>, sql: string, params: unknown[]) {
   const up = /^\s*update\s+"?(\w+)"?\s+set\s+([\s\S]*?)(\bwhere\b[\s\S]*)?$/i.exec(sql)
   if (!up) return
@@ -174,8 +154,6 @@ function applyUpdate(stores: Record<string, Row[]>, sql: string, params: unknown
   }
 }
 
-/** 集計の select（`COUNT(*)`・`SUM(CASE WHEN 列 = 値 THEN 1 ELSE 0 END)`）を、絞った行から数えた 1 行。
- *  件数以外の項目は null。 */
 function aggregate(rows: Row[], sql: string): Row {
   const head = /\bselect\b([\s\S]*?)\bfrom\b/i.exec(sql)?.[1] ?? ''
   const out: Row = { n: rows.length, count: rows.length }
@@ -204,7 +182,6 @@ function aggregate(rows: Row[], sql: string): Row {
   return out
 }
 
-/** 列名で持った行を返し、UPDATE を行に当てる偽の D1（prepare → bind → raw/all/first/run、batch）。 */
 function fakeD1(tables: Table[], executed: Executed[]) {
   const stores: Record<string, Row[]> = {}
   for (const t of tables) if (t.name && !t.count) stores[t.name] = t.rows
@@ -220,7 +197,6 @@ function fakeD1(tables: Table[], executed: Executed[]) {
     if (table.count || isCount) return [aggregate(rows, sql)]
     return rows
   }
-  /** select の並びに合わせて鍵を別名に付け替えた行（all／first は別名の物で返るため）。 */
   const named = (sql: string, row: Row): Row => {
     const out: Row = { ...row }
     for (const name of selectNames(sql)) {
@@ -259,8 +235,6 @@ function fakeD1(tables: Table[], executed: Executed[]) {
     }
     return stmt
   }
-  /** D1 の batch（1 つのトランザクション）。渡された文を順に、run と同じく記録して当てる。
-   *  読み出しの文は all と同じ行を返す。 */
   const batch = async (stmts: { sql: string; run: () => Promise<unknown>; all: () => Promise<unknown> }[]) => {
     const out: unknown[] = []
     for (const s of stmts) out.push(/^\s*(select|with)\b/i.test(s.sql) ? await s.all() : await s.run())
@@ -276,7 +250,6 @@ const NOBODY = '00000000-0000-4000-8000-000000000000'
 const STARTED = 1759276800
 const FINISHED = 1759280000
 
-/** 1 つの偽の D1 に続けて要求を送るための世界（表と記録を共有する）。 */
 type World = { tables: Table[]; executed: Executed[] }
 const world = (tables: Table[]): World => ({ tables, executed: [] })
 const env = (w: World) => ({ EXAM: 'ip', JWT_SECRET: SECRET, DB: fakeD1(w.tables, w.executed) }) as unknown as Bindings
@@ -299,13 +272,11 @@ async function post(w: World, path: string, body: unknown, user = USER) {
   )
 }
 
-/** 表への書き込み（insert／update／delete）だけを取り出す。 */
 const writes = (w: World, table: RegExp) =>
   w.executed.filter((e) => /^\s*(insert|update|delete)\b/i.test(e.sql) && table.test(e.sql))
 const sessionWrites = (w: World) => writes(w, /"?sessions"?\b/i)
 const answerWrites = (w: World) => writes(w, /"?session_questions"?\b/i)
 
-/** 契約の ErrorBody（鍵は error と code だけで、日本語の 1 文）。 */
 async function errorBody(res: Response) {
   const body = (await res.json()) as Record<string, unknown>
   expect(Object.keys(body).sort()).toEqual(['code', 'error'])
@@ -313,10 +284,6 @@ async function errorBody(res: Response) {
   return body
 }
 
-/* ---------- 出題を組む（startSession） ---------- */
-
-/** 範囲に合う過去問 1 問ぶんの行（列の別名は session-builder の QuestionRow のまま）。
- *  範囲を絞る列（論点・分野・単元）は持たせず、形が正しければ当ての無い範囲でも引ける。 */
 const question = (n: number): Row => ({
   id: `q-${n}`,
   exam: '2024r06',
@@ -337,9 +304,6 @@ const questions = (n: number) => Array.from({ length: n }, (_, i) => question(i 
 const TOPIC_TERM = 'オープンソースソフトウェア'
 const MIDDLE = '基礎理論'
 
-/** 出題を組む経路の表。`available` 問の過去問と、進行中の確認に使う sessions の行。
- *  弱点復習（review）は誤答の記録と理解度の記録から組むので、その 2 本にも行を持たせる
- *  （SQL の目印は tests/server/sessions.test.ts と同じ）。 */
 function startTables(available: number, sessions: Row[] = []): Table[] {
   return [
     { match: /SELECT DISTINCT q\.id/i, rows: questions(available) },
@@ -352,7 +316,6 @@ function startTables(available: number, sessions: Row[] = []): Table[] {
   ]
 }
 
-/** sessions の行（列名は schema のまま）。 */
 const session = (over: Row): Row => ({
   id: SID,
   user_id: USER,
@@ -374,7 +337,6 @@ describe('演習の開始（POST /api/sessions。UC-004）', () => {
   // @covers REQ-055#empty-scope
   it('選んだ範囲に出題できる過去問が 1 問も無いときは、テストを作らず 404 の {error}', async () => {
     const body = { kind: 'drill', topicId: 9999 }
-    // 空振り対策: 同じ要求は過去問が 1 問でもあれば作れる（下の 404 は 0 問だけが出している）
     const ok = await post(world(startTables(1)), '/api/sessions', body)
     expect(ok.status, '過去問が 1 問ある範囲で作れない（この検査は空振りになる）').toBe(201)
 
@@ -388,7 +350,6 @@ describe('演習の開始（POST /api/sessions。UC-004）', () => {
   // @covers REQ-057#conflict-when-in-progress
   it('進行中のテストがあるのに始めようとしたら、過去問があっても新しいテストを作らず 409 の {error}', async () => {
     const body = { kind: 'middle', middleNo: 23 }
-    // 空振り対策: 完了したテストしか無ければ作れる（下の 409 は「進行中」だけが出している）
     const done = await post(world(startTables(100, [session({ status: 'completed', correct_count: 7, finished_at: FINISHED })])), '/api/sessions', body)
     expect(done.status, '完了したテストがあるだけで始められない').toBe(201)
 
@@ -400,9 +361,6 @@ describe('演習の開始（POST /api/sessions。UC-004）', () => {
   })
 })
 
-/* ---------- 現在の問題・回答・締め ---------- */
-
-/** 出題時スナップショット（契約 UC-004 の例 okInProgress の形）。控えは正解も持つ（REQ-058）。 */
 const snapshot = (idx: number) => ({
   idx,
   text: `問題文その${idx}（検索順位を上げる技法の総称はどれか）`,
@@ -417,8 +375,6 @@ const snapshot = (idx: number) => ({
   otherCitations: [] as string[],
 })
 
-/** session_questions の行。result は 0 未回答／1 正答／2 誤答（契約 ResultItem の result）。
- *  正解（出題時の控え）はどの問題も「ア」。 */
 const sq = (idx: number, result: 0 | 1 | 2, userAnswer: string | null = null): Row => ({
   id: `sq-${idx}`,
   session_id: SID,
@@ -431,16 +387,12 @@ const sq = (idx: number, result: 0 | 1 | 2, userAnswer: string | null = null): R
   answered_at: result === 0 ? null : STARTED + idx,
 })
 
-/** 10 問のテスト。先頭 `correct` 問が正答、続く `wrong` 問が誤答、残りが未回答。 */
 function tenQuestions(correct: number, wrong: number): Row[] {
   return Array.from({ length: 10 }, (_, idx) =>
     idx < correct ? sq(idx, 1, 'ア') : idx < correct + wrong ? sq(idx, 2, 'イ') : sq(idx, 0),
   )
 }
 
-/** 1 つのテストの世界（sessions の行 1 つと、その 10 問）。
- *  過去問の表（questions）は出題時と違う正解「エ」を持つ: 採点が控えでなく今のデータで
- *  行われていたら、正解が「エ」として返る。 */
 function sessionWorld(over: Row, rows: Row[]): World {
   return world([
     { name: 'sessions', rows: [session(over)] },
@@ -450,7 +402,6 @@ function sessionWorld(over: Row, rows: Row[]): World {
   ])
 }
 
-/** 進行中で、8 問回答済み（5 正答・3 誤答）、位置 8・9 が未回答。現在の問題は位置 8。 */
 const inProgress = () => sessionWorld({}, tenQuestions(5, 3))
 const CURRENT = 8
 
@@ -466,7 +417,6 @@ type Current = { session: Record<string, unknown>; question: Record<string, unkn
 type Answered = { correct: boolean; correctAnswer: string; explanation: unknown; remaining: number; finished: boolean }
 type Finished = { ok: boolean; correct: number; total: number }
 
-/** 契約 QuestionSnapshot の鍵（これ以外、とくに正解と解説は現在の問題に載らない）。 */
 const SNAPSHOT_KEYS = ['idx', 'text', 'choices', 'citation', 'modified', 'hasFigure', 'figureDescription', 'figureImage', 'timesAsked', 'otherCitations']
 
 describe('現在の問題（GET /api/sessions/:id/current。UC-004）', () => {
@@ -487,7 +437,6 @@ describe('現在の問題（GET /api/sessions/:id/current。UC-004）', () => {
 
   // @covers REQ-058#smallest-unanswered
   it('未回答が飛び飛びに残っていても、現在の問題は未回答のうち最も小さい位置（行の並びに依らない）', async () => {
-    // 未回答は位置 3・6・9。行は位置の降順で持たせ、先頭の行や最後の行を取っていれば違う位置になる
     const rows = tenQuestions(10, 0).map((r) => ([3, 6, 9].includes(Number(r.idx)) ? sq(Number(r.idx), 0) : r)).reverse()
     const w = sessionWorld({}, rows)
     const res = await current(w)
@@ -517,7 +466,6 @@ describe('現在の問題（GET /api/sessions/:id/current。UC-004）', () => {
 describe('回答（POST /api/sessions/:id/answer。UC-004）', () => {
   // @covers REQ-061#grade-against-snapshot
   it('選んだ選択肢を出題時の控えの正解と比べて正誤を決め、選んだ選択肢と正誤を残す（今の過去問データの正解は使わない）', async () => {
-    // 誤答（控えの正解は「ア」、今の過去問データは「エ」）
     const wrong = inProgress()
     const res = await answer(wrong, CURRENT, 'イ')
     expect(res.status).toBe(200)
@@ -528,7 +476,6 @@ describe('回答（POST /api/sessions/:id/answer。UC-004）', () => {
     expect(answerWrites(wrong).some((e) => e.params.includes('イ')), '選んだ選択肢が記録に入っていない').toBe(true)
     expect(row(wrong, CURRENT).result, '誤答の正誤が残っていない').toBe(2)
 
-    // 正答
     const right = inProgress()
     const res2 = await answer(right, CURRENT, 'ア')
     expect(res2.status).toBe(200)
@@ -575,7 +522,6 @@ describe('回答（POST /api/sessions/:id/answer。UC-004）', () => {
 
   // @covers REQ-067#stale-idx-rejected
   it('送られた位置が現在の問題の位置と違うときは、前でも先でも、採点も記録もせず 409 の {error}', async () => {
-    // 空振り対策: 現在の位置なら同じ世界で受け付けられる
     const ok = await answer(inProgress(), CURRENT, 'ア')
     expect(ok.status, '現在の位置の回答が通らない（この検査は空振りになる）').toBe(200)
 
@@ -604,7 +550,6 @@ describe('回答（POST /api/sessions/:id/answer。UC-004）', () => {
 
   // @covers REQ-072#answer-after-completed
   it('完了したテストへの回答は、未回答の行が残っていても採点も記録もせず 409 の {error}', async () => {
-    // 空振り対策: 同じ行の並びで進行中なら受け付けられる
     const ok = await answer(inProgress(), CURRENT, 'ア')
     expect(ok.status, '進行中なら通る回答が通らない（この検査は空振りになる）').toBe(200)
 
@@ -684,7 +629,6 @@ describe('締め（POST /api/sessions/:id/finish。UC-004）', () => {
 
   // @covers REQ-075#second-finish-idempotent
   it('完了したテストを再び締めても、正答数と締めた時刻は最初の締めのまま返る（記録から数え直さない）', async () => {
-    // 記録から数え直すと 5 になる行の並びで、最初の締めは 7 で確定している
     const w = sessionWorld({ status: 'completed', correct_count: 7, finished_at: FINISHED }, tenQuestions(5, 3))
     const res = await finish(w)
     expect(res.status).toBe(200)

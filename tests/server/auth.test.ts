@@ -7,7 +7,6 @@ const user = { id: 'u-1', name: '小野寺', role: 'MEMBER' }
 const DAY_MS = 86_400_000
 const PASSWORD = 'correct horse 8'
 
-/** 配備先の実行環境の上限。値の正本は scripts/check_source.py の上限の定数（不変条件 O5）。 */
 function runtimeLimit(): number {
   const src = readFileSync(new URL('../../scripts/check_source.py', import.meta.url), 'utf8')
   const m = src.match(/^PBKDF2_MAX\s*=\s*([\d_]+)/m)
@@ -15,13 +14,11 @@ function runtimeLimit(): number {
   return Number(m[1].replace(/_/g, ''))
 }
 
-/** Web Crypto の導出に渡る計算量を集める。計算そのものは本物に任せる。 */
 function spyDerivedIterations(): () => number[] {
   const spy = vi.spyOn(crypto.subtle, 'deriveBits')
   return () => spy.mock.calls.map(([algorithm]) => Number((algorithm as { iterations?: unknown }).iterations))
 }
 
-/** 成り立つ記録の欄（計算量・ソルト・導出の値）。壊れた記録は、この欄の 1 つだけを崩して作る。 */
 async function storedFields(): Promise<[string, string, string]> {
   const stored = await hashPassword(PASSWORD)
   const fields = stored.split(':')
@@ -92,7 +89,6 @@ describe('パスワードのハッシュ', () => {
     await expect(verifyPassword(PASSWORD, `${stored}00`)).resolves.toBe(false)
   })
 
-  // 欄の形は成り立ち、計算量の欄だけが上限を 1 超える
   // @covers REQ-290#over-limit-record-rejected
   it('上限を超える計算を求める記録の照合は、上限を超える導出に進まずに通らないと答える', async () => {
     const limit = runtimeLimit()
@@ -122,7 +118,6 @@ describe('パスワードのハッシュ', () => {
     }
   })
 
-  // 欄の形は成り立ち、計算量の欄が上限ちょうど。ここで見るのは答えが返ることと導出に渡る計算量で、答えの真偽は問わない
   // @covers REQ-290#verify-within-runtime-limit
   it('上限ちょうどの計算量の記録の照合は、上限の内の導出で答えを返す', async () => {
     const limit = runtimeLimit()
@@ -144,7 +139,6 @@ describe('パスワードのハッシュ', () => {
       expect(await verifyPassword(password, record), `見本の記録が作ったときのパスワードで通らない: ${record.slice(0, 16)}…`).toBe(true)
       expect(await verifyPassword(`${password}x`, record), `見本の記録が違うパスワードで通る: ${record.slice(0, 16)}…`).toBe(false)
     }
-    // 見本どうしでパスワードを取り違えても通らない
     const [first, second] = golden.records
     if (first && second) expect(await verifyPassword(second.password, first.record)).toBe(false)
   })
@@ -165,7 +159,6 @@ describe('トークン', () => {
   it('中身を差し替えた・別の秘密で作られた・トークンの形を成さないものは断る', async () => {
     const token = await issueToken(SECRET, user)
     const parts = token.split('.')
-    // 中身だけ差し替えた（署名はそのままの）トークン
     const forged = btoa(JSON.stringify({ sub: 'u-2', name: 'other', role: 'ADMIN', exp: 9_999_999_999 })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
     const tampered = [parts[0], forged, parts[2]].join('.')
     expect(await readToken(SECRET, tampered)).toBeNull()
@@ -173,7 +166,6 @@ describe('トークン', () => {
     expect(await readToken(SECRET, 'not-a-token')).toBeNull()
   })
 
-  // 期間の長さは実装の定数（秒）を読む。トークンの時刻は秒の単位なので、直前は 1 秒手前
   // @covers REQ-289#lifetime-from-issue
   it('発行したトークンは発行から決められた長さの直前まで通り、その長さちょうどで通らない', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })

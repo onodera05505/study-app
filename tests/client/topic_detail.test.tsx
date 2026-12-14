@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/** 論点の画面（src/client/pages/TopicDetail.tsx）。本物の React で描く。
- *
- *  サーバの応答は fetch を偽物にして与える（形は scripts/check_api.py の TOPIC_DETAIL と同じ）。
- *  ロードマップ型の枝は VITE_EXAM を差し替えてから読み込み直す。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -44,7 +39,6 @@ const question = (n: number, over: Over = {}) => ({
   ...over,
 })
 
-/** 過去問 8 問。1 問目は図の画像つき、2 問目は書き起こしだけ、3 問目は図なし。 */
 const QUESTIONS = [
   question(1, { hasFigure: 1, figureImage: FIGURE_SRC, figureDescription: '図の書き起こしです。' }),
   question(2, { hasFigure: 1, figureImage: null, figureDescription: '表だけの書き起こしです。' }),
@@ -90,7 +84,6 @@ let calls: Array<{ url: string; method: string }>
 const text = () => container.textContent ?? ''
 const hrefs = () => [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
 
-/** 応答を決める偽の fetch。progress（PUT）の応答はテストごとに差し替える。 */
 function stubApi(opts: { body?: Over; put?: () => Promise<unknown> } = {}) {
   calls = []
   vi.stubGlobal('fetch', async (raw: string, init?: RequestInit) => {
@@ -122,7 +115,6 @@ async function draw(node: ReactNode, entry = '/topics/231') {
   })
 }
 
-/** 要件が決めている文字で操作を探して押す。 */
 async function choose(label: string | RegExp) {
   const match = (s: string) => (typeof label === 'string' ? s.includes(label) : label.test(s))
   const cand = [...container.querySelectorAll<HTMLElement>('button, summary, [role="button"]')].filter(
@@ -134,7 +126,6 @@ async function choose(label: string | RegExp) {
   })
 }
 
-/** 理解度の 3 段階のボタン（1=未理解・2=やや理解・3=理解。押した段階が aria-pressed）。 */
 const STAGES = ['未理解', 'やや理解', '理解']
 
 function stageControls() {
@@ -143,7 +134,6 @@ function stageControls() {
   )
 }
 
-/** 押した状態（aria-pressed）になっている段階の文字。 */
 function selectedStage(): string {
   const els = stageControls()
   if (els.length < STAGES.length)
@@ -236,12 +226,10 @@ describe('紐づく過去問（UC-002）', () => {
     await draw(<TopicDetail />)
     const img = container.querySelector(`img[src="${FIGURE_SRC}"]`)
     expect(img, '切り出した画像が出ていない').not.toBeNull()
-    // タップで原寸に切り替える手段
     expect(
       container.querySelector('[aria-label="図を原寸で表示する"]'),
       '原寸に切り替える手段が無い',
     ).not.toBeNull()
-    // 画像がある問題の書き起こしは畳まれていて、押すと出る（併記）
     expect(text()).not.toContain('図の書き起こしです。')
     await choose(/書き起こし/)
     expect(text()).toContain('図の書き起こしです。')
@@ -249,9 +237,7 @@ describe('紐づく過去問（UC-002）', () => {
       [...container.querySelectorAll('button, summary, [role="button"]')].some((b) => /書き起こし/.test(b.textContent ?? '')),
       '開いた図の書き起こしを閉じる手段が無い',
     ).toBe(true)
-    // 画像が無い（表だけの）問題は書き起こしがそのまま出る
     expect(text()).toContain('表だけの書き起こしです。')
-    // 図の無い問題には画像を出さない（画像は 1 枚だけ）
     expect(container.querySelectorAll('img')).toHaveLength(1)
   })
 })
@@ -259,7 +245,6 @@ describe('紐づく過去問（UC-002）', () => {
 describe('理解度の記録', () => {
   // @covers REQ-038#selected-before-response
   it('記録の結果を待たずに、押した段階を選択済みにする', async () => {
-    // 応答が返らない PUT（待たずに描き替えることを見る）
     stubApi({ put: () => new Promise(() => {}) })
     await draw(<TopicDetail />)
     expect(selectedStage()).toBe('理解')
@@ -281,7 +266,6 @@ describe('理解度の記録', () => {
     await choose('未理解')
     expect(text()).toContain('理解度を記録できませんでした')
     expect(selectedStage()).toBe('理解')
-    // 読んでいた教材が消えていない
     expect(text()).toContain('短い説明の本文です。')
   })
 })
@@ -316,7 +300,6 @@ describe('前回の続き', () => {
 })
 
 describe('ロードマップ型の論点の画面（UC-009）', () => {
-  /** VITE_EXAM を差し替えてから読み込み直す（対象は読み込み時に決まる）。 */
   async function drawRoadmap(over: Over = {}, target: 'itc' | 'eng' = 'itc') {
     vi.stubEnv('VITE_EXAM', target)
     vi.resetModules()
@@ -336,7 +319,6 @@ describe('ロードマップ型の論点の画面（UC-009）', () => {
             Rs,
             null,
             React.createElement(R, { path: '/topics/:id', element: React.createElement(page.TopicDetail) }),
-            // ロードマップ型ではロードマップが /topics に載っている
             React.createElement(R, { path: '/topics', element: React.createElement('div', null, 'ロードマップ') }),
           ),
         ),
@@ -379,7 +361,6 @@ describe('ロードマップ型の論点の画面（UC-009）', () => {
     const v = await drawRoadmap()
     expect(v.text()).not.toContain('同じ小項目の他の論点')
     expect(v.text()).not.toContain('次に学ぶ')
-    // 戻り先はロードマップ（ロードマップ型では /topics）
     const back = v.links().find((a) => a.getAttribute('href') === '/topics')
     expect(back, '戻り先がロードマップ（/topics）になっていない').toBeTruthy()
     expect(back!.textContent).toContain('ロードマップに戻る')
@@ -392,15 +373,12 @@ describe('ロードマップ型の論点の画面（UC-009）', () => {
       body: { neighbors: { prev: null, next: { id: 232, term: '次の単位の名前' } } },
     })
     const v = await drawRoadmap()
-    // 案内そのものは消さない
     expect(v.text()).toContain('前の単位')
-    // 前へ移る手段は無い（押せる要素になっていない）
     expect(v.links().some((a) => /前の単位/.test(a.textContent ?? ''))).toBe(false)
     expect(v.links().map((a) => a.getAttribute('href'))).toContain('/topics/232')
     await v.close()
   })
 
-  /** 登録簿の印の段（eng）。段ごとの語は登録簿だけが持つ。 */
   const TIERS = (
     targets as unknown as { eng: { roadmapSpec: { tiers: { level: number; label: string }[] } } }
   ).eng.roadmapSpec.tiers

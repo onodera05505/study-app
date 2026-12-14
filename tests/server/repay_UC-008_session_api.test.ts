@@ -1,11 +1,3 @@
-/** UC-008 模試（通し受験）の進行と結果の境界
- *  （UC-004 の契約 getCurrentQuestion ＝ GET /api/sessions/:id/current、answerQuestion ＝ POST /api/sessions/:id/answer、
- *  getSessionResult ＝ GET /api/sessions/:id。模試も同じ経路）。
- *
- *  偽の D1 は列名で持った行を返し（finished_session.test.ts の作法）、ORDER BY と LIMIT を守る。
- *  回答の経路だけは書き込みを状態に反映する（回答した行が未回答から外れ、件数が動く）。
- *  時刻はサーバの時計なので、制限時間つきの模試は時計を止めて叩く。 */
-
 import { describe, expect, it, vi } from 'vitest'
 import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
@@ -56,7 +48,6 @@ function conditions(sql: string, params: unknown[]): { column: string; equal: bo
   return found
 }
 
-/** ORDER BY（先頭の 1 列）と数の LIMIT を行に適用する。 */
 function orderAndLimit(sql: string, rows: Row[]): Row[] {
   let out = [...rows]
   const order = /order by\s+(?:"?\w+"?\.)?"?(\w+)"?\s*(asc|desc)?/i.exec(sql)
@@ -76,7 +67,6 @@ function orderAndLimit(sql: string, rows: Row[]): Row[] {
   return out
 }
 
-/** 列名で持った行を返す偽の D1。書き込みは `writes` に SQL と値を記録し、`onWrite` で状態に反映できる。 */
 function fakeD1(tables: Table[], writes: Write[] = [], onWrite?: (w: Write) => void) {
   const rowsFor = (sql: string, params: unknown[]) => {
     const table = tables.find((t) => t.match.test(sql))
@@ -114,8 +104,6 @@ function fakeD1(tables: Table[], writes: Write[] = [], onWrite?: (w: Write) => v
     }
     return stmt
   }
-  /** D1 の batch（1 つのトランザクション）。渡された文を順に、run と同じく記録して当てる。
-   *  読み出しの文は all と同じ行を返す。 */
   const batch = async (stmts: { sql: string; run: () => Promise<unknown>; all: () => Promise<unknown> }[]) => {
     const out: unknown[] = []
     for (const s of stmts) out.push(/^\s*(select|with)\b/i.test(s.sql) ? await s.all() : await s.run())
@@ -127,7 +115,6 @@ function fakeD1(tables: Table[], writes: Write[] = [], onWrite?: (w: Write) => v
 type Registered = { kind: string; fieldThreshold: boolean }
 const REGISTRY = targets as unknown as Record<string, Registered>
 const learnings = Object.entries(REGISTRY).filter(([k, v]) => !k.startsWith('_') && v.kind === 'exam')
-/** 分野ごとの基準点を置く学びと、置かない学び（どちらも登録簿から選ぶ。値は持たない）。 */
 const WITH_FIELD_THRESHOLD = learnings.find(([, v]) => v.fieldThreshold)?.[0]
 const WITHOUT_FIELD_THRESHOLD = learnings.find(([, v]) => !v.fieldThreshold)?.[0]
 
@@ -154,11 +141,9 @@ async function request(
 }
 
 const SID = '3f2a7c1e-5b84-4d6a-9e10-2c7b8a4f0d55'
-/** 制限時間つきの模試の時刻の基点（UC-004 の契約 getSessionResult の例 ok の startedAt と timeLimitSec）。 */
 const START = 1759276800
 const LIMIT = 7200
 
-/** sessions の行（列名は schema のまま）。 */
 const mockSession = (over: Row): Row => ({
   id: SID,
   user_id: 'u-1',
@@ -175,7 +160,6 @@ const mockSession = (over: Row): Row => ({
 })
 const sessions = (rows: Row[]): Table => ({ match: /from "sessions"/i, rows })
 
-/** 開始から elapsed 秒の「いま」で叩く（時計を止める）。 */
 async function atElapsed<T>(elapsed: number, body: () => Promise<T>): Promise<T> {
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
@@ -186,10 +170,8 @@ async function atElapsed<T>(elapsed: number, body: () => Promise<T>): Promise<T>
   }
 }
 
-/** 渡ってはいけない問題解説の文（出題中の応答に現れたら漏れ）。 */
 const LEAK = '正解はウ。この文が出題中に見えたら答えが漏れている。'
 
-/** 出題時スナップショット（正解を含む。出題中の応答には正解を落として渡す）。 */
 const snapshot = (idx: number) => ({
   idx,
   text: `位置 ${idx} の問題文`,
@@ -205,7 +187,6 @@ const snapshot = (idx: number) => ({
   otherCitations: [],
 })
 
-/** 未回答の行（session_questions。result = 0）。回答の経路が要る列（行の id・問題の id）まで持つ。 */
 const unansweredRow = (idx: number): Row => ({
   id: `sq-${idx}`,
   idx,
@@ -215,7 +196,6 @@ const unansweredRow = (idx: number): Row => ({
   user_answer: null,
 })
 
-/** 進行中の模試の状態。回答の UPDATE で未回答が 1 行減り、回答済みが 1 増える。 */
 function running(unanswered: number[], answered: number, over: Row = {}) {
   const state = { unanswered: unanswered.map(unansweredRow), answered }
   const tables: Table[] = [
@@ -240,7 +220,6 @@ const current = (elapsed: number, r: ReturnType<typeof running>) =>
 describe('進行中の模試の現在の問題（GET /api/sessions/:id/current。UC-008）', () => {
   // @covers REQ-111#lowest-unanswered
   it('未回答が飛び飛びでも、未回答のうち最も小さい位置の問題が渡る（未回答が 1 問だけでも同じ）', async () => {
-    // 行は位置の順に並んでいない（並べるのはサーバの仕事）
     const res = await current(100, running([7, 2, 5], 97))
     expect(res.status).toBe(200)
     const body = (await res.json()) as { question: { idx: number; text: string } | null; finished: boolean }
@@ -279,7 +258,6 @@ describe('進行中の模試の現在の問題（GET /api/sessions/:id/current�
 
   // @covers REQ-116#no-unanswered-finished
   it('未回答が 1 問も無い進行中の模試では、問題を渡さず終了として返る（時間切れではない）', async () => {
-    // 同じ偽の D1 で未回答が 1 問あれば出題が渡る（下の question: null は未回答が無いことだけが出している）
     const open = (await (await current(100, running([4], 4, { question_count: 5 }))).json()) as { question: unknown }
     expect(open.question, '未回答があるのに出題が渡らない（この検査は空振りになる）').not.toBeNull()
 
@@ -312,7 +290,6 @@ describe('模試の回答（POST /api/sessions/:id/answer。UC-008）', () => {
   })
 })
 
-/** 合否の基準（app_settings の行。運用で変える設定値の正本）。検査の入力はこの値から組む。 */
 const OVERALL_PCT = 60
 const FIELD_PCT = 30
 const SETTINGS: Table = {
@@ -333,7 +310,6 @@ const SETTINGS: Table = {
 
 type FieldRow = { field: string; total: number; correct: number }
 
-/** 締めた模試の結果の表（分野別の集計・総合の集計・問題ごとの行）。 */
 function completed(fields: FieldRow[]): Table[] {
   const total = fields.reduce((n, f) => n + f.total, 0)
   const correct = fields.reduce((n, f) => n + f.correct, 0)
@@ -390,7 +366,6 @@ describe('合否の目安の判定（GET /api/sessions/:id の passed。UC-008�
     expect(learning, '分野ごとの基準点を置く学びが登録簿に無い').toBeDefined()
     const atField = FIELD_PCT / 2
     const strong = { field: FIELD_A, total: 50, correct: 50 }
-    // 総合は両方の場合で基準以上（分野だけが判定を分ける）
     expect((50 + atField - 1) / 100 >= OVERALL_PCT / 100, '総合が基準を割っている（この検査の前提が崩れる）').toBe(true)
     expect(await passedOf([strong, { field: FIELD_B, total: 50, correct: atField }], learning, '分野が基準ちょうど')).toBe(true)
     expect(await passedOf([strong, { field: FIELD_B, total: 50, correct: atField - 1 }], learning, '分野が基準未満')).toBe(false)
@@ -403,7 +378,6 @@ describe('合否の目安の判定（GET /api/sessions/:id の passed。UC-008�
     const weakField = { field: FIELD_B, total: 50, correct: Math.max(0, FIELD_PCT / 2 - 5) }
     const fields = [{ field: FIELD_A, total: 50, correct: OVERALL_PCT - weakField.correct }, weakField]
     expect(await passedOf(fields, WITHOUT_FIELD_THRESHOLD!, '分野の基準点を置かない学び')).toBe(true)
-    // 同じ結果でも、分野ごとの基準点を置く学びでは届かない（置く／置かないの差だけが判定を分ける）
     expect(await passedOf(fields, WITH_FIELD_THRESHOLD!, '分野の基準点を置く学び')).toBe(false)
   })
 })
@@ -411,7 +385,6 @@ describe('合否の目安の判定（GET /api/sessions/:id の passed。UC-008�
 describe('完了していないテストの結果（GET /api/sessions/:id。UC-008）', () => {
   // @covers REQ-115#not-finished-not-shown
   it('進行中のテストの結果は示さず、まだ終わっていない旨の 404 の {error, code} だけが返る', async () => {
-    // 同じ表で完了なら結果が返る（下の 404 は完了していないことだけが出している）
     const done = await atElapsed(4000, () =>
       request('GET', `/api/sessions/${SID}`, undefined, completed([{ field: 'ストラテジ系', total: 10, correct: 7 }])),
     )

@@ -1,12 +1,3 @@
-/** 教材の図を描く道具（`python3 scripts/render_material_figures.py --data data/<学び> --out <出力先>`）が、図の型ごとの形
- *  （型そのもの・項目の数・項目の名前の欠けと行数・項目／括弧／出来事／領域／絵記号の置き方・決められた語から選ぶ値）が
- *  図の仕様書に合わない図を描かずに止め、その図と理由を示すこと（REQ-440）。UC-001
- *
- *  形の正本は scripts/prompts/material_figures_spec.md の「`--check` が見ること（型の中身の門）」の表と、各型の節。
- *  仕込みは一時の作業場の data/zz/material_figures/ にテスト自身が書き、実データは読まない。道具は作業場を cwd にして
- *  コマンドとして呼び、観測するのは終了コード・標準出力と標準エラー・出力先の SVG だけ。どの図も、調べたい 1 つの形のほかは
- *  決まりに従う（説明文あり・項目は名前＋一言の 2 行・線と段の間の矢印に名前）。 */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -25,7 +16,6 @@ const CAPTION = '朱色の目印をたどって北の端から順に読みます
 type Json = Record<string, any>
 
 let ws = ''
-/** 権限を落としたファイル。後片付けで権限を戻してから作業場を消す。 */
 const locked: string[] = []
 afterEach(() => {
   for (const f of locked.splice(0)) if (fs.existsSync(f)) fs.chmodSync(f, 0o644)
@@ -45,7 +35,6 @@ function workspace(files: { topicId: number; term: string; figures: Json[] }[]) 
     )
 }
 
-/** JSON.stringify が書けない数（1e400・NaN）を、文字列の目印として置き、書き出すときに JSON の数の字面に戻す。 */
 const RAW = (literal: string) => `@@RAW:${literal}@@`
 const rawJson = (text: string) => text.replace(/"@@RAW:([^"@]+)@@"/g, '$1')
 
@@ -56,11 +45,9 @@ function render(extra: string[] = []) {
 
 const svgPath = (topicId: number, figId: number) => path.join(ws, OUT, `${topicId}-${figId}.svg`)
 
-/** 名前＋一言の 2 行の label。 */
 const two = (kind: string, i: number) => `${kind}${i}\n役目${i}を担う`
 const labels = (kind: string, n: number) => Array.from({ length: n }, (_, i) => two(kind, i))
 
-/** 箱と矢印。2 行の箱 5 個・label 付きの線 4 本（REQ-439 の少なさにも当たらない）。 */
 function blocks(): Json {
   const nodes = [0, 1, 2, 3, 4].map((i) => ({ id: `n${i}`, label: two('部品', i), row: Math.floor(i / 3), col: i % 3 }))
   const edges = [0, 1, 2, 3].map((i) => ({ from: `n${i}`, to: `n${i + 1}`, label: `流れ${i}` }))
@@ -68,7 +55,6 @@ function blocks(): Json {
 }
 
 const ACTOR_NAMES = ['クライアント', 'サーバ', '認証局', '利用者', '監査役']
-/** 手順・やり取り。登場人物 n 人・手順 4 つ（隣の登場人物へ順に渡す。1 人なら自分への処理）。 */
 function sequence(n = 2): Json {
   const ids = ACTOR_NAMES.slice(0, n).map((_, i) => `a${i}`)
   return {
@@ -78,7 +64,6 @@ function sequence(n = 2): Json {
   }
 }
 
-/** 数値のグラフ。系列 n 本・x.values m 個。bar はカテゴリの軸。 */
 function chart(n = 2, kind = 'line', m = 4): Json {
   const idx = Array.from({ length: m }, (_, j) => j)
   const values = kind === 'bar' ? idx.map((j) => `区分${j}`) : idx.map((j) => 200 * j)
@@ -91,7 +76,6 @@ function chart(n = 2, kind = 'line', m = 4): Json {
   }
 }
 
-/** 2 軸の分類。y が r 行・x が c 列。 */
 function matrix(r: number, c: number): Json {
   return {
     type: 'matrix',
@@ -101,7 +85,6 @@ function matrix(r: number, c: number): Json {
   }
 }
 
-/** 段階図。最後の段以外に next_label を付ける。 */
 function steps(n = 5): Json {
   return {
     type: 'steps',
@@ -110,12 +93,10 @@ function steps(n = 5): Json {
   }
 }
 
-/** 循環。全段に next_label を付ける。 */
 function cycle(n = 4): Json {
   return { type: 'cycle', stages: labels('段', n).map((label, i) => ({ label, next_label: `渡す物${i}` })) }
 }
 
-/** 層。2 層以上なら、重ならない 2 つの括弧を置く。 */
 function layers(n = 5): Json {
   return {
     type: 'layers',
@@ -132,12 +113,10 @@ function layers(n = 5): Json {
   }
 }
 
-/** 分解図。 */
 function parts(n = 4): Json {
   return { type: 'parts', whole: { label: '装置' }, parts: labels('部位', n).map((label) => ({ label })) }
 }
 
-/** 時間軸。出来事 n 個・目盛り m 個。最初の出来事は軸の全体の期間、他は軸の上の点。 */
 function timeline(n = 4, m = 6): Json {
   const last = m - 1
   const events = labels('時期', n).map((label, i) => (i === 0 ? { from: 0, to: last, label } : { at: (last * i) / n, label }))
@@ -149,13 +128,11 @@ function timeline(n = 4, m = 6): Json {
 }
 
 const SET_IDS = ['a', 'b', 'c', 'd']
-/** 空でない組み合わせ全部（overlap の領域）。 */
 function combos(ids: string[]): string[][] {
   const out: string[][] = []
   for (let mask = 1; mask < 1 << ids.length; mask++) out.push(ids.filter((_, i) => mask & (1 << i)))
   return out
 }
-/** 包含。範囲 k 個。overlap は空でない組み合わせ全部、nested は外から順の先頭の並び全部を領域にする。 */
 function venn(k = 2, layout: 'overlap' | 'nested' = 'overlap', universe = false): Json {
   const ids = SET_IDS.slice(0, k)
   const ins = layout === 'overlap' ? combos(ids) : ids.map((_, i) => ids.slice(0, i + 1))
@@ -169,7 +146,6 @@ function venn(k = 2, layout: 'overlap' | 'nested' = 'overlap', universe = false)
   }
 }
 
-/** 図を書き換えて返す。 */
 function edit(fig: Json, mutate: (f: Json) => void) {
   mutate(fig)
   return fig
@@ -179,12 +155,10 @@ const GOOD_TOPIC = 931
 const BAD_TOPIC = 947
 const BAD_FIG = 58
 
-/** 決まりに従う図の論点と、調べたい図だけを id 58 として持つ論点を並べて描く。 */
 function drawWith(target: Json) {
   return drawRaw({ id: BAD_FIG, after: 'explanation', caption: CAPTION, ...target })
 }
 
-/** 決まりに従う図の論点と、figures[] の 2 つ目に調べたい図をそのまま（id・after・caption も書いたとおりに）持つ論点を並べて描く。 */
 function drawRaw(figure: Json) {
   workspace([
     { topicId: GOOD_TOPIC, term: '決まりに従う図', figures: [{ id: 1, after: 'explanation', caption: CAPTION, ...blocks() }] },
@@ -197,24 +171,20 @@ function drawRaw(figure: Json) {
   return render()
 }
 
-/** 決まりに従う図の論点と、中身をそのままの文字列で書いた論点 BAD_TOPIC のファイルを並べて描く。 */
 const BAD_FILE = `${BAD_TOPIC}-調べる図.json`
 function drawFile(content: string) {
   return drawFileAt((file) => fs.writeFileSync(file, content))
 }
-/** 決まりに従う図の論点と並べて、論点 BAD_TOPIC のファイルの場所 file を setup で作り（OS の段で読めない物も）、描く。 */
 function drawFileAt(setup: (file: string) => void, extra: string[] = []) {
   workspace([{ topicId: GOOD_TOPIC, term: '決まりに従う図', figures: [{ id: 1, after: 'explanation', caption: CAPTION, ...blocks() }] }])
   setup(path.join(ws, DATA, 'material_figures', BAD_FILE))
   return render(extra)
 }
 
-/** 終了 0 でなく、その図を描かず、その論点と図の番号を示し、理由の語（どれも）を示す。 */
 function expectStopped(target: Json, reasons: RegExp[], label: string) {
   expectStoppedRun(drawWith(target), reasons, label)
 }
 
-/** 描いた結果が、論点 BAD_TOPIC の図 BAD_FIG を描かずに止め、その図と理由を示したこと。 */
 function expectStoppedRun(r: { status: number | null; out: string }, reasons: RegExp[], label: string) {
   expect(r.status, `${label} 止まらずに終了 0 で終わった:\n${r.out}`).not.toBe(0)
   expect(fs.existsSync(svgPath(BAD_TOPIC, BAD_FIG)), `${label} 止めるべき図が描かれている`).toBe(false)
@@ -223,14 +193,12 @@ function expectStoppedRun(r: { status: number | null; out: string }, reasons: Re
   for (const reason of reasons) expect(r.out, `${label} 理由を示していない（${reason}）`).toMatch(reason)
 }
 
-/** 止めた上で、道具が例外で落ちずに（Python の traceback を出さずに）理由を示したこと。 */
 function expectStoppedClean(target: Json, reasons: RegExp[], label: string) {
   const r = drawWith(target)
   expectStoppedRun(r, reasons, label)
   expect(r.out, `${label} 例外で落ちている:\n${r.out}`).not.toMatch(/Traceback/)
 }
 
-/** 決まりに従う形の図を 1 つの論点に並べて描き、どれも描かれて終了 0 で終わる。 */
 function expectDrawn(targets: [string, Json][]) {
   workspace([
     {
@@ -244,7 +212,6 @@ function expectDrawn(targets: [string, Json][]) {
   targets.forEach(([label], i) => expect(fs.existsSync(svgPath(BAD_TOPIC, i + 1)), `${label} が描かれていない:\n${r.out}`).toBe(true))
 }
 
-/** 項目の理由は型ごとの項目の語（仕様書の語）か配列名（JSON のキー）で示す。 */
 const ITEM: Record<string, RegExp> = {
   steps: /段|stages/,
   cycle: /段|stages/,
@@ -253,7 +220,6 @@ const ITEM: Record<string, RegExp> = {
   timeline: /出来事|events/,
   venn: /領域|regions/,
 }
-/** 型ごとの項目の配列の名前と、決まりに従う図。 */
 const ITEM_TYPES: [string, string, () => Json][] = [
   ['steps', 'stages', () => steps(5)],
   ['cycle', 'stages', () => cycle(5)],
@@ -447,7 +413,6 @@ describe('型ごとの形が図の仕様書に合わない図は描かずに止�
     expectDrawn(ITEM_TYPES.map(([type, key, make]) => [type, edit(make(), (f) => { f[key][1].label = '名前\n一言の\n続き' })]))
   })
 
-  /** 名前の欄の欠け方（欄が無い・null・空・空白だけ）。 */
   const ABSENT: [string, (o: Json, key: string) => void][] = [
     ['欄が無い', (o, key) => delete o[key]],
     ['null', (o, key) => { o[key] = null }],
@@ -715,7 +680,6 @@ describe('型ごとの形が図の仕様書に合わない図は描かずに止�
     ])
   })
 
-  /** 絵記号を置ける所（箱・登場人物・段階図と循環の段・層・分解する物・部位）に icon を書いた図。 */
   const ICON_PLACES: [string, (icon: unknown) => Json][] = [
     ['箱と矢印の箱', (icon) => edit(blocks(), (f) => { f.nodes[1].icon = icon })],
     ['手順の登場人物', (icon) => edit(sequence(), (f) => { f.actors[0].icon = icon })],
@@ -759,7 +723,6 @@ describe('型ごとの形が図の仕様書に合わない図は描かずに止�
     ]
     expectDrawn(VOCAB.flatMap((name) => ICON_PLACES.map(([place, make]) => [`${place} の ${name}`, make(name)] as [string, Json])))
   })
-  /** 論点 BAD_TOPIC で、決まりに従う図 1 のほかに SVG が無いこと（id が整数でない図の SVG の名前は決まらないので、名前で探さない）。 */
   const onlyFirstDrawn = () =>
     !fs.existsSync(path.join(ws, OUT)) ||
     fs.readdirSync(path.join(ws, OUT)).filter((f) => f.startsWith(`${BAD_TOPIC}-`) && f !== `${BAD_TOPIC}-1.svg`).length === 0
@@ -982,7 +945,6 @@ describe('型ごとの形が図の仕様書に合わない図は描かずに止�
     expectStoppedClean(edit(chart(2, 'bar', 4), (f) => { f.series[0].values[1] = '区分1' }), [/series|系列/, /数値|values/], 'カテゴリの軸でカテゴリ名')
   })
 
-  /** 縦の補助線と注記。 */
   const vline = (x: unknown) => ({ x, label: '補助線' })
   const note = (x: unknown) => ({ x, y: 300, text: '注記' })
 
@@ -1081,7 +1043,6 @@ describe('型ごとの形が図の仕様書に合わない図は描かずに止�
     for (const id of [1, 10000, 2, 3]) expect(fs.existsSync(svgPath(BAD_TOPIC, id)), `図 ${id} が描かれていない:\n${r.out}`).toBe(true)
   })
 
-  /** ファイルの階層で止めた実行が、そのファイルと理由を示し、例外で落ちず、終了 0 でないこと。 */
   function expectFileStopped(content: string | ((file: string) => void), reasons: RegExp[], label: string, extra: string[] = []) {
     const r = typeof content === 'string' ? drawFile(content) : drawFileAt(content, extra)
     expect(r.status, `${label} 止まらずに終了 0 で終わった:\n${r.out}`).not.toBe(0)
@@ -1118,8 +1079,6 @@ describe('型ごとの形が図の仕様書に合わない図は描かずに止�
     for (const [label, setup, extra] of osCases) expectFileStopped(setup, [/JSON/], label, extra)
   })
 
-  /** 決まりに従う図 1 枚の論点のファイルの最上位に、図の仕様書が読まない欄 deep を足し、ファイル全体の入れ子を depth 段にする
-   *  （最上位の辞書を 1 段目とし、配列か辞書に入るごとに 1 段足す。deep の値が 2 段目から depth 段目）。 */
   const nestedFile = (kind: '配列' | '辞書', depth: number) => {
     const k = depth - 1
     const deep = kind === '配列' ? `${'['.repeat(k)}${']'.repeat(k)}` : `${'{"a": '.repeat(k - 1)}{}${'}'.repeat(k - 1)}`

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import type { Db } from '../../src/server/lib/db'
 import { buildQuestions, compareExam, dedupe, snapshotOf, type QuestionRow } from '../../src/server/lib/session-builder'
 
-/** 偽の行。DB は触らず、buildQuestions が受け取る db の all/get を差し替える。 */
 function row(over: Partial<QuestionRow> & { id: string; exam: string }): QuestionRow {
   return {
     text: `${over.id} の本文`,
@@ -25,7 +24,6 @@ function row(over: Partial<QuestionRow> & { id: string; exam: string }): Questio
 
 type Handler = { match: RegExp; rows: unknown[] }
 
-/** SQL の本文で応答を切り替える偽の db。発行された SQL も記録する。 */
 function fakeDb(handlers: Handler[]) {
   const dialect = new SQLiteSyncDialect()
   const calls: { sql: string; params: unknown[] }[] = []
@@ -45,13 +43,10 @@ const MASTERED = /ROW_NUMBER\(\) OVER/
 const FETCH = /SELECT DISTINCT q\.id/
 const REVIEW = /MAX\(sq\.answered_at\)/
 const TIMES = /SELECT id, content_key AS contentKey/
-/** 理解度の表（progress）とその段階（status）を引く SQL ＝ 理解度が低い論点の過去問。 */
 const WEAK = /(progress[\s\S]*status)|(status[\s\S]*progress)/
 
 const base = { size: 20, masteredStreak: 3, fieldRatio: { テクノロジ系: 45 } }
 
-/** 分野の指定（SQL のパラメータに入った分野名）で絞って返す偽の db。
- *  ランダム構成の模試は分野ごとに引くので、分野で絞られた結果を返す必要がある。 */
 function fakeDbByField(rows: QuestionRow[]) {
   const dialect = new SQLiteSyncDialect()
   const names = [...new Set(rows.map((x) => x.field).filter((f): f is string => !!f))]
@@ -196,7 +191,6 @@ describe('buildQuestions（出題の組み立て）', () => {
     ]
     const { db, find } = fakeDb([{ match: FETCH, rows }])
     const built = await buildQuestions(db, 'u-1', { ...base, kind: 'mock', exam: '2024r06', size: 100 })
-    // 同じ content_key が 2 問あっても畳まないので、その回の過去問の件数（3 問）がそのまま出る
     expect(built.questions).toHaveLength(rows.length)
     expect(built.questions.map((q) => q.number)).toEqual([1, 2, 3])
     expect(built.sourceExam).toBe('2024r06')
@@ -279,7 +273,6 @@ describe('snapshotOf（出題時の内容）', () => {
     expect(flat).toContain('出題時の問題文')
     expect(flat).toContain('選択肢ウの本文')
     expect(flat).toContain('出典：令和6年度 ITパスポート試験 問7')
-    // 正解は「値」として入る（選択肢の記号は鍵なので、値としての一致を見る）
     expect(flat).toMatch(/:\s*\\?"ウ\\?"/)
   })
 })

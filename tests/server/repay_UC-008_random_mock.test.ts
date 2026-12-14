@@ -1,6 +1,3 @@
-/** UC-008 ランダム構成の模試の出題の組み立て（REQ-107・REQ-108）。
- *  session-builder.test.ts と同じく、DB は触らず buildQuestions が受け取る db の all/get を差し替える。 */
-
 import type { SQL } from 'drizzle-orm'
 import { SQLiteSyncDialect } from 'drizzle-orm/sqlite-core'
 import { describe, expect, it } from 'vitest'
@@ -27,12 +24,9 @@ function row(over: Partial<QuestionRow> & { id: string; exam: string }): Questio
 
 type Handler = { match: RegExp; rows: unknown[] }
 
-/** 定着した問題（連続正解）を引く SQL。 */
 const MASTERED = /ROW_NUMBER\(\) OVER/
-/** 範囲の過去問を引く SQL。 */
 const FETCH = /SELECT DISTINCT q\.id/
 
-/** SQL の本文で応答を切り替える偽の db。範囲の過去問は、分野の名前が束ねられていればその分野だけを返す。 */
 function fakeDb(questions: QuestionRow[], handlers: Handler[] = []) {
   const dialect = new SQLiteSyncDialect()
   const calls: { sql: string; params: unknown[] }[] = []
@@ -54,7 +48,6 @@ const FIELD = 'テクノロジ系'
 const tech = (n: number) => row({ id: `t-${n}`, exam: '2024r06', number: n, contentKey: `ck-t${n}`, field: FIELD })
 const unclassified = (n: number) => row({ id: `n-${n}`, exam: '2024r06', number: n, contentKey: `ck-n${n}`, field: null })
 
-/** ランダム構成（回を指定しない模試）。連続正解の回数は呼び出し側の設定値。 */
 const random = (size: number) => ({ kind: 'mock' as const, size, masteredStreak: 3, fieldRatio: { [FIELD]: size } })
 
 describe('ランダム構成の模試の出題（buildQuestions。UC-008）', () => {

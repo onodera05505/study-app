@@ -124,13 +124,17 @@
   "br_pattern": "@covers\\s+(BR-\\d{3})(?!\\d)",
   "comments": {
     "dirs": [
-      "src/shared",
-      "src/server",
+      "src",
       "portal/src",
       "portal/static",
-      "src/client",
       "scripts",
-      "tests/support"
+      "tests"
+    ],
+    "allow": [
+      {
+        "pattern": "^@vitest-environment \\S+$",
+        "reason": "vitest が、そのファイルのテストを回す環境をこのコメントから読む"
+      }
     ]
   },
   "entry": {

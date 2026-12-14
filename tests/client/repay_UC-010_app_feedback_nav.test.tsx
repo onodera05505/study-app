@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/** App の外枠から見た添え先。まだ学びの画面を開いていない状態でフィードバックの画面へ移っても、
- *  フィードバックの画面自身が添え先にならないことを見る。
- *
- *  立ち上げ方は tests/client/update_bar.test.tsx と同じ（1 件ごとに resetModules、fetch は偽物）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -25,7 +20,6 @@ const ME = {
   visits: { today: '2026-09-29', streak: 1, longest: 1, total: 1 },
 }
 
-/** 画面が取りに行く一覧は空で返す（中身はこの検査の対象ではない）。 */
 function apiBody(url: string): unknown {
   if (url.includes('version.json')) return STAMP
   if (url.includes('/auth/config')) return SSO_CONFIG
@@ -40,7 +34,6 @@ function apiBody(url: string): unknown {
   return {}
 }
 
-/** name を持つトークン（署名は読まない）。 */
 function jwtWith(payload: Record<string, unknown>): string {
   const b64 = (s: string) =>
     btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -71,7 +64,6 @@ async function teardown() {
   container = null
 }
 
-/** 画面を開く（MemoryRouter は初期の場所しか見ないので、根ごと作り直して描く）。 */
 async function open(entry: string) {
   await teardown()
   container = document.createElement('div')
@@ -105,7 +97,6 @@ describe('添え先を覚えていない状態での移動（UC-010）', () => {
 
     await open('/feedback')
     expect(container!.querySelector('textarea'), 'フィードバックの画面が描かれていない').not.toBeNull()
-    // フィードバックの画面自身は添え先にならない
     expect(lastPageMod.getLastPage()).toBeNull()
   })
 })

@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/** フィードバックの画面（UC-010 の表 1・表 2）。添え先の見せ方と添える・添えないの選択、下書き、
- *  送る操作の可否、受付後の片付けと導線、送信の失敗と重ねた送信を見る。
- *
- *  送信先（サーバ）は偽物にして、呼ばれた回数と送信の本体を読む。端末の記憶は jsdom の
- *  Storage をそのまま使い、「画面を離れて戻る」は描いた根を空にしてから描き直して表す。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -25,7 +19,6 @@ const JAPANESE = /[ぁ-んァ-ヶ一-龥]/
 type Reply = { status?: number; body: unknown }
 type Call = { url: string; init?: RequestInit }
 
-/** 呼ばれた (url, init) を集める偽の fetch。`replyOf` が Promise を返せば、それが解けるまで応答しない。 */
 function stubApi(replyOf: (call: Call) => Reply | Promise<Reply>) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -39,11 +32,9 @@ function stubApi(replyOf: (call: Call) => Reply | Promise<Reply>) {
 
 const accepted = (id = 'f-1') => stubApi(() => ({ status: 201, body: { id } }))
 
-/** 送信（POST /api/feedback）だけを数える。 */
 const posts = (calls: Call[]) => calls.filter((c) => c.url.includes('/feedback') && c.init?.method === 'POST')
 const sentBody = (call: Call) => JSON.parse(String(call.init?.body)) as Record<string, unknown>
 
-/** フィードバックの画面と、添え先の行き先になる画面（目印の文字だけ）を持つ経路で描く。 */
 async function draw(entry = '/feedback') {
   await act(async () => {
     root.render(
@@ -61,7 +52,6 @@ async function draw(entry = '/feedback') {
   })
 }
 
-/** 画面を離れる（描いた物を空にする）。戻るのは draw()。 */
 async function leave() {
   await act(async () => {
     root.render(null)
@@ -73,7 +63,6 @@ function button(re: RegExp): HTMLButtonElement | null {
     null) as HTMLButtonElement | null
 }
 
-/** 文字で導線（リンクかボタン）を探す。 */
 function lead(re: RegExp): HTMLElement | null {
   return ([...container.querySelectorAll('a, button')].find((el) => re.test(el.textContent ?? '')) ??
     null) as HTMLElement | null
@@ -83,7 +72,6 @@ function input(): HTMLTextAreaElement | HTMLInputElement | null {
   return container.querySelector('textarea') ?? container.querySelector<HTMLInputElement>('input[type="text"]')
 }
 
-/** React の制御された入力欄に文字を入れる。 */
 async function type(value: string) {
   const el = input()
   expect(el, '本文の入力欄が無い').not.toBeNull()
@@ -95,7 +83,6 @@ async function type(value: string) {
   })
 }
 
-/** フィードバックの種類を選ぶ操作（UC の主シナリオ #5）。 */
 const kindRadios = () => [...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
 async function chooseKind() {
   const radio = kindRadios()[0]
@@ -106,7 +93,6 @@ async function chooseKind() {
 }
 const kindChosen = () => kindRadios().some((r) => r.checked)
 
-/** 添える・添えないを選ぶ操作（契約 LastPage を送信に載せるかどうか）。 */
 const attachChooser = () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')
 async function chooseNotToAttach() {
   const box = attachChooser()
@@ -125,7 +111,6 @@ async function click(el: Element) {
   })
 }
 
-/** 送る操作。ボタンが無ければ null（送る操作そのものが無い状態として扱う）。 */
 async function trySend() {
   const btn = button(/送/)
   if (!btn) return null
@@ -139,7 +124,6 @@ async function send() {
   await click(btn!)
 }
 
-/** 画面の文字を要素ごとに集める（失敗の理由など「新しく出た文字」を差で見るのに使う）。 */
 function textNodes(): string[] {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
   const out: string[] = []
@@ -151,7 +135,6 @@ function textNodes(): string[] {
 }
 const newTexts = (before: string[]) => textNodes().filter((s) => !before.includes(s))
 
-/** 端末の記憶（localStorage・sessionStorage）のどこかに文字が残っているか。鍵の名前は見ない。 */
 function remembered(fragment: string): boolean {
   for (const store of [localStorage, sessionStorage]) {
     for (let i = 0; i < store.length; i++) {
@@ -162,7 +145,6 @@ function remembered(fragment: string): boolean {
   return false
 }
 
-/** 本文と種類をそろえて送る所まで進める。 */
 async function fillAndSend() {
   await chooseKind()
   await type(TYPED)
@@ -455,7 +437,6 @@ describe('送信の失敗と重ねた送信（UC-010）', () => {
 })
 
 describe('送信中に画面を離れたとき（UC-010）', () => {
-  /** 送信の応答を手で返す偽の fetch。返すまで送信中のまま止まる。 */
   function holdSend() {
     const calls: Call[] = []
     let settle!: (outcome: Reply | 'network') => void
@@ -472,7 +453,6 @@ describe('送信中に画面を離れたとき（UC-010）', () => {
     return { calls, settle: async (o: Reply | 'network') => act(async () => settle(o)) }
   }
 
-  /** 送信を取り消していない（中断の合図が立っていない）。 */
   const notAborted = (call: Call) => (call.init?.signal as AbortSignal | undefined)?.aborted !== true
 
   // @covers REQ-349#left-then-accepted

@@ -1,11 +1,3 @@
-/** ロードマップのデータを組み立て直す入口（buildRoadmap ＝ `python3 scripts/build_roadmap.py --data <学びの置き場> [--max] [--per-day] [--min-per-goal]`）。
- *  UC-030
- *
- *  仕込みは足場（UC-030_roadmap_fixture.ts）が一時の作業場の学びの置き場に書く。契約の例が指す fixture（tests/fixtures/roadmap-build-*）は
- *  同じ相対パスのまま作業場へ写して呼ぶ。学びの鍵は、日で束ねる学びとして itc、章で束ねて印を持つ学びとして eng を登録簿から借りる。
- *  候補の重み（source_count）を ID の順に下げてあるので、設定が何も効かなければ重みの上位から上限の数だけが単位になる。
- *  断ったときの理由は標準出力、警告は標準出力か標準エラーのどちらかで見る（契約の先頭の決まり）。 */
-
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -31,14 +23,12 @@ vi.setConfig({ testTimeout: 120_000 })
 
 afterEach(cleanup)
 
-/** 止まり、何も書き出さず（置き場の状態が組み立ての前のまま）、標準出力に shown を示したこと。 */
 function expectStopped(b: Built, shown: string[], where: string) {
   expect(b.status, `${where}: 終了 1 で止まらない:\n${b.out}`).toBe(1)
   expect(b.after, `${where}: 置き場に書き出しか書き換えがある`).toEqual(b.before)
   for (const s of shown) expect(b.stdout, `${where}: 標準出力に「${s}」を示していない:\n${b.out}`).toContain(s)
 }
 
-/** 止まらずに書き出したこと。 */
 function expectBuilt(b: Built, where: string) {
   expect(b.status, `${where}: 組み立てが終了 0 で終わらない:\n${b.out}`).toBe(0)
   expect(b.roadmap, `${where}: ロードマップのデータが書き出されていない`).not.toBeNull()
@@ -139,7 +129,6 @@ describe('UC-030 章で束ねるのに章の名前か印を欠く候補があれ
   // @covers REQ-533#chapter-missing-before-tier-outside
   it('章の名前を欠く候補と段に無い印の候補が両方あれば、章の名前を欠く候補の名前を示して止め、印の候補の名前は示さない', () => {
     const cands = chapterCandidates(COUNT)
-    // 印の候補を候補の並びで先に置き、候補の順ではなく条件の順で決まることを見る
     cands[1].tier = Math.max(...levels) + 1
     delete cands[4].chapter
     const b = buildRoadmap('eng', cands, chapterConfig(COUNT))
@@ -252,7 +241,6 @@ describe('UC-030 単位の前提の候補は上限を超えても単位に含め
 describe('UC-030 前提が後ろに来る単位を警告として示す', () => {
   // @covers REQ-537#prereq-behind-warned
   it('並べ終えた学ぶ順で前提の単位が自分より後ろにある単位があれば、ロードマップのデータを書き出し、その単位と前提の単位の名前を示す', () => {
-    // 互いを前提にし合う 2 つの単位は、どう並べてもどちらかの前提が後ろに来る
     const cands = dayCandidates(8)
     cands[1].prereq = [ID(3)]
     cands[2].prereq = [ID(2)]
@@ -263,7 +251,6 @@ describe('UC-030 前提が後ろに来る単位を警告として示す', () => 
 })
 
 describe('UC-030 書き手の教材の束があれば束の割り当てを作り直さない', () => {
-  /** 書き手の教材の束と、前からある束の割り当て（ロードマップに載らない名前を持たせて、作り直しと見分ける）。 */
   const files = {
     'materials/bundle_01.json': {
       bundle: 'bundle_01',
@@ -296,14 +283,12 @@ describe('UC-030 書き手の教材の束があれば束の割り当てを作り
 })
 
 describe('UC-030 上限・1 回の論点数・到達基準ごとの数・回の束ね方の決め方', () => {
-  /** 到達基準 1 の重い候補 9 つと、到達基準 2 の軽い候補 3 つ。 */
   function twoGoals(): Candidate[] {
     const cands = dayCandidates(12)
     for (const c of cands.slice(9)) c.goals = [2]
     return cands
   }
   const goal2 = (b: Built) => unitsOf(b).filter((u) => (u.goals as number[]).includes(2)).length
-  /** 学ぶ順と 1 回の論点数から決まる日に、各単位の日が一致すること。 */
   const expectPerDay = (b: Built, perDay: number, where: string) => {
     for (const u of unitsOf(b))
       expect(u.day, `${where}: 学ぶ順 ${u.order} の日が 1 回 ${perDay} 論点の日でない`).toBe(Math.ceil(u.order / perDay))

@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/** 論点の画面（UC-002）の、過去問の図の書き起こし・過去問の図の切り替え・論点ドリルを始める。
- *  本物の React で描く。
- *
- *  サーバの応答は fetch を偽物にして与える（形は UC-002 の getTopicDetail の response と、
- *  UC-004 の startSession の response）。図の切り替えは、切り替える手段の名前（原寸へ／画面幅へ）が
- *  入れ替わることで観測する（実際の寸法は BR-035 が持たない）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -66,7 +59,6 @@ let container: HTMLElement
 let root: Root
 let posted: { path: string; body: unknown }[] = []
 
-/** 応答を決める偽の fetch。POST は経路と本文を `posted` に残す。 */
 function stubApi(questions: unknown[]) {
   vi.stubGlobal('fetch', async (raw: string, init?: RequestInit) => {
     const url = new URL(String(raw), 'http://localhost')
@@ -111,7 +103,6 @@ async function draw() {
 
 const text = () => container.textContent ?? ''
 
-/** 過去問の図の表示を切り替える手段（原寸へ・画面幅へ）。名前で引く。 */
 const toFullSize = () => container.querySelector<HTMLElement>('[aria-label="図を原寸で表示する"]')
 const toFitWidth = () =>
   [...container.querySelectorAll<HTMLElement>('[aria-label]')].find((el) =>
@@ -138,9 +129,6 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-/* ---------- 過去問の図の書き起こし（REQ-266） ---------- */
-
-/** 画像の無い図（書き起こしが本体として出る）を 1 問だけ持つ論点を描く。 */
 async function drawTranscript(src: string) {
   stubApi([question(1, { hasFigure: 1, figureImage: null, figureDescription: src })])
   await draw()
@@ -161,7 +149,6 @@ describe('過去問の図の書き起こし（UC-002）', () => {
       ['ガム', '100'],
       ['せんべい', '250'],
     ])
-    // 記法の区切り（| や ---）は文字のまま出ない
     expect(text()).not.toContain('| ---')
   })
 
@@ -173,16 +160,12 @@ describe('過去問の図の書き起こし（UC-002）', () => {
       (el.textContent ?? '').includes(lines.join('\n')),
     )
     expect(holders.length, '囲みの中身が、行の並びと字下げを保ったひと続きで示されていない').toBeGreaterThan(0)
-    // 4 行すべてを持つ最も内側の要素が 1 つの囲みで、その中身は書かれた行そのもの
     const inner = holders.filter((el) => !holders.some((o) => o !== el && el.contains(o)))
     expect(inner, '囲みが 1 つにまとまっていない').toHaveLength(1)
     expect((inner[0].textContent ?? '').replace(/\n$/, '')).toBe(lines.join('\n'))
-    // 囲みの記法（```）は文字のまま出ない
     expect(text()).not.toContain('```')
   })
 })
-
-/* ---------- 過去問の図を押す（REQ-267 / BR-035） ---------- */
 
 describe('過去問の図の切り替え（UC-002）', () => {
   const withImage = () =>
@@ -221,8 +204,6 @@ describe('過去問の図の切り替え（UC-002）', () => {
     expect(container.querySelector(`img[src="${FIGURE_SRC}"]`)).not.toBeNull()
   })
 })
-
-/* ---------- 論点ドリルを始める（REQ-273） ---------- */
 
 describe('論点の教材から論点ドリルを始める（UC-002）', () => {
   // @covers REQ-273#start-from-material-sends-this-topic

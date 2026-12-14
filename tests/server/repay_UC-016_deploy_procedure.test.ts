@@ -19,26 +19,9 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import viteConfig from '../../vite.config'
 
-/**
- * UC-016 配備の手続き（学び側 `scripts/deploy-pages.sh <key>`・まなびば `scripts/deploy_portal.sh`）が、
- * 版の印を配信物に書き出してから、プロジェクトが固定した版の配備の道具で配信すること（REQ-224〜226・351・352）。
- *
- * 手続きは本物を回し、外の世界だけを偽物にする。リポジトリの写し（影の根）を一時の場所に作り、
- * - 配備の道具（wrangler）: 固定した版の位置（影の根の node_modules の wrangler）に置く偽物と、それ以外の版
- *   （PATH の wrangler と、npx が取りに行く版）の偽物を分け、どちらが呼ばれたかと、配信に渡された配信物の
- *   版の印（`version.json`。契約 fetchVersionStamp の wire の path）を記録する
- * - 組み立ての道具（vite）: 偽物が `public/` の中身と、入力ごとの目印を入れた入口を配信物に置く
- * - curl: 外へ出さずに記録する
- * 本物の配信先には届かない（偽物が受けるだけで、本物の道具が呼ばれても無効のトークンと届かない代理で失敗する）。
- *
- * 影の根は、書き込みうる場所（scripts・public・src・portal）を写し、それ以外を元の場所へのリンクにする。
- * 配信物と組み立ての出力の置き場（dist など）は写さず、手続きが新しく作る。
- */
-
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
 const LEARNING_KEY = 'ip'
 
-/** 写す（書き込まれても元に響かない）場所と、影の根に置かない場所。 */
 const COPIED = new Set(['scripts', 'public', 'src', 'portal'])
 const PROVIDED = ['.harness']
 const git = (cwd: string, args: string[], input?: string) => {
@@ -66,13 +49,11 @@ const copyTracked = (top: string, root: string) => {
 const BUILD_OUT = viteConfig.build?.outDir
 if (!BUILD_OUT) throw new Error('組み立ての出力の置き場が vite の設定に無い')
 
-/** 固定した版の値の正本は package-lock.json（REQ-351 の検証しない。偽物が --version に答えるのに使うだけ）。 */
 const PINNED_VERSION = (
   JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8')) as { packages: Record<string, { version?: string }> }
 ).packages['node_modules/wrangler']?.version ?? '0.0.0'
 const ACCOUNT = (JSON.parse(readFileSync(join(ROOT, 'scripts', 'pages_projects.json'), 'utf8')) as { account_id: string }).account_id
 
-/** 偽の wrangler。tool は 'pinned'（固定した版の位置に置いた物）か 'unpinned'（別の版）。 */
 const wranglerStub = (tool: 'pinned' | 'unpinned') => `#!/usr/bin/env node
 const fs = require('node:fs')
 const path = require('node:path')
@@ -149,8 +130,6 @@ fs.appendFileSync(process.env.STUB_LOG, JSON.stringify(entry) + '\\n')
 process.exit(0)
 `
 
-/** 偽の vite。build で配信物の置き場を作り、public の中身と目印（STUB_CONTENT）を入れた入口を置く。
- *  STUB_BLOCK_STAMP=1 のときは配信物の version.json の位置を書き込めない形（ディレクトリ）にする。 */
 const VITE_STUB = `#!/usr/bin/env node
 const fs = require('node:fs')
 const path = require('node:path')
@@ -170,8 +149,6 @@ if (process.env.STUB_BLOCK_STAMP === '1') fs.mkdirSync(path.join(out, 'version.j
 process.exit(0)
 `
 
-/** 偽の npx。本物と同じく、今いる場所から上へ node_modules/.bin を探して見つかればそれを使い、
- *  無ければ（取りに行くのを止められていなければ）別の版を取りに行く。wrangler 以外は本物の npx に渡す。 */
 const NPX_STUB = `#!/usr/bin/env bash
 orig=("$@")
 no_install=0
@@ -208,8 +185,6 @@ for a in "$@"; do [ "$a" = -w ] && { printf '200'; exit 0; }; done
 printf '{}'
 `
 
-/** 影の根を、リポジトリの索引の並び（追跡する物）だけを持ち、履歴（コミット）を持たない git の作業ツリーにする。
- *  版を見分ける元の値（git の履歴）は読めず、追跡の確かめ（文書の検査・登録簿の整合）はリポジトリと同じ答えになる。 */
 const withoutHistory = (root: string) => {
   git(root, ['init', '-q'])
   git(root, ['update-index', '-z', '--index-info'], git(ROOT, ['ls-files', '-s', '-z']))
@@ -227,10 +202,8 @@ const writeExecutable = (path: string, body: string) => {
   chmodSync(path, 0o755)
 }
 
-/** 作った影の根（終わったら消す）。 */
 const shadows: string[] = []
 
-/** リポジトリの影の根を作る。 */
 const makeShadow = (name: string, opts: ShadowOptions): Shadow => {
   const dir = mkdtempSync(join(tmpdir(), `uc016-${name}-`))
   shadows.push(dir)
@@ -245,7 +218,6 @@ const makeShadow = (name: string, opts: ShadowOptions): Shadow => {
   for (const entry of opts.noHistory ? PROVIDED : ['.git', ...PROVIDED]) {
     if (existsSync(join(ROOT, entry))) symlinkSync(join(ROOT, entry), join(root, entry))
   }
-  // まだ版の印が無い状態から始める（一度も配信していない）
   rmSync(join(root, 'public', 'version.json'), { recursive: true, force: true })
   if (opts.stampBlocked) mkdirSync(join(root, 'public', 'version.json'))
 
@@ -287,7 +259,6 @@ const REAL_NPX = (process.env.PATH ?? '')
   .map((p) => join(p, 'npx'))
   .find((p) => existsSync(p)) ?? 'npx'
 
-/** 影の根で配備の手続きを 1 回回す。content は組み立ての道具が配信物に入れる目印（中身の違い）。 */
 const runDeploy = (shadow: Shadow, script: string, args: string[], content: string, opts: ShadowOptions): Promise<Run> =>
   new Promise((resolve) => {
     writeFileSync(shadow.log, '')
@@ -326,7 +297,6 @@ const runDeploy = (shadow: Shadow, script: string, args: string[], content: stri
 
 const deploysOf = (r: Run) => r.log.filter((e) => e.deploy !== undefined)
 const wranglerCalls = (r: Run) => r.log.filter((e) => e.tool === 'pinned' || e.tool === 'unpinned')
-/** 配信に渡された配信物の版の印（契約 fetchVersionStamp の versionStamp の形）。読めなければ null。 */
 const stampOf = (r: Run): { build: string; at?: string } | null => {
   const deployed = deploysOf(r)
   const raw = deployed[deployed.length - 1]?.deploy?.versionJson
@@ -354,28 +324,22 @@ beforeAll(async () => {
     for (const [runName, content] of contents) runs[runName] = await runDeploy(shadow, script, args, content, opts)
   }
   await Promise.all([
-    // 学び側: 1 回目（まだ印が無い）→ 中身を変えて 2 回目 → 同じ中身で 3 回目
     sequence('learning', { pinned: true }, 'deploy-pages.sh', [LEARNING_KEY], [
       ['learningFirst', 'content-a'],
       ['learningNext', 'content-b'],
       ['learningSameAgain', 'content-b'],
     ]),
-    // 版を見分ける元の値（git の履歴）が読めない配備で、同じ中身を 2 回（追跡する物の索引はある）
     sequence('learning-nohistory', { pinned: true, noHistory: true }, 'deploy-pages.sh', [LEARNING_KEY], [
       ['noSourceFirst', 'content-a'],
       ['noSourceAgain', 'content-a'],
     ]),
-    // 版の印を配信物に書き出せない配備
     sequence('learning-blocked', { pinned: true, stampBlocked: true }, 'deploy-pages.sh', [LEARNING_KEY], [['stampBlocked', 'content-a']]),
-    // 固定した版の道具が入っていない配備（別の版だけが PATH と npx の先にある）
     sequence('learning-unpinned', { pinned: false }, 'deploy-pages.sh', [LEARNING_KEY], [['learningUnpinned', 'content-a']]),
     sequence('portal', { pinned: true }, 'deploy_portal.sh', [], [['portal', 'content-a']]),
     sequence('portal-unpinned', { pinned: false }, 'deploy_portal.sh', [], [['portalUnpinned', 'content-a']]),
   ])
 }, 600_000)
 
-/** 影の根を消す時間の上限。影の根は 1 つに数千のファイル（public の写しと、組み立ての道具がそれを写した配信物）を持ち、
- *  ほかのテストファイルと並行して回っているときは、消すのにフックの既定の上限より長く掛かる。 */
 const CLEANUP_TIMEOUT_MS = 120_000
 
 afterAll(async () => {

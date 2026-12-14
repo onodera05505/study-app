@@ -1,10 +1,3 @@
-/** 学習者役で測る道具の入口（UC-019・UC-028 の契約の `transport: local-store`・`direction: inbound` の操作）の
- *  標準出力を、契約の response と ToolError の形に照らすための読み方。
- *
- *  契約（contract.yaml）と共有の語彙（docs/_shared/components.yaml）は YAML なので、python の yaml で読んで JSON にする。
- *  形の照らし方は JSON Schema のうち契約が使う語（$ref・type・const・enum・pattern・minLength・minItems・minimum・maximum・
- *  required・properties・additionalProperties・items）だけを見る。properties に無い欄は、additionalProperties に形があるときだけ見る
- *  （契約は response に欄が足されることを禁じていない）。 */
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,8 +7,6 @@ export type Json = any
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const SHARED = path.join(ROOT, 'docs/_shared/components.yaml')
 
-/** YAML を 1.2 の読み方（真偽は true・false だけ）で読み、日付は文字列のまま JSON にする。
- *  python の yaml の既定は 1.1 の読み方で、欄の名前 no を false に読んでしまう。 */
 const LOAD_YAML = [
   'import json, re, sys, yaml',
   'class L(yaml.SafeLoader): pass',
@@ -26,7 +17,6 @@ const LOAD_YAML = [
 
 export type Contract = { file: string; schemas: Record<string, Json>; operations: Record<string, Json>; shared: Record<string, Json> }
 
-/** リポジトリからの相対パスで契約を読む。 */
 export function loadContract(rel: string): Contract {
   const file = path.join(ROOT, rel)
   const r = spawnSync(
@@ -47,7 +37,6 @@ function resolveRef(ref: string, c: Contract): Json {
   throw new Error(`読めない $ref: ${ref}`)
 }
 
-/** 値が契約の形に合わない所を挙げる（合えば空）。 */
 export function shapeErrors(v: Json, s: Json, c: Contract, at = '$'): string[] {
   if (s === undefined) return [`${at}: 形が無い`]
   if (s.$ref) {
@@ -85,7 +74,6 @@ export function shapeErrors(v: Json, s: Json, c: Contract, at = '$'): string[] {
   return out
 }
 
-/** 標準出力の全体が JSON 1 つとして読めればその値を、読めなければ undefined を返す（前後の空白だけを許す）。 */
 export function singleJson(stdout: string): { ok: boolean; value: Json } {
   try {
     return { ok: true, value: JSON.parse(stdout.trim()) }

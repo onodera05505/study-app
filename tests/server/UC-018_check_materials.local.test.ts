@@ -17,17 +17,12 @@ import {
   removeShadows,
 } from './UC-018_fixture'
 
-/** UC-018 資格対策の教材の門（checkMaterials ＝ `python3 scripts/check_materials.py`）の境界。
- *  門には影の根の中に作った小さな学び（UC-018_fixture.ts）を渡し、結果は標準出力の最後の機械向けの 1 行（契約の response）で読む。
- *  止める理由と警告は、種類と、論点の ID かファイル名が where か reason に出ることだけを見る（文の言い回しは見ない）。 */
-
 vi.setConfig({ testTimeout: 180_000 })
 
 afterAll(async () => {
   await removeShadows()
 })
 
-/** 契約の limits の値。 */
 const LIMITS = {
   quoteLength: 30,
   quoteStep: 10,
@@ -39,7 +34,6 @@ const LIMITS = {
   bundleGeneration: 'materials_v2',
 }
 
-/** 役割分担前の世代（materials_v2）で警告に当たらない教材（「出題」を含む見出しを持つ）。 */
 const goodV2 = (id: number, term = TOPICS.find((t) => t.id === id)!.term): Material => ({
   topic_id: id,
   term,
@@ -47,7 +41,6 @@ const goodV2 = (id: number, term = TOPICS.find((t) => t.id === id)!.term): Mater
   detail: `### 出題のされ方\n${term}の働きが問われます。\n\n### しくみ\n${term}は決められた手順で働きます。`,
 })
 
-/** 役割分担後の世代の手本の教材 1 を edit で変え、ほかの論点は手本のまま置く。 */
 function withTopic1(name: string, edit: (m: Material) => void, generation = 'materials_v3'): Learning {
   const l = makeLearning(name, { materials: false })
   const base = generation === 'materials_v2' ? goodV2 : goodMaterial
@@ -57,12 +50,10 @@ function withTopic1(name: string, edit: (m: Material) => void, generation = 'mat
   return l
 }
 
-/** 結果の行が読めたことを確かめて返す。 */
 function resultOf(r: GateRun) {
   expect(r.result, `機械向けの 1 行（契約の response）が最後の行に無い:\n${outOf(r)}`).not.toBeNull()
   return r.result!
 }
-/** 通した: 終了 0、exitCode 0、止める理由なし。 */
 function expectPassed(r: GateRun) {
   const res = resultOf(r)
   expect(r.code, outOf(r)).toBe(0)
@@ -70,7 +61,6 @@ function expectPassed(r: GateRun) {
   expect(res.stops, outOf(r)).toEqual([])
   return res
 }
-/** 止めた: 終了 1、exitCode 1、kind の止める理由が needle を挙げる。 */
 function expectStopped(r: GateRun, kind: string, needle: string) {
   const res = resultOf(r)
   expect(r.code, outOf(r)).toBe(1)
@@ -78,19 +68,16 @@ function expectStopped(r: GateRun, kind: string, needle: string) {
   expect(findings(res.stops, kind, needle).length, `${kind} で ${needle} を挙げていない:\n${JSON.stringify(res.stops)}`).toBeGreaterThan(0)
   return res
 }
-/** 警告した（止めない）: 終了 0、kind の警告が needle を挙げる。 */
 function expectWarned(r: GateRun, kind: string, needle = '1') {
   const res = expectPassed(r)
   expect(findings(res.warnings, kind, needle).length, `${kind} の警告で ${needle} を挙げていない:\n${JSON.stringify(res.warnings)}`).toBeGreaterThan(0)
   return res
 }
-/** 止める理由も警告も無く通した。 */
 function expectClean(r: GateRun) {
   const res = expectPassed(r)
   expect(res.warnings, outOf(r)).toEqual([])
   return res
 }
-/** 断った: 終了 0 でない、ToolError の code、止める理由と警告を返さない。 */
 function expectRefused(r: GateRun, code: string) {
   expect(r.code, outOf(r)).not.toBe(0)
   expect(r.refusal?.code, outOf(r)).toBe(code)
@@ -337,7 +324,6 @@ describe('UC-018 資格対策の教材を配る前に教材の門で確かめる
   })
 
   describe('誤った引数・登録簿に無いか資格対策でない学び・学びの外の世代・無い置き場は、何も確かめずに断る（REQ-315）', () => {
-    /** 壊れた教材を持つ、学び key の置き場を作る。 */
     const brokenLearning = (l: Learning, key: string) => {
       const dir = l.s.path(`w/data/${key}/materials_v3`)
       mkdirSync(dir, { recursive: true })

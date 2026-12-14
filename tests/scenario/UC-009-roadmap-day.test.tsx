@@ -1,23 +1,9 @@
 // @vitest-environment jsdom
-/** UC-009「学ぶ順に並んだ論点を回ごとに辿り、回ごとの確認を始める」の主シナリオ 1〜13 と成功時の事後条件を
- *  1 本で実行する写し（正常系のみ。取れないとき・端の単位・印を持つ学びは要件のテストが見る）。
- *
- *  対象は読み込み時に決まる（VITE_EXAM）ので、ロードマップ型にしてから読み込み直して描く。
- *  ロードマップ型ではロードマップが /topics に載る。
- *  画面を探す手がかりは次の 4 種だけにし、行き先の文字列や画面の作りは見ない:
- *  用語集の語（ロードマップ・単位・前回の続き・学び方の説明・フィードバック・理解度の 3 段階の名前）、
- *  登録簿の語（回の見出し「{day} 日目」・回ごとの確認「この日の確認」・回の数「全 {n} 日」）、
- *  要件が引用符で定める画面の語（「ここから」＝REQ-130・REQ-144）と UC の語（続きの導線）、
- *  要件が述べる導線を用語集の「単位」で呼んだ語（前の単位・次の単位＝REQ-139 の学ぶ順の前後の導線）。
- *  「先頭」は読む順（文書の順）で最初の単位より前、「並びの後」は読む順でその回の最後の単位より後と読む。
- *  1 日の単位数（3）と 1 回の問題数（6）は登録簿の値。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import targets from '../../src/shared/targets.json'
 
 type Unit = Record<string, unknown>
 
-/** 登録簿の補足の回（ID とラベル）。 */
 type RoadmapSpec = {
   extraRoundId: string
   extraRoundLabel: string
@@ -28,9 +14,7 @@ type RoadmapSpec = {
 }
 const ITC_SPEC = (targets as unknown as { itc: { roadmapSpec: RoadmapSpec } }).itc.roadmapSpec
 
-/** 単位の名前と副題には数字を入れない（画面に出る数値の断言とぶつからないように）。 */
 const NAMES = ['単位 甲', '単位 乙', '単位 丙', '単位 丁', '単位 戊', '単位 己', '単位 庚', '単位 辛', '単位 壬']
-/** 副題を持つ単位（名前とは分けて投入されている）。続きの導線の行き先（戊）と、その次（己）に持たせる。 */
 const SUBTITLES: Record<number, string> = { 4: '始めに押さえる見方', 5: '次に広げる見方' }
 const ID = (i: number) => 101 + i
 const dayOf = (i: number) => Math.floor(i / 3) + 1
@@ -50,7 +34,6 @@ const unit = (i: number, status: number | null): Unit => ({
   tier: null,
 })
 
-/** 9 単位・3 日。甲〜丁が理解なので 1 日目は全部理解、いま学ぶ位置（ここから）は戊。 */
 const STATUSES: (number | null)[] = [3, 3, 3, 3, 1, null, 2, null, null]
 const UNITS: Unit[] = STATUSES.map((st, i) => unit(i, st))
 
@@ -71,11 +54,9 @@ const EXTRA: Unit = {
   tier: null,
 }
 
-/** 単位の画面に出る教材の本文と確認問題の本文（単位ごとに別の文にして、移ったことを見る）。 */
 const MATERIAL = (name: string) => `${name} の教材の本文です。`
 const QUIZ = (name: string) => `${name} の確認問題の本文です。`
 
-/** 1 単位の教材と確認問題、学ぶ順の前後の単位（UC-002 の契約 getTopicDetail の形）。 */
 const detail = (i: number) => ({
   topic: {
     id: ID(i),
@@ -130,7 +111,6 @@ const detail = (i: number) => ({
   },
 })
 
-/** 各日の確認テスト（1 回 6 問）。1 日目は 2 回受けていて最高 5 問正解。 */
 const EXAMS = {
   exams: [
     { exam: 'itc-d01', examLabel: '1 日目', questions: 6, attempts: 2, bestScore: 5 },
@@ -203,7 +183,6 @@ function stubApi() {
 const CONTROLS = 'button, [role="button"], [role="link"], [role="radio"], summary, a, input[type="radio"]'
 const squash = (t: string | null | undefined) => (t ?? '').replace(/\s+/g, ' ').trim()
 const trimmed = (el: Element) => squash(el.textContent)
-/** 操作の名前（読み上げで分かる名前を先に、無ければ見えている文字）。 */
 const nameOf = (el: Element) => {
   const aria = el.getAttribute('aria-label')
   if (aria) return squash(aria)
@@ -211,14 +190,11 @@ const nameOf = (el: Element) => {
   if (labels && labels.length) return squash([...labels].map((l) => l.textContent).join(' '))
   return trimmed(el)
 }
-/** 読む順で a が b より前にある（b を含まない）。 */
 const before = (a: Node, b: Node) =>
   !a.contains(b) && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
 
-/** 単位の位置（並びに出ている方。続きの導線にも名前が出うるので、読む順で最後の出現を採る）。 */
 const at = (t: string, word: string) => t.lastIndexOf(word)
 
-/** その文を持つ最も内側の要素のうち、読む順で最後のもの。 */
 function innermost(host: HTMLElement, word: string): HTMLElement | null {
   const els = [...host.querySelectorAll<HTMLElement>('*')].filter(
     (el) => squash(el.textContent).includes(word) && ![...el.children].some((c) => squash(c.textContent).includes(word)),
@@ -226,7 +202,6 @@ function innermost(host: HTMLElement, word: string): HTMLElement | null {
   return els.length ? els[els.length - 1] : null
 }
 
-/** 並びの中の 1 単位の行: 名前を持つ要素から、ほかの単位の名前を含まない限り外へ広げた範囲。 */
 function rowOf(host: HTMLElement, name: string): HTMLElement {
   const others = [...NAMES, EXTRA_NAME].filter((n) => n !== name)
   let el = innermost(host, name)
@@ -239,7 +214,6 @@ function rowOf(host: HTMLElement, name: string): HTMLElement {
   return el
 }
 
-/** 理解度の段階の名前（用語集）。「理解」は他の 2 つに含まれるので、長いものから当てる。 */
 const STAGE = { 1: '未理解', 2: 'やや理解', 3: '理解' } as const
 const stageIn = (t: string) =>
   t.includes('やや理解') && !t.replace(/やや理解/g, '').includes('理解')
@@ -250,7 +224,6 @@ const stageIn = (t: string) =>
         ? '理解'
         : null
 
-/** 押したことで画面に増えた文（確かめが画面の中に出る作りでも読めるように、前後の差を採る）。 */
 const addedText = (before: string, after: string) => {
   let s = 0
   while (s < before.length && before[s] === after[s]) s++
@@ -269,7 +242,6 @@ type View = {
 }
 let view: View | null = null
 
-/** ロードマップ型（VITE_EXAM=itc）で読み込み直して App を描く。 */
 async function open(entry: string): Promise<View> {
   if (view) await view.close()
   vi.stubEnv('VITE_EXAM', 'itc')
@@ -334,14 +306,11 @@ afterEach(async () => {
   vi.unstubAllEnvs()
 })
 
-/** 回の見出し（登録簿の語）と回ごとの確認の語（登録簿）。 */
 const HEADING = (day: number) => ITC_SPEC.roundHeading.replace('{day}', String(day))
 const DAY_ONE = HEADING(1)
 const CHECK = ITC_SPEC.roundCheck
 const DAYS = 3
 
-/** 先頭（読む順で最初の単位より前）にある、論点へ移る導線。続きの導線は UC の語、
- *  行き先の語は「ここから」（REQ-144）・前回の続き（用語集）、または行き先の単位名。 */
 function leadGuides(v: View): HTMLElement[] {
   const first = rowOf(v.host, NAMES[0])
   return [...v.host.querySelectorAll<HTMLElement>(CONTROLS)].filter((el) => {
@@ -351,7 +320,6 @@ function leadGuides(v: View): HTMLElement[] {
   })
 }
 
-/** 理解度の操作（選ぶと記録される段階の名前を持つ操作）。 */
 const stageControls = (v: View) =>
   [...v.host.querySelectorAll<HTMLElement>(CONTROLS)].filter((el) =>
     (Object.values(STAGE) as string[]).includes(stageIn(nameOf(el)) ?? ''),
@@ -360,20 +328,17 @@ const stageControls = (v: View) =>
 describe('UC-009 学ぶ順に並んだ論点を回ごとに辿り、回ごとの確認を始める', () => {
   // @scenario UC-009
   it('ロードマップを開き、回ごとの並びから単位を開いて学ぶ順に読み進め、ロードマップへ戻って回ごとの確認を始める', async () => {
-    // step 1: 利用者がロードマップを開く
     let v = await open('/topics')
     expect(v.text(), 'ロードマップが出ていない').toContain(NAMES[0])
 
-    // step 2: 行ける先はロードマップとフィードバックに限られ、資格対策だけの画面には入れない
     expect(v.menuText(), 'ロードマップへの導線が無い').toContain('ロードマップ')
     expect(v.menuText(), 'フィードバックへの導線が無い').toContain('フィードバック')
     for (const word of ['練習', '模試', '演習', '履歴']) {
       expect(v.menuText(), `資格対策だけの語「${word}」が行ける先に出ている`).not.toContain(word)
     }
-    v = await open('/history') // 資格対策だけの画面（受験履歴）の場所
+    v = await open('/history')
     expect(v.text(), '資格対策だけの画面に入れてしまう').toContain(NAMES[0])
 
-    // step 3: システムが論点を学ぶ順に並べ、回ごとにまとめて回の順に、回の見出しを付けて示す
     v = await open('/topics')
     expect(countOf('/api/topics'), '単位の一覧を取りに行っていない').toBeGreaterThan(0)
     const map = v.text()
@@ -390,7 +355,6 @@ describe('UC-009 学ぶ順に並んだ論点を回ごとに辿り、回ごとの
       const head = map.lastIndexOf(HEADING(d), placed[(d - 1) * 3])
       expect(head, `${HEADING(d)} の見出しがその回の単位の前に無い`).toBeGreaterThan(d === 1 ? -1 : placed[(d - 1) * 3 - 1])
     }
-    // step 3: 各単位には名前と副題を分けて示し、理解度を段階の名前で示し、回の見出しの語は繰り返さない
     NAMES.forEach((name, i) => {
       const row = rowOf(v.host, name)
       const rowText = trimmed(row)
@@ -410,12 +374,10 @@ describe('UC-009 学ぶ順に並んだ論点を回ごとに辿り、回ごとの
       }
     })
 
-    // step 4: 理解した論点数と全体、回の数、連続記録を先頭に示す
     const lead = map.slice(0, placed[0])
     expect(lead, '理解した単位数と全単位数が先頭に出ていない').toMatch(/理解\s*4\s*[／/]\s*9/)
     expect(lead, '回の数が先頭に出ていない').toContain(ITC_SPEC.roundCount.replace('{n}', String(DAYS)))
     expect(lead, '連続記録が先頭に出ていない').toMatch(/連続\s*13\s*日/)
-    // step 4: 学び方の説明を畳んで添える
     const howTo = [...v.host.querySelectorAll<HTMLElement>(CONTROLS)].find((el) => nameOf(el).includes('学び方の説明'))
     expect(howTo, '学び方の説明が添えられていない').toBeTruthy()
     expect(before(howTo!, rowOf(v.host, NAMES[0])), '学び方の説明が先頭に無い').toBe(true)
@@ -423,19 +385,16 @@ describe('UC-009 学ぶ順に並んだ論点を回ごとに辿り、回ごとの
       howTo!.getAttribute('aria-expanded') === 'false' ||
       (howTo!.closest('details') !== null && !(howTo!.closest('details') as HTMLDetailsElement).open)
     expect(folded, '学び方の説明が畳まれていない').toBe(true)
-    // step 4: 最初の未理解の論点を「ここから」として示す（並びの中にだけ 1 つ）
     const here = map.indexOf('ここから', placed[0])
     expect(here, '「ここから」が並びに出ていない').toBeGreaterThan(-1)
     expect(here, '「ここから」が最初のまだ理解していない単位より前に付いている').toBeGreaterThan(placed[3])
     expect(here, '「ここから」が最初のまだ理解していない単位より後に付いている').toBeLessThan(placed[5])
     expect(map.indexOf('ここから', here + 1), '「ここから」が並びに 2 つ以上ある').toBe(-1)
 
-    // step 5: 先頭に論点へ移る導線として続きの導線を 1 つだけ示す（前回の続きが無いので行き先は「ここから」の単位）
     const guides = leadGuides(v)
     expect(guides.map(nameOf), '先頭の論点へ移る導線が続きの導線の 1 つだけになっていない').toHaveLength(1)
     expect(nameOf(guides[0]), '前回の続きが無いのに前回の続きの導線が出ている').not.toContain('前回の続き')
 
-    // step 6: 各回の単位の並びの後に、回ごとの確認の入口と問数、受けた回数・最高正解数を登録簿の語で示す
     expect(
       map.slice(placed[0]).split(CHECK).length - 1,
       `${CHECK}が回ごとに 1 つずつになっていない`,
@@ -456,15 +415,11 @@ describe('UC-009 学ぶ順に並んだ論点を回ごとに辿り、回ごとの
       }
     }
 
-    // step 7: 学ぶ順に入っていない補足の論点を末尾の別枠に示す
     expect(at(map, EXTRA_NAME), '補足の単位が出ていない').toBeGreaterThan(-1)
     expect(at(map, EXTRA_NAME), '補足の単位が回ごとの並びに混ざっている').toBeGreaterThan(placed[NAMES.length - 1])
 
-    // step 8: 利用者が先頭の続きの導線を開く
     await v.click(guides[0])
 
-    // step 9: 論点の名前だけの見出しに副題を添え、教材と確認問題と理解度の操作を示し、
-    // 末尾に学ぶ順の前後の論点への導線を論点名つきで添える。行き先は「ここから」の単位
     const opened = v.text()
     expect(opened, '続きの導線の行き先が「ここから」の単位の教材になっていない').toContain(MATERIAL(NAMES[4]))
     const headings = [...v.host.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, [role="heading"]')]
@@ -486,20 +441,15 @@ describe('UC-009 学ぶ順に並んだ論点を回ごとに辿り、回ごとの
       opened.indexOf(QUIZ(NAMES[4])),
     )
 
-    // step 10: 利用者が次の論点へ移り、学ぶ順のとおりに読み進める
     await v.press(/次の単位/)
     expect(v.text(), '学ぶ順の次の単位へ移っていない').toContain(MATERIAL(NAMES[5]))
 
-    // step 11（BR-016）: 利用者がロードマップへ戻る
     const backToRoadmap = /ロードマップ[^。]{0,4}戻/
     expect(v.text(), '単位の画面にロードマップへ戻る導線が無い').toMatch(backToRoadmap)
     await v.press(backToRoadmap)
     expect(v.text(), 'ロードマップへ戻っていない').toContain(DAY_ONE)
     expect(v.text(), 'ロードマップへ戻っていない').toContain(NAMES[0])
 
-    // step 12: 利用者がその回の回ごとの確認を始める。システムが範囲と問数を示して確かめを取る
-    // step 13: 利用者が受けると答える。システムがその回の範囲でテストを作り、出題の画面へ移す
-    //（確かめの機構は仕様が決めていないので、問われた文と、そのときに画面へ増えた文の両方から読む）
     const beforePress = v.text()
     let confirmed = ''
     vi.stubGlobal('confirm', (message?: unknown) => {
@@ -511,11 +461,8 @@ describe('UC-009 学ぶ順に並んだ論点を回ごとに辿り、回ごとの
     expect(confirmed, '確かめにその回の問数が出ていない').toMatch(/6\s*問/)
     expect(v.text(), '受けると答えたのに出題の画面へ移っていない').toContain(EXAM_QUESTION)
 
-    // 事後条件: その回の範囲でテストが 1 つだけ進行中になり、出題の画面が開いている
     expect(countOf('/api/sessions', 'POST'), 'その回のテストを 1 つだけ作っていない').toBe(1)
 
-    // 事後条件: ロードマップを開き直すと、理解した論点数と「ここから」の位置が記録した理解度の
-    // とおりに示され、先頭の続きの導線が最後に開いた論点を指す
     v = await open('/topics')
     const again = v.text()
     const placedAgain = NAMES.map((name) => at(again, name))

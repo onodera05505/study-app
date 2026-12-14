@@ -1,17 +1,3 @@
-/** UC-033「確定した契約の実例を実装に当て、契約どおりに応えない版を見つける」のテストの土台。
- *
- *  入口は確かめを回す入口 `npm run contract-run`（`CLAUDE.md` の「操作 → 入口」。引数はそのまま contract-run に渡る。フラグと `--json` の形は
- *  `.harness/tools/run-cases/README.md`）。実装とアダプター（`scripts/contract_adapter/`）は壊さず、
- *  「合わない」「不備」「渡せない」は README が決めている口（`--root` の影の根。契約だけか、契約と道具 1 本を差し替える）だけで作る。
- *  作り手の道具の断りの名前（REQ-571）の土台は UC-033_tool_fixture.ts。
- *
- *  影の置き場の契約は、本物の契約の操作の定義（transport・wire・auth など）と実例の名前・入力をそのまま写し、
- *  照らす側（例の応答か名前）だけを差し替える。前提の状態を例ごとに用意するのはアダプターの仕事で、
- *  アダプターは例の名前と入力で前提を選ぶので、名前と入力を変えない（REQ-570）。
- *
- *  外へ何も送らないこと（REQ-569）は、子の側の外向きの通信をすべて、このプロセスが立てる記録する代理と、
- *  node の外向きの接続を記録して断る前置きに集めて、記録が空であることで見る（本番にも外の相手にも届かない）。 */
-
 import { spawn, spawnSync } from 'node:child_process'
 import { closeSync, cpSync, mkdirSync, openSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
@@ -19,7 +5,6 @@ import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-// @ts-expect-error 原本の harness の依存なしの .mjs（型を持たない）。契約を spec-lint・trace-check・contract-run と同じ読み方で読む
 import { parseStrictYaml } from '../../.harness/tools/_shared/strict-yaml.mjs'
 
 export const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
@@ -31,13 +16,9 @@ const tempDir = (name: string) => {
   return dir
 }
 
-/** 作った一時の置き場をすべて消す。 */
 export async function removeTemps(): Promise<void> {
   await Promise.all(temps.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 }
-
-// ---------------------------------------------------------------------------
-// 本物の契約
 
 type Json = Record<string, unknown>
 export type Example = { request?: unknown; response?: unknown; error?: string; [k: string]: unknown }
@@ -51,7 +32,6 @@ const contractFiles = (dir: string): string[] =>
     return name === 'contract.yaml' && /^UC-\d{3}/.test(dir.split('/').pop() ?? '') ? [p] : []
   })
 
-/** docs/goals の下のすべての契約（読み方は原本の strict-yaml）。 */
 export const CONTRACTS: Contract[] = contractFiles(join(ROOT, 'docs', 'goals')).map((file) => {
   const { root, problems } = parseStrictYaml(readFileSync(file, 'utf8')) as { root: Json; problems: unknown[] }
   if (problems.length) throw new Error(`${file} を読めない: ${JSON.stringify(problems)}`)
@@ -69,21 +49,18 @@ const contractOf = (uc: string) => {
   return c
 }
 
-/** 本物の契約の操作の定義の写し。 */
 export function realOp(uc: string, op: string): Operation {
   const o = contractOf(uc).operations[op]
   if (!o) throw new Error(`${uc} の契約に ${op} が無い`)
   return structuredClone(o)
 }
 
-/** 本物の契約の実例の写し。 */
 export function realExample(uc: string, op: string, name: string): Example {
   const e = realOp(uc, op).examples?.[name]
   if (!e) throw new Error(`${uc} ${op} に実例 ${name} が無い`)
   return e
 }
 
-/** 本物の操作の定義に、決めた実例だけを持たせる。 */
 export function opWith(uc: string, op: string, examples: Record<string, Example>, over: Partial<Operation> = {}): Operation {
   return { ...realOp(uc, op), ...over, examples }
 }
@@ -91,7 +68,6 @@ export function opWith(uc: string, op: string, examples: Record<string, Example>
 export type ExampleKey = { uc: string; operation: string; case: string }
 export const keyOf = (e: ExampleKey) => `${e.uc} ${e.operation}.${e.case}`
 
-/** 確かめが渡すべき実例（確定した契約の、自分の持ち物の操作の実例）の全件。 */
 export function ownedFixedExamples(): ExampleKey[] {
   return CONTRACTS.filter((c) => c.status === 'fixed').flatMap((c) =>
     Object.entries(c.operations)
@@ -100,32 +76,21 @@ export function ownedFixedExamples(): ExampleKey[] {
   )
 }
 
-// ---------------------------------------------------------------------------
-// 影の置き場（契約だけを差し替える）
-
 export type ShadowContract = { uc: string; status?: 'fixed' | 'draft'; operations: Record<string, Operation> }
 
 const writeGoals = (goals: string, contracts: ShadowContract[]) => {
   contracts.forEach((c, i) => {
     const dir = join(goals, `GOAL-99-shadow`, `${c.uc}-shadow-${i + 1}`)
     mkdirSync(dir, { recursive: true })
-    // 値は JSON の流れの形で 1 行に書く（strict-yaml の部分集合の内）
     const text = [`x-uc: ${c.uc}`, `x-status: ${c.status ?? 'fixed'}`, `operations: ${JSON.stringify(c.operations)}`, ''].join('\n')
     writeFileSync(join(dir, 'contract.yaml'), text)
   })
 }
 
-/** 契約だけを差し替えた影の根を作り、`--root` に渡すパスで返す（道具はどれも本物のまま）。
- *  確かめの道具は、`--docs` が設定の `docs.goals_dir` と別の場所を指すと断るので、契約は影の根の `docs/goals` に置く。 */
 export function shadowSpec(contracts: ShadowContract[]): string {
   return shadowRoot({ contracts, tools: {} })
 }
 
-/** 影の根: リポジトリの各物へのリンクに、契約（docs/goals）と道具の差し替え（scripts/<名前>）を重ねる。
- *  アダプターの置き場（scripts/contract_adapter）はリンクでなく写し（node はリンクを元の場所に解くので、
- *  リンクのままだと影の根の道具でなく元の道具を回してしまう）。設定（harness.config.json）も写す。
- *  影の根は git の作業ツリーで、索引にはリポジトリの索引の並びと、差し替えた道具を入れる（アダプターは自分の置き場の根を
- *  リポジトリの根と読み、その根の追跡する物から実例ごとの影の根を組むので、影の根でもリポジトリと同じ追跡の一覧を得る）。 */
 export function shadowRoot(opts: { contracts: ShadowContract[]; tools: Record<string, string> }): string {
   const root = join(tempDir('root'), 'root')
   mkdirSync(root)
@@ -146,7 +111,6 @@ export function shadowRoot(opts: { contracts: ShadowContract[]; tools: Record<st
   return root
 }
 
-/** git を、手元の git の設定を読まずに回す。 */
 function git(cwd: string, args: string[], input?: string): string {
   const r = spawnSync('git', args, {
     cwd,
@@ -159,40 +123,27 @@ function git(cwd: string, args: string[], input?: string): string {
   return r.stdout
 }
 
-/** root を git の作業ツリーにし、索引にリポジトリの索引の並び（パス・種類・中身の名前）と、root の中の extra（根からの相対）を入れる。 */
 function trackLikeRepository(root: string, extra: string[]): void {
   git(root, ['init', '-q'])
   git(root, ['update-index', '-z', '--index-info'], git(ROOT, ['ls-files', '-s', '-z']))
   if (extra.length) git(root, ['add', '-f', '--', ...extra])
 }
 
-// ---------------------------------------------------------------------------
-// 確かめを回す
-
 export type Verdict = ExampleKey & { verdict: 'pass' | 'fail' | 'skip'; detail?: string }
 export type ContractRunResult = {
   code: number
   stdout: string
   stderr: string
-  /** `--json` の results（標準出力が JSON として読めなければ null） */
   results: Verdict[] | null
   summary: { pass: number; fail: number; skip: number } | null
-  /** 開始から終了までの秒数 */
   seconds: number
-  /** 受け渡し役が標準エラーに書いた行の写し（CONTRACT_ADAPTER_NOTES。各行は「実例の名前 タブ 行」） */
   notes: string
 }
 
-/** 呼ぶ側が `--timeout` を渡さないときに確かめへ渡す、全実行の上限（秒）。原本の既定（120 秒）は、記録つきの全体の中
- *  （子のプロセスに記録の仕掛けが付き、ほかのテストと並ぶ）で機械の負荷が高い回に足りず、アダプタ異常で結果が読めなくなる。
- *  既定の 120 秒の中で終わることは、検査の一式の run cases の段が見る。 */
 export const RUN_TIMEOUT_S = 300
-/** 確かめに渡した上限（秒）から、テスト側で止める時刻（ミリ秒）。確かめが自分の上限で止まって結果を書き終える猶予を足す。 */
 export const limitMsFor = (timeoutS: number) => (timeoutS + 30) * 1000
-/** 上限を渡さずに contractRun を `runs` 回回すテスト（`it`・`beforeAll`）の上限（ミリ秒）。 */
 export const runsTestMs = (runs = 1) => runs * limitMsFor(RUN_TIMEOUT_S) + 30_000
 
-/** 引数の `--timeout <秒>`（`--timeout=<秒>`）の値。無ければ undefined。 */
 const timeoutOf = (args: string[]): number | undefined => {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--timeout') return Number(args[i + 1])
@@ -201,18 +152,12 @@ const timeoutOf = (args: string[]): number | undefined => {
   return undefined
 }
 
-/** `npm run contract-run -- <args>` を 1 回回す。`limitMs` を過ぎたら止めて code を -1 にする。
- *  `args` に `--timeout` が無ければ RUN_TIMEOUT_S を渡す（上限そのものを確かめるテストは自分の値を渡し、そのまま使う）。
- *  `limitMs` の既定は、渡した上限に limitMsFor の猶予を足した物。
- *  標準出力はパイプでなく一時のファイルに向け、終わってから読む（原本の道具は書いた直後に終わり、パイプへの
- *  書き出しを待たないので、64KB を超える `--json` の結果がパイプでは切れる）。 */
 export function contractRun(args: string[], opts: { env?: Record<string, string>; limitMs?: number } = {}): Promise<ContractRunResult> {
   const given = timeoutOf(args)
   if (given === undefined) args = [...args, '--timeout', String(RUN_TIMEOUT_S)]
   const limitMs = opts.limitMs ?? limitMsFor(given ?? RUN_TIMEOUT_S)
   const started = Date.now()
   const outFile = join(tempDir('stdout'), 'stdout.txt')
-  // 受け渡し役の理由の写しを置くこの回だけのファイル（run cases は、正常に終わった受け渡し役の標準エラーを見せない）
   const notesFile = join(tempDir('notes'), 'notes.txt')
   writeFileSync(notesFile, '')
   const outFd = openSync(outFile, 'w')
@@ -263,17 +208,11 @@ export function contractRun(args: string[], opts: { env?: Record<string, string>
   })
 }
 
-/** 結果の中の 1 件（無ければ undefined）。 */
 export const verdictOf = (run: ContractRunResult, k: ExampleKey) =>
   run.results?.find((r) => r.uc === k.uc && r.operation === k.operation && r.case === k.case)
 
-/** 失敗のときに読む、出力の末尾。 */
 export const tailOf = (run: ContractRunResult) => `${run.stdout}\n${run.stderr}`.split('\n').slice(-40).join('\n')
 
-/** 合わなかった実例ごとに、確かめの出力（標準出力の JSON でない行と標準エラー）からその実例を名指しする行を前後 2 行ごと拾い、
- *  落ちたテストのメッセージにする。全実例を回すと出力は長く、tailOf の末尾 40 行に入るとは限らないため。
- *  run cases は、アダプターが正常に終われば、アダプターの標準エラー（受け渡し役が書く理由）を自分の出力に流さない
- *  （アダプターの異常のときだけ末尾 20 行を出す。`.harness/tools/run-cases/README.md`）。拾えないときはそう書く。 */
 export function explainNotPassed(run: ContractRunResult, notPassed: Verdict[]): string {
   if (notPassed.length === 0) return ''
   const lines = [...(run.results === null ? run.stdout.split('\n') : []), ...run.stderr.split('\n')]
@@ -308,10 +247,6 @@ export function explainNotPassed(run: ContractRunResult, notPassed: Verdict[]): 
   ].join('\n')
 }
 
-// ---------------------------------------------------------------------------
-// 外へ送られたものの記録（REQ-569）
-
-/** 外向きの接続を記録して断る前置き（NODE_OPTIONS の --require で子の node に入れる）。手元（loopback と UNIX ソケット）だけ通す。 */
 const NET_WITNESS = `const net = require('node:net')
 const fs = require('node:fs')
 const connect = net.Socket.prototype.connect
@@ -333,14 +268,11 @@ net.Socket.prototype.connect = function (...args) {
 `
 
 export type Witness = {
-  /** 子に渡す環境（代理・前置き・無効のトークン） */
   env: Record<string, string>
-  /** 外へ送られかけたもの（代理が受けた要求と、前置きが断った接続） */
   sent: () => string[]
   close: () => Promise<void>
 }
 
-/** 外へ送られたものを記録する囲いを開く。代理は受けた要求を記録して、どこへもつながずに断る。 */
 export async function openWitness(): Promise<Witness> {
   const dir = tempDir('witness')
   const log = join(dir, 'sent.jsonl')
@@ -354,7 +286,6 @@ export async function openWitness(): Promise<Witness> {
   })
   proxy.on('connect', (req, socket) => {
     record(`CONNECT ${req.url}`)
-    // 断ったことを答えてから閉じる（黙って切ると、つなぎ直しを繰り返す相手がある）
     socket.end('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n')
   })
   await new Promise<void>((r) => proxy.listen(0, '127.0.0.1', r))

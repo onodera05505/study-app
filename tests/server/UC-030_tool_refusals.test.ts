@@ -1,12 +1,3 @@
-/** ロードマップのデータを組み立て直す入口（buildRoadmap ＝ `python3 scripts/build_roadmap.py --data <学びの置き場> [--out <置き場>]`）と、
- *  投入データを組み立てる入口（buildTargetDataset ＝ `python3 scripts/build_target_dataset.py --data <学びの置き場>`）が、
- *  組み立てに要る物が無いときに断る形。UC-030
- *
- *  仕込みは足場（UC-030_roadmap_fixture.ts）の一時の作業場に置く。日で束ねる学びとして itc を登録簿から借りる。
- *  登録簿に無い学びの鍵は zzz（登録簿 src/shared/targets.json に無いことを先に確かめる）。
- *  断ったことは、終了コード 1・標準出力の最後の行の ToolError の code・例外の跡（Traceback）が無いこと・作業場の全ファイルが
- *  呼ぶ前のままであること（書き出しも書き換えも無い）で見る。 */
-
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -34,7 +25,6 @@ afterEach(cleanup)
 
 const UNKNOWN = 'zzz'
 
-/** 標準出力（全体か最後の空でない行）の ToolError の error。 */
 function refusalOf(stdout: string): Json | undefined {
   const read = (text: string) => {
     try {
@@ -47,7 +37,6 @@ function refusalOf(stdout: string): Json | undefined {
   return read(stdout.trim()) ?? read(stdout.split('\n').filter((l) => l.trim() !== '').pop() ?? '')
 }
 
-/** 断った形: 終了 1・ToolError の code・理由が空でない・例外の跡が無い。 */
 function expectRefused(r: Run, code: string, where: string) {
   expect(r.status, `${where}: 終了 1 で断らない:\n${r.out}`).toBe(1)
   const e = refusalOf(r.stdout)
@@ -56,7 +45,6 @@ function expectRefused(r: Run, code: string, where: string) {
   expect(r.out, `${where}: 例外の跡を残した`).not.toContain('Traceback')
 }
 
-/** 作業場の全ファイルの状態を見ながら呼ぶ。 */
 function watched(ws: string, call: () => Run): Run & { before: Record<string, string>; after: Record<string, string> } {
   const before = snapshot(ws)
   const r = call()
@@ -113,7 +101,6 @@ describe('UC-030 論点の候補が無ければ組み立て直さずに断る（
 })
 
 describe('UC-030 登録簿に無い学びかロードマップのデータが無い学びは投入データを組み立てずに断る（REQ-582）', () => {
-  /** リポジトリの学び itc を、作業場の data/<name> に写す（教材の図も同じ名前の置き場に）。 */
   function copiedAs(name: string): { ws: string; dir: string } {
     const ws = workspace(`uc030-dataset-${name}`)
     const dir = path.join(ws, 'data', name)
@@ -128,7 +115,6 @@ describe('UC-030 登録簿に無い学びかロードマップのデータが無
   // @covers REQ-582#unknown-learning-with-roadmap
   it('登録簿に無い学びの置き場に、ロードマップのデータ・教材・確認問題がそろっていても、INVALID_INPUT で断り、何も書き出さない', () => {
     expect(registryKeys()).not.toContain(UNKNOWN)
-    // 写しのまま（登録簿にある学びとして）なら組み立てが通ること（仕込みの確かめ）
     const base = buildDataset(datasetWorkspace('itc'))
     expect(base.status, `仕込み: itc の写しのままで組み立てが通らない:\n${base.out}`).toBe(0)
     const { ws, dir } = copiedAs(UNKNOWN)

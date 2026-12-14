@@ -8,10 +8,6 @@ import {
 import { setLocation, startCounterparts } from './UC-039_counterparts'
 import { hashPassword } from '../../src/server/lib/auth'
 
-/** UC-039 本番の準備と保守の道具（bootstrap_personal.sh ほか 11 本）の境界。
- *  仕込みは影の根と偽の配備の道具（UC-039_fixture.local.ts）。本番・外の相手・本体のチェックアウトには届かない。
- *  配備先の一覧の値は表示しないので、比べた結果は真偽と数だけで出し、失敗の文は redact を通す。 */
-
 vi.setConfig({ testTimeout: 180_000 })
 afterAll(removeShadows)
 
@@ -24,26 +20,20 @@ const failed = (r: Run) => {
   expect(r.code, redact(r.out)).not.toBe(0)
 }
 const has = (r: Run, text: string) => r.out.includes(text)
-/** 出力が登録簿の学びをすべて挙げているか（指定できる学びを示したか）。 */
 const listsLearnings = (r: Run) => LEARNINGS.every((k) => new RegExp(`(^|[^a-z])${k}([^a-z]|$)`).test(r.out))
 const nonEmptyLines = (r: Run) => r.out.split('\n').filter((l) => l.trim() !== '')
-/** 本番の用意の外の道具（finish_remote.sh が回す道具）を包みにする。 */
 const FINISH_STEPS = [
   'build_target_dataset.py', 'build_seed.py', 'check_seed.py', 'd1_migrations.sh', 'seed_remote.sh', 'deploy-pages.sh',
   'align_app_settings.sh', 'verify_seed_remote.py', 'extract_user_data.py', 'backup_d1.sh', 'check_render.sh', 'check_d1_rounds.sh',
 ]
-/** 控えの道具を、UC-032 の土台の包みから写しの本物に戻す（控えの道具そのものを、写し元と同じ名前のファイルで回す）。 */
 const realBackup = (s: Shadow39): Shadow39 => {
   if (existsSync(s.path('scripts/_real_backup_d1.sh'))) renameSync(s.path('scripts/_real_backup_d1.sh'), s.path('scripts/backup_d1.sh'))
   return s
 }
 const backupFiles = (s: Shadow39) => (existsSync(s.path(BACKUPS)) ? readdirSync(s.path(BACKUPS)).filter((n) => n.endsWith('.sql')) : [])
-/** 学びの保存先に模試の設定の行を置く。 */
 const appSettings = (file: string) => sql(file, "INSERT INTO app_settings (id, mock_size, mock_time_limit_sec) VALUES ('default', 1, 1);")
-/** 手元の閉じた口（届かない回の場所。接続は断られる）。 */
 const CLOSED_PORT = 'https://127.0.0.1:9'
 const mockOf = (key: string) => ({ size: REGISTRY[key].mockSize as number, sec: (REGISTRY[key].mockMinutes as number) * 60 })
-/** 配備の道具の呼び出しのうち、アカウントを照らす問い合わせ（whoami）と版の問い合わせのほかの物。 */
 const wranglerBeyondCheck = (r: Run) => wranglerCalls(r).filter((a) => !['whoami', '--version', '-v', 'version'].includes(a[0]))
 
 describe('UC-039 学びとまなびばを本番に用意して出し、本番の保存先を手入れする', () => {
@@ -165,7 +155,6 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
       expect(storageCalls(r).length, '保存先に触った').toBe(0)
       expect(listsLearnings(r), `指定できる学びを示していない: ${redact(r.out)}`).toBe(true)
     }
-    /** 控えの断り: 学びの指定の誤りを示すが、指定できる学びは並べない。 */
     const refusedWithoutList = (r: Run) => {
       failed(r)
       expect(storageCalls(r).length, '保存先に触った').toBe(0)
@@ -247,7 +236,6 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
       const s = shadow39('616d')
       const file = learningDb(s, 'local', 'ap')
       appSettings(file)
-      // 書き換えを保存先が受け付けない（書き換えたあとに元の値へ戻す）
       sql(file, "CREATE TRIGGER uc039_revert AFTER UPDATE ON app_settings BEGIN UPDATE app_settings SET mock_size = 1, mock_time_limit_sec = 1 WHERE id = NEW.id; END;")
       failed(await runTool(s, 'align_app_settings.sh', ['ap', '--local']))
     })
@@ -357,7 +345,6 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
       return { r, out, lines: out.split('\n').filter((l) => /^\s*INSERT/i.test(l)) }
     })
     const tableOf = (line: string) => /INSERT\s+(?:OR\s+\w+\s+)?INTO\s+"?(\w+)"?/i.exec(line)?.[1]
-    /** 過去問の ID の形（<回>-q<番号>）でない ID の問題を指す受験の行だけを持つ控え。 */
     const extractOddId = once(async () => {
       const s = shadow39('619-odd')
       const backup = [
@@ -517,7 +504,6 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
   })
 
   describe('本番の SSO の一巡は、一時のアカウントで確かめ、終わったら消し、食い違いがあれば失敗で終える（REQ-623）', () => {
-    // 届かない回: 配備先の一覧のまなびばと学びの場所を手元の閉じた口に向ける（本番の場所は使わない）。確かめは必ず食い違う
     const smoke = once(async () => {
       const s = shadow39('623')
       sql(learningDb(s, 'local', 'mkt'), "INSERT INTO users (id, email, name, password_hash) VALUES ('ac', 'apicheck@example.com', 'ac', '100000:aabb:ccdd');")
@@ -534,7 +520,6 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
       expect(r.code, redact(r.out)).not.toBe(0)
     })
 
-    /** まなびばと学びの代わりの相手（本物の app を手元の HTTPS の口で受ける）に向けて回す。手元の確かめの利用者は道具が知るパスワードで置く。 */
     const matched = once(async () => {
       const s = shadow39('623-match')
       sql(learningDb(s, 'local', 'mkt'), `INSERT INTO users (id, email, name, password_hash) VALUES ('ac', 'apicheck@example.com', 'ac', '${await hashPassword('apicheck-pass-1234')}');`)
@@ -549,14 +534,12 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
         await c.close()
       }
     })
-    /** 標準出力の ToolError の名前（無ければ undefined）。 */
     const refusalCode = (r: Run) => {
       for (const line of r.out.split('\n').reverse()) {
         try {
           const v = JSON.parse(line) as { error?: { code?: string } }
           if (v?.error?.code) return v.error.code
         } catch {
-          // JSON の行でない
         }
       }
       return undefined
@@ -666,14 +649,9 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
   })
 
   describe('本番に向けて回す後半・控え・構造の変更・アカウントを移す・共有秘密・SSO の一巡は、ログイン中のアカウントが違えば照らすほかは何もせずに失敗で終える（REQ-673）', () => {
-    // ログイン中のアカウントは偽の配備の道具（UC-032 の土台の whoami）が答える。world.whoami が 'other' なら決めたアカウントと違う値、
-    // 既定（'decided'）なら決めたアカウントを答える。値は表示しない
     const isWrangler = (e: LogEntry) => e.tool === 'pinned' || e.tool === 'unpinned'
     const argsOf = (e: LogEntry): string[] => (Array.isArray(e.argv) ? e.argv : [e.argv])
-    /** 照らす問い合わせ（wrangler whoami）の最初の位置（無ければ -1）。 */
     const checkAt = (r: Run) => firstIndex(r, (e, a) => isWrangler(e) && a[0] === 'whoami')
-    /** 照らす問い合わせのほかに、配備の道具・外への要求・包みにした段のどれかを呼んだ記録（照らす前の版の問い合わせは数えない。
-     *  照らす問い合わせが無ければ、版の問い合わせはどれも照らす前の物として数えない）。 */
     const actions = (r: Run) => {
       const found = checkAt(r)
       const at = found < 0 ? r.log.length : found
@@ -688,13 +666,11 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
       })
     }
     const describeActions = (r: Run) => redact(actions(r).map((e) => `${e.tool} ${argsOf(e).slice(0, 3).join(' ')}`).join('\n'))
-    /** アカウントが違えば、照らすほかは何もせずに理由を示して失敗で終えた。 */
     const refusedForAccount = (r: Run) => {
       failed(r)
       expect(actions(r).length, `照らすほかに何かをした:\n${describeActions(r)}`).toBe(0)
       expect(nonEmptyLines(r).length, '理由を示していない').toBeGreaterThan(0)
     }
-    /** 照らしたあとで、pred に当たる次の段の呼び出しが起きた。 */
     const proceededAfterCheck = (r: Run, pred: (e: LogEntry, a: string[]) => boolean, what: string) => {
       const at = checkAt(r)
       expect(at, `アカウントを照らしていない: ${redact(r.out)}`).toBeGreaterThanOrEqual(0)
@@ -749,13 +725,11 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
     })
     // @covers REQ-673#migrations-local-not-checked
     it('構造の変更で手元を指すときは、アカウントを照らさずに一覧の問い合わせに進む', async () => {
-      // ログイン中のアカウントは違う物にしておき、照らさずに進むことを見る
       const r = await runTool(shadow39('673-mig-local'), 'd1_migrations.sh', ['ip', 'check', '--local'], { modes: { backup_d1: 'real' }, whoami: 'other' })
       expect(checkAt(r), 'アカウントを照らした').toBe(-1)
       expect(storageCalls(r).some((a) => a[1] === 'migrations' && a[2] === 'list' && !a.includes('--remote')), `手元の一覧の問い合わせに進んでいない: ${redact(r.out)}`).toBe(true)
     })
 
-    /** 学び側の利用者とまなびばの保存先を、指した側（本番・手元）に置く。 */
     const accountsWorld = (name: string, side: 'remote' | 'local') => {
       const s = shadow39(name)
       for (const k of LEARNINGS) learningDb(s, side, k)
@@ -801,7 +775,6 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
       proceededAfterCheck(r, (e, a) => isWrangler(e) && a[0] === 'pages' && a[1] === 'secret' && a[2] === 'put', '配信先に置く段')
     })
 
-    /** まなびばと学びの代わりの相手に向けて SSO の一巡を回す（手元の確かめの利用者を置く）。 */
     const smokeAgainstCounterparts = async (name: string, world: World, env: Record<string, string> = {}) => {
       const s = shadow39(name)
       sql(learningDb(s, 'local', 'mkt'), `INSERT INTO users (id, email, name, password_hash) VALUES ('ac', 'apicheck@example.com', 'ac', '${await hashPassword('apicheck-pass-1234')}');`)
@@ -814,14 +787,12 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
         await c.close()
       }
     }
-    /** 標準出力の ToolError の名前（無ければ undefined）。 */
     const refusal = (r: Run) => {
       for (const line of r.out.split('\n').reverse()) {
         try {
           const v = JSON.parse(line) as { error?: { code?: string } }
           if (v?.error?.code) return v.error.code
         } catch {
-          // JSON の行でない
         }
       }
       return undefined
@@ -899,7 +870,6 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
           },
         },
       ]
-      // 道具ごとに確かめ、進まなかった道具をまとめて挙げる（1 つ目で止めず、6 つすべての結果を出す）
       const missed: string[] = []
       for (const { tool, check } of runs) {
         try {
@@ -968,7 +938,6 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
           },
         },
       ]
-      // 道具ごとに確かめ、止まらなかった道具をまとめて挙げる（1 つ目で止めず、6 つすべての結果を出す）
       const missed: string[] = []
       for (const { tool, check } of runs) {
         try {
@@ -982,7 +951,6 @@ describe('UC-039 学びとまなびばを本番に用意して出し、本番の
   })
 })
 
-/** 同じ仕込みで 1 回だけ回す。 */
 function once<T>(make: () => Promise<T>): () => Promise<T> {
   let p: Promise<T> | null = null
   return () => (p ??= make())

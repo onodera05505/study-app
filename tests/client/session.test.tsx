@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** 出題の画面（問題・選択肢・進捗・判定・時計・中断・締め・同一内容の印）。
- *  fetch を偽物にして本物の React で描く。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -15,12 +12,10 @@ let root: Root
 const text = () => container.textContent ?? ''
 const els = (sel: string) => Array.from(container.querySelectorAll(sel)) as HTMLElement[]
 const btn = (re: RegExp) => els('button,a,[role="button"]').find((b) => re.test(b.textContent ?? ''))
-/** 選択肢のボタン（選択肢の本文を持つボタン）。本文には記号（ア〜エ）を含めない。 */
 const choiceBtns = () =>
   els('button').filter((b) => Object.values(CHOICES).some((v) => (b.textContent ?? '').includes(v))) as HTMLButtonElement[]
 const choiceBtn = (label: keyof typeof CHOICES) =>
   choiceBtns().find((b) => (b.textContent ?? '').includes(CHOICES[label]))
-/** その要素から container までの class をつないだもの（印がどの階層に付いていても拾う）。 */
 function classChain(el: Element | undefined): string {
   const out: string[] = []
   for (let e: Element | null = el ?? null; e && e !== container; e = e.parentElement) out.push(e.className)
@@ -37,7 +32,6 @@ async function click(el: HTMLElement | undefined, what: string) {
 type Reply = { status?: number; body?: unknown; queue?: unknown[]; wait?: Promise<unknown> }
 type Call = { url: string; method: string; body: Record<string, unknown> | undefined }
 
-/** 「<メソッド> <path>」ごとに応答を決める偽の fetch。queue は呼ばれた順に返す（最後の値は繰り返す）。 */
 function stubApi(replyOf: (key: string) => Reply) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -59,7 +53,6 @@ function stubApi(replyOf: (key: string) => Reply) {
   return calls
 }
 
-/** 選択肢の本文。記号（ア〜エ）が「記号として描かれたか」を見たいので、本文には記号を入れない。 */
 const CHOICES = {
   ア: '固定費を限界利益率で割った売上高',
   イ: '売上高から変動費を差し引いた額',
@@ -129,13 +122,11 @@ function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   return (key) => base[key] ?? { body: EMPTY }
 }
 
-/** 一覧は [] ・進行中は null。どの一覧を引かれても「空」で返す。 */
 const EMPTY = { fields: [], categories: [], topics: [], exams: [], sessions: [], glossary: [], items: [], session: null }
 
 const Where = () => h('div', null, `PATH:${useLocation().pathname}`)
 const path = () => (text().match(/PATH:(\/\S*)/) ?? [])[1] ?? ''
 
-/** 1 件のテストの中で応答を替えて描き直すので、毎回根を捨てて作り直す（描き直しで取り直させる）。 */
 async function draw() {
   await act(async () => {
     root.unmount()
@@ -208,13 +199,11 @@ describe('出題の画面', () => {
     expect(sent).toHaveLength(1)
     expect(sent[0].body?.idx).toBe(1)
     expect(sent[0].body?.answer).toBe('ア')
-    // 送信中
     expect(choiceBtns().every((b) => b.disabled), '送信中に選択肢が押せる').toBe(true)
     await act(async () => {
       release()
       await held
     })
-    // 判定後も押せない（2 回目の送信が起きない）
     expect(choiceBtns().every((b) => b.disabled), '判定後に選択肢が押せる').toBe(true)
     await click(choiceBtn('イ'), '選択肢イ')
     expect(calls.filter((c) => c.url === '/api/sessions/s-1/answer')).toHaveLength(1)
@@ -243,8 +232,6 @@ describe('出題の画面', () => {
     expect(text()).toContain('問題文その2')
   })
 
-  /** 断りの本文は契約の ErrorBody だけで、断られた理由（進行中でない・時間切れ・未回答なし・位置の食い違い）を
-   *  区別しない（BR-022）。だから分岐は取り直した getCurrentQuestion の応答だけで決まる。 */
   const REJECTED = { status: 409, body: { error: '回答を受け付けられませんでした' } }
   const refetches = (calls: Call[]) => calls.filter((c) => c.url === '/api/sessions/s-1/current').length
   const finishes = (calls: Call[]) => calls.filter((c) => c.url === '/api/sessions/s-1/finish').length
@@ -257,7 +244,6 @@ describe('出題の画面', () => {
         'GET /api/sessions/s-1/current': {
           queue: [
             CUR(),
-            // 未回答が無くなっている（契約 getCurrentQuestion の例 okNoUnanswered の形）
             { session: SESSION(), question: null, answered: 3, remainingSec: null, finished: true, expired: false },
           ],
         },
@@ -278,7 +264,6 @@ describe('出題の画面', () => {
       replies({
         'POST /api/sessions/s-1/answer': {
           status: 409,
-          // 断りの本文は契約の ErrorBody だけ（位置は載らない。位置の正本は現在の問題の取得。BR-022）
           body: { error: '表示がずれていました。読み込み直します' },
         },
         'GET /api/sessions/s-1/current': {
@@ -291,20 +276,14 @@ describe('出題の画面', () => {
     await click(choiceBtn('ア'), '選択肢ア')
     expect(text()).toMatch(/ずれ/)
     expect(refetches(calls), '現在の問題を取り直していない').toBeGreaterThan(before)
-    // 取り直した結果で画面が進む（位置は取り直した現在の問題が持つ）
     expect(text(), '取り直した現在の問題を示していない').toContain('問題文その2')
     expect(text(), '取り直した進捗（2／3）になっていない').toMatch(/2\s*[／/]\s*3/)
   })
 
-  /** 取り直しが断られたときにサーバが返す本文（契約 getCurrentQuestion の NOT_FOUND。本文は ErrorBody だけ）。 */
   const REFETCH_FAILED = { status: 404, body: { error: 'テストが見つかりませんでした' } }
-  /** その文のとおりの操作を探す（押したあとに名札が変わっても読めるよう、押す直前に引き直す）。 */
   const byLabel = (label: string) =>
     els('button,a,[role="button"]').find((b) => (b.textContent ?? '').trim() === label)
 
-  /** 断られた回答のあとの「現在の問題の取り直し」だけが失敗する偽のサーバ。
-   *  最初の描画の取得は成功し、2 回目以降（断られたあとの取り直し）が落ちる。
-   *  recover() を呼ぶと、そのあとの取り直しは次の問題（位置 2）で成功する。 */
   function stubRefetchFailure(fail: Reply | 'network') {
     let gets = 0
     let recovered = false
@@ -314,7 +293,6 @@ describe('出題の画面', () => {
       gets += 1
       if (gets === 1) return { body: CUR() }
       if (recovered) return { body: CUR({ question: Q({ idx: 2, text: '問題文その2' }), answered: 2 }) }
-      // 通信そのものが届かない側は、応答を返さずに投げる（偽の fetch が落ちる）
       if (fail === 'network') throw new TypeError('Failed to fetch')
       return fail
     })
@@ -326,9 +304,6 @@ describe('出題の画面', () => {
     }
   }
 
-  /** 「取り直す手段」を探してその文を返す。押して現在の問題の取得が実際に増え、回答の送り直しが
-   *  起きないものだけを手段と見なす（在るだけ・押しても何も起きないものは手段にしない）。
-   *  中断（REQ-070）と締め（REQ-069）と練習テストへ戻る導線（REQ-348）は別の操作なので候補から外す。 */
   async function findRetry(calls: Call[]): Promise<string | undefined> {
     const answers = () => calls.filter((c) => c.url === '/api/sessions/s-1/answer').length
     const choices = choiceBtns()
@@ -342,7 +317,6 @@ describe('出題の画面', () => {
       const got = refetches(calls)
       const posted = answers()
       await click(el, label)
-      // 画面を離れる操作は取り直す手段ではない（離れたらそれ以上は探せない）
       if (path() !== '') return undefined
       if (refetches(calls) > got && answers() === posted) return label
     }
@@ -359,10 +333,8 @@ describe('出題の画面', () => {
       /現在の問題を取得できませんでした|取得できません|取り直せていません|失敗/,
     )
     expect(finishes(calls), '取れていないのに締めへ進んでいる').toBe(0)
-    // 取り直す手段（押すと現在の問題の取得だけが走る、文のある操作）
     expect(await findRetry(calls), '取り直す手段が添えられていない').toBeDefined()
 
-    // 空振り対策: 取れた側では同じ理由が出ない（出続ける文を理由と読んでいない）
     stubApi(replies())
     await draw()
     expect(text()).toContain('問題文その1')
@@ -378,20 +350,15 @@ describe('出題の画面', () => {
     const before = refetches(calls)
     await click(choiceBtn('ア'), '選択肢ア')
     expect(refetches(calls), '断られたのに現在の問題を取り直していない').toBeGreaterThan(before)
-    // 理由（文言は仕様が決めていないので、サーバが返した ErrorBody の文か取れなかったことを指す語）
     expect(text(), '取り直せなかった理由が出ていない').toMatch(
       /テストが見つかりませんでした|取得できません|取り直せません|取り直せませんでした/,
     )
-    // 理由は「現在の問題が出るはずだった場所」に出る（取り直せていない問題を出したままにしない）
     expect(text(), '取り直せていない位置の問題をそのまま出している').not.toContain('問題文その1')
-    // 取り直せていないのに、取り直せた側（REQ-068）の示し方へ倒れない
     expect(text(), '取り直せていないのに位置のずれを伝えている').not.toMatch(/ずれ/)
     expect(finishes(calls), '取り直せていないのに締めへ進んでいる').toBe(0)
     expect(text(), '断られた回答を採点したことにしている').not.toContain('アが正解の根拠です。')
-    // 取り直す手段（押すと現在の問題の取得だけが走る、文のある操作）
     expect(await findRetry(calls), '取り直す手段が添えられていない').toBeDefined()
 
-    // 空振り対策: 取り直せた側では同じ理由が出ない（出続ける文を理由と読んでいない）
     stubApi(
       replies({
         'POST /api/sessions/s-1/answer': REJECTED,
@@ -413,7 +380,6 @@ describe('出題の画面', () => {
     const { calls } = stubRefetchFailure('network')
     await draw()
     const before = refetches(calls)
-    // 空振り対策: 描いた直後は失敗の案内が出ていない（出しっぱなしの文を拾っていない）
     expect(text(), '描いた直後から失敗の案内が出ている').not.toMatch(FAILED)
     await click(choiceBtn('ア'), '選択肢ア')
     expect(refetches(calls), '断られたのに現在の問題を取り直していない').toBeGreaterThan(before)
@@ -431,7 +397,6 @@ describe('出題の画面', () => {
     const retry = await findRetry(calls)
     expect(retry, '取り直す手段が添えられていない').toBeDefined()
     expect(byLabel(retry!), '一度押したら取り直す手段が消えている（押し直せない）').toBeDefined()
-    // 取り直せる状態に戻して押し直す
     recover()
     const got = refetches(calls)
     const posted = answers()
@@ -442,26 +407,21 @@ describe('出題の画面', () => {
     expect(text(), '取り直せた進捗（2／3）になっていない').toMatch(/2\s*[／/]\s*3/)
   })
 
-  /** 見つからないものとして断られた取得の本文（契約 getCurrentQuestion の NOT_FOUND。本文は ErrorBody だけで、
-   *  「続けられない」の語を含めない＝画面が自分で示しているかを見分ける）。 */
   const NOT_FOUND = { status: 404, body: { error: 'その ID のテストはありません' } }
   const CANNOT_CONTINUE = /続けられ/
 
   // @covers REQ-348#not-found-cannot-continue
   it('現在の問題の取得が見つからないものとして断られたら、画面を開いた直後でも断られた回答のあとでも、そのテストでは続けられないことを示す', async () => {
-    // 空振り対策: 見つからない以外の失敗（サーバの失敗）では続けられないとは言わない
     stubApi(replies({ 'GET /api/sessions/s-1/current': { status: 500, body: { error: '現在の問題を取得できませんでした' } } }))
     await draw()
     expect(text(), 'サーバの失敗なのに続けられないと示している（この検査は空振りになる）').not.toMatch(CANNOT_CONTINUE)
 
-    // 画面を開いた直後の取得
     const opened = stubApi(replies({ 'GET /api/sessions/s-1/current': NOT_FOUND }))
     await draw()
     expect(refetches(opened), '現在の問題を取りに行っていない').toBeGreaterThan(0)
     expect(text(), '開いた直後に見つからないのに、続けられないことを示していない').toMatch(CANNOT_CONTINUE)
     expect(finishes(opened), '見つからないのに締めへ進んでいる').toBe(0)
 
-    // 断られた回答のあとの取り直し
     const { calls } = stubRefetchFailure(NOT_FOUND)
     await draw()
     await click(choiceBtn('ア'), '選択肢ア')
@@ -582,7 +542,6 @@ describe('模擬試験の出題', () => {
             CUR({ session: SESSION({ kind: 'mock' }), question: Q({ idx: 2, text: '問題文その2' }), answered: 2 }),
           ],
         },
-        // 模試の回答の応答は残りの未回答の件数と終わったかだけ（REQ-343）
         'POST /api/sessions/s-1/answer': { body: { remaining: 1, finished: false } },
       }),
     )
@@ -598,7 +557,6 @@ describe('同一内容の印', () => {
   const asked2 = {
     question: Q({ timesAsked: 2, otherCitations: ['出典：平成28年度 春期 ITパスポート試験 問1'] }),
   }
-  /** 印に出る他の出典（先頭の「出典：」は外して並べる）。 */
   const OTHER = '平成28年度 春期 ITパスポート試験 問1'
 
   // @covers REQ-053#mark-shown-when-multiple

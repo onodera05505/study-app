@@ -2,23 +2,17 @@ import { describe, expect, it } from 'vitest'
 import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
 
-/** 署名の秘密を与えていない配備（JWT_SECRET を束ねない）。DB も束ねないので、
- *  断らずに処理へ進んだ呼び出しは 503 にならない（断ったか進んだかを切り分けられる）。 */
 const noSecret = (over: Partial<Bindings> = {}) => ({ EXAM: 'ip', ...over }) as Bindings
-/** 署名の秘密を与えている配備。 */
 const withSecret = (over: Partial<Bindings> = {}) => ({ EXAM: 'ip', JWT_SECRET: 'test-secret', ...over }) as Bindings
-/** まなびばの場所と共有秘密がそろっている配備の設定。 */
 const PORTAL = { SSO_PORTAL_URL: 'https://portal.example', SSO_SECRET: 'shared' }
 
 const json = (body: unknown) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 const JAPANESE = /[ぁ-んァ-ヶ一-龥]/
 
-/** 契約の examples の値（UC-013 signInWithCode）。 */
 const CODE = '3f1c9a52-7b0e-4a1d-9c3e-2f5b8d6a1e40'
 const TOKEN =
   'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0ZDJiOGExMCIsIm5hbWUiOiJ0YXJvIiwicm9sZSI6Ik1FTUJFUiIsImV4cCI6MTc5OTk5OTk5OX0.c2lnbmF0dXJlLXNhbXBsZQ'
 
-/** 配備に設定が無いことに当たる断り（NOT_CONFIGURED の 503 と _shared の ErrorBody。文言そのものは見ない）。 */
 const expectNotConfigured = async (res: Response, label: string): Promise<string> => {
   expect(res.status, label).toBe(503)
   const body = (await res.json()) as Record<string, unknown>
@@ -29,7 +23,6 @@ const expectNotConfigured = async (res: Response, label: string): Promise<string
   return error
 }
 
-/** まなびばへの呼び出しをこのテストの中だけ偽に差し替え、呼ばれた回数を数える。 */
 const withFetchCounter = async (body: (calls: { count: number }) => Promise<void>) => {
   const calls = { count: 0 }
   const orig = globalThis.fetch
@@ -56,7 +49,6 @@ describe('署名の秘密が無い配備ではトークンを発行しない（U
       for (const [label, env] of deployments) {
         await expectNotConfigured(await app.request('/api/auth/sso', json({ code: CODE }), env), label)
       }
-      // 形を満たさない code より先に断る（契約の errors の並びが評価の順）
       await expectNotConfigured(await app.request('/api/auth/sso', json({ code: '' }), noSecret(PORTAL)), 'code が空')
       expect(calls.count, 'まなびばへの呼び出し').toBe(0)
     })
@@ -65,8 +57,6 @@ describe('署名の秘密が無い配備ではトークンを発行しない（U
   // @covers REQ-274#signing-secret-present-not-refused
   it('署名の秘密がある配備では、使い捨てコードの交換は設定の不足で止まらず、自分の入力の検証まで届く', async () => {
     await withFetchCounter(async () => {
-      // 形を満たさない code を渡し、その経路自身の検証による断り（INVALID_INPUT・400）に達することで
-      // 設定の不足で止まっていないことを見る
       const res = await app.request('/api/auth/sso', json({ code: '' }), withSecret(PORTAL))
       expect(res.status).toBe(400)
     })
@@ -74,7 +64,6 @@ describe('署名の秘密が無い配備ではトークンを発行しない（U
 })
 
 describe('署名の秘密が無い配備では添えられたトークンを読まない（UC-017）', () => {
-  /** 認証を要する経路の一覧の正本はサーバの経路の定義（BR-001）。ここは読みと変更の代表を取る。 */
   const AUTH_REQUIRED: Array<[string, string]> = [
     ['GET', '/api/me'],
     ['GET', '/api/fields'],
@@ -95,7 +84,6 @@ describe('署名の秘密が無い配備では添えられたトークンを読�
 
   // @covers REQ-275#token-present-refused
   it('トークンを添えた要求も、読まれずに断られる（応答も変更も無い＝保存先に進んでいない）', async () => {
-    // 署名の秘密が無い配備では、形になっているものも、なっていないものも区別できない
     for (const token of [TOKEN, 'not-a-token']) {
       for (const [method, path] of AUTH_REQUIRED) {
         await expectNotConfigured(await call(method, path, token), `${method} ${path}（${token.slice(0, 12)}…）`)

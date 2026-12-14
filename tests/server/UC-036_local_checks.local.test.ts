@@ -40,10 +40,6 @@ import {
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** UC-036 手元の配備に API と画面を当てる道具の境界（入口と影の根は UC-036_fixture.local.ts）。
- *  道具は手元に配備を起こす（wrangler dev。決まった口を使う）ので、このファイルのテストは 1 つずつ順に回す。
- *  観測は終了の状態と、道具が挙げた物（ヘッダの名前・学びの key）が出力に出ること、書き出したファイル、影の根の手元の保存先の行。 */
-
 vi.setConfig({ testTimeout: 900_000 })
 
 afterAll(async () => {
@@ -58,10 +54,6 @@ function expectEnded(r: ToolRun, status: number) {
   expect(r.status, `${runHead(r)}\n${r.out.slice(-6000)}`).toBe(status)
 }
 
-// ---------------------------------------------------------------------------
-// 画面の採取（auditScreens）を同じ影の根で 2 回回し、REQ-599 と REQ-600 のクラスで結果を使い回す。
-// 1 回目は組を絞らずに撮る（道具が自分で作る読み込み中と失敗の状態の組を含めるため）。2 回目は --limit で絞る
-
 const AUDIT = 'audit_'
 const LIMIT = 2
 type Screens = { shadow: Shadow; before: Record<string, Record<string, Set<string>>>; afterFirst: Record<string, Record<string, Set<string>>>; usersFirst: Record<string, unknown>; usersSecond: Record<string, unknown>; first: ToolRun; second: ToolRun; firstShots: string[]; secondShots: string[] }
@@ -73,7 +65,6 @@ const usersAll = (s: Shadow) => Object.fromEntries(learningDbs(s).map((f) => [f,
 function screensRuns(): Promise<Screens> {
   screens ??= withPorts(async () => {
     const shadow = toolShadow()
-    // 写した手元の保存先から検査用のアカウント（audit_ で始まる）を除き、居ない状態から始める
     for (const f of learningDbs(shadow)) {
       withDb(f, (db) => {
         const ids = (db.prepare(`SELECT id FROM users WHERE email LIKE '${AUDIT}%'`).all() as { id: string }[]).map((u) => u.id)
@@ -102,7 +93,6 @@ function screensRuns(): Promise<Screens> {
 const auditUsers = (users: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(users).map(([f, us]) => [f, (us as { id: string; email: string }[]).filter((u) => u.email.startsWith(AUDIT))]))
 
-/** 空の一時の置き場を TMPDIR に渡して道具を回した回（REQ-668 と REQ-675 で結果を使い回す）。 */
 type TempRun = { r: ToolRun; temp: string }
 const once = <T>(f: () => Promise<T>) => {
   let p: Promise<T> | undefined
@@ -138,7 +128,6 @@ const tempRuns = {
   ),
 }
 
-/** describe をまたいで使い回す回（画面の採取の失敗の回を REQ-667 と REQ-668 で使う）。 */
 const shared: { fixturesWrongShape: () => Promise<{ r: ToolRun; hits: string[]; shots: string[]; temp: string }> } = {
   fixturesWrongShape: () => Promise.reject(new Error('REQ-667 の describe が先に定義されていない')),
 }
@@ -243,15 +232,12 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
         shots: { file: string | null; state: string; expectFailure: boolean; error: unknown; account: string; width: number }[]
         summary: Record<string, unknown>
       }
-      // 失敗を期待して道具が作った状態（応答の遅れ・500・通信断）の組を、3 種以上撮って写しを書き出している
       const made = manifest.shots.filter((x) => x.expectFailure)
       expect(new Set(made.map((x) => x.state)).size, `道具が作った状態の種類: ${[...new Set(made.map((x) => x.state))].join(' ')}`).toBeGreaterThanOrEqual(3)
       for (const x of made.filter((y) => y.file)) expect(existsSync(r.shadow.path(`screens1/${x.file}`)), `${x.file} が無い`).toBe(true)
-      // 撮れなかった組は、出力にその組（アカウントと幅）を挙げる
       for (const x of manifest.shots.filter((y) => y.error)) {
         expect(r.first.stdout.split('\n').some((l) => l.includes(x.account) && l.includes(String(x.width))), `撮れなかった組 ${x.account}/${x.width} を挙げていない`).toBe(true)
       }
-      // 読み込み中のまま撮れた写しの数を一覧に挙げる（0 件でも数として持つ）
       expect(typeof manifest.summary.stuckLoading, '読み込み中のまま撮れた写しの数が一覧に無い').toBe('number')
     })
 
@@ -264,9 +250,7 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
   })
 
   describe('画面の採取の出力先にある前の回の写し（REQ-664）', () => {
-    /** 前の回の写しを模した物（画面の写しと同じ名前の形）。 */
     const OLD = 'audit_old__home__375__light__normal.png'
-    /** 出力先に前の回の写しを置いて、組を 1 つに絞って採取する（keep なら残す指定を付ける）。 */
     const withPrevious = async (keep: boolean) => {
       const s = toolShadow()
       s.write(`screens-prev/${OLD}`, '前の回の写し')
@@ -314,7 +298,6 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
     it('登録簿に無い学び（zzz）を指定すると、配備を起こさず、出力先に写しも一覧も書かず、登録簿の学びをすべて示して失敗で終える', async () => {
       const s = toolShadow({ stores: false })
       const out = s.path('screens-unknown')
-      // 道具が失敗の回の記録を残しても影の根の中に収まるよう、一時の置き場を影の根の隣の空の置き場にする
       const r = await auditScreens(s, ['zzz', '--out', out, '--limit', '1'], { TMPDIR: emptyTemp(s) })
       expectEnded(r, 1)
       for (const key of REGISTRY_KEYS) expect(r.out, `指定できる学び ${key} を示していない`).toContain(key)
@@ -326,7 +309,6 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
   })
 
   describe('手元の SSO の一巡（checkSsoFlow）（REQ-629）', () => {
-    /** 事前条件の状態を起こして一巡を 1 回回し、一巡の前と後のまなびばのアカウントを取る（2 つのクラスで使い回す）。 */
     let flow: Promise<{ r: ToolRun; before: string[]; after: string[] }> | undefined
     const flowRun = () =>
       (flow ??= withPorts(async () => {
@@ -370,27 +352,21 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
   })
 
   describe('配備が成功の状態で読めない答えを返す（REQ-667）', () => {
-    /** 論点の一覧（listTopics。UC-002 の契約の GET /api/topics）。検査用のアカウントの用意に要る問い合わせ。 */
     const TOPIC_LIST = '^/api/topics$'
-    /** 単元の一覧（listCategories。UC-002 の契約の GET /api/categories）。撮る画面の組み立てに要る問い合わせ。 */
     const CATEGORY_LIST = '^/api/categories$'
-    /** 論点の詳細（getTopicDetail。UC-002 の契約の GET /api/topics/{id}）のうち、影の根の学び ip の保存先で番号の最も小さい論点の 1 件。 */
     const oneTopicDetail = (sh: Shadow) => {
       const f = learningDbOf(sh, 'ip')
       if (!f) throw new Error('前提: 影の根に学び ip の手元の保存先が無い')
       const { id } = withDb(f, (db) => db.prepare('SELECT MIN(id) AS id FROM topics').get() as { id: number })
       return `^/api/topics/${id}$`
     }
-    /** 中身の無い答え（本文が空）と、JSON として読めるが期待した一覧の欄を持たない答え。 */
     const EMPTY = ''
     const NO_LIST = '{"structure":null}'
-    /** 期待した一覧の欄を配列で持つが、その要素に null を含む答え（論点の一覧の topics と、単元の一覧の categories）。 */
     const NULL_TOPIC = '{"topics":[null]}'
     const NULL_CATEGORY = '{"categories":[null]}'
 
     type Rewritten = { r: ToolRun; hits: string[]; shots: string[]; temp: string }
     const runs = new Map<string, Promise<Rewritten>>()
-    /** 学び ip の配備の答えを rules で書き換え、組を 2 つに絞って画面を採取する（一時の置き場は空の置き場にする。REQ-668 と結果を使い回す）。 */
     const screensWith = (name: string, rulesOf: AnswerRewrite[] | ((sh: Shadow) => AnswerRewrite[])) => {
       if (!runs.has(name))
         runs.set(
@@ -410,7 +386,6 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
         )
       return runs.get(name)!
     }
-    /** 写しを撮らずに、書き換えた問い合わせ（経路 path）を示して UPSTREAM_UNAVAILABLE で失敗で終えたか。 */
     const expectRefused = (x: Rewritten, path: string) => {
       expect(x.hits.length, `書き換えた答えを返していない（問い合わせが来ていない）: ${x.r.out.slice(-2000)}`).toBeGreaterThan(0)
       expectEnded(x.r, 1)
@@ -477,14 +452,8 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
   })
 
   describe('道具がその回に一時の置き場に作る記録（REQ-668）', () => {
-    /**
-     * 道具の回の記録でない物: 道具が起こす実行環境（Node と wrangler）が一時の置き場に置き、回をまたいで使い回す控え
-     * （Node のコンパイルの控えと、wrangler の新しい版の確かめの控え）。
-     */
     const RUNTIME_CACHES = new Set(['node-compile-cache', 'update-check'])
-    /** 回した後に一時の置き場に残る、道具の回の記録（置き場は回す前に空）。 */
     const leftIn = (temp: string) => readdirSync(temp).filter((n) => !RUNTIME_CACHES.has(n))
-    /** 道具の出力が示す、一時の置き場の中で今も在る場所。 */
     const shownKept = (r: ToolRun, temp: string) => {
       const text = `${r.stdout}\n${r.stderr}`
       const forms = [temp, temp.replace(/^\/private\//, '/')]
@@ -544,11 +513,6 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
   })
 
   describe('道具がその回に起こした手元の配備のプロセス（REQ-675）', () => {
-    /**
-     * 道具が自分で配備を起こした回（道具を起こす直前に、配備に使う口を待ち受けるプロセスが無かった）で、道具が終えた時点で、
-     * 道具のプロセスグループに属するプロセスが 1 つも無く、配備に使う口を待ち受けるプロセスも無く、作業の場所が影の根の下にあるプロセスも無い
-     * （どれも土台が後片付けをする前に取った物）。
-     */
     const expectNoneLeft = (r: ToolRun, status: number) => {
       expectEnded(r, status)
       expect(r.heldBefore, '前提: 道具を起こす前から配備に使う口を掴むプロセスがある（道具が自分で配備を起こした回でない）').toEqual([])
@@ -587,11 +551,6 @@ describe('UC-036 配る前に手元の配備に API と画面を当てる', () =
       expectNoneLeft((await shared.fixturesWrongShape()).r, 1)
     })
 
-    /**
-     * 道具を回す前に、道具が配備に使う口を、道具と別のプロセスグループで作業の場所を影の根の外に置いたプロセス（道具が起こしていないプロセス）に
-     * 掴ませておき、道具を回す。道具の終わり方は問わない。道具が終えた時点でそのプロセスが生きているかを取り、afterTool（答えずに持っていた
-     * プロセスに答えさせる）のあとに、口の死活確認に応じるかを返す。
-     */
     const withForeign = <P extends ExistingDeployment>(start: () => Promise<P>, run: (s: Shadow) => Promise<ToolRun>, afterTool: (p: P) => void = () => {}) =>
       withPorts(async () => {
         const foreign = await start()

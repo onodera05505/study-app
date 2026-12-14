@@ -2,14 +2,8 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { build, buildRaw, cleanWorkspaces, figureFile, makeWorkspace, setupRewritten, type Run } from './UC-028_fixture'
 import { loadContract, shapeErrors, singleJson } from './learner_entry_shape'
 
-/** UC-028 単元の読み物を作る入口（buildUnitReading ＝ `python3 scripts/build_unit_reading.py --data <data> --unit <unit> --out <out>`）の
- *  応答の出し方の境界。観測するのは、標準出力の全体が JSON 1 つであること、その JSON が契約の response か ToolError の形に合うこと、
- *  終了コードだけ。終了コードの値は契約の response の description（成功 0、errors に当たれば 1）から取る。
- *  どの errors に当たるかの細目は各失敗の要件が見るので、ここでは断りの code ごとに 1 つの入力を使う。 */
-
 const CONTRACT = loadContract('docs/goals/GOAL-12-measure-with-learner-role/UC-028-read-cert-unit-with-learner-role/contract.yaml')
 
-/** 1 回作るのに図を描くブラウザの起動を含む。 */
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 })
 
 afterAll(() => cleanWorkspaces())
@@ -30,7 +24,6 @@ function expectRefusal(r: Run, code: string) {
   expect(out.value.error.code, r.stdout).toBe(code)
 }
 
-/** 単元の全論点を書き直した世代から選べる作業場。 */
 function prepared(name: string) {
   const ws = makeWorkspace(name)
   const unit = setupRewritten(ws)

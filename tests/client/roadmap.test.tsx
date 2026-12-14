@@ -1,13 +1,4 @@
 // @vitest-environment jsdom
-/** ロードマップの画面（src/client/pages/Roadmap.tsx）。ロードマップ型の対象で描く。UC-009
- *
- *  対象は読み込み時に決まる（VITE_EXAM）ので、テストごとに差し替えて読み込み直す。
- *  ロードマップ型ではロードマップが `/topics` に載る（`/roadmap` という経路は無い）。
- *  日で束ねる学びの手本は itc（1 日 3 単位・1 回 6 問）、章で束ねて印を持つ学びの手本は eng。
- *  どちらの値も登録簿 src/shared/targets.json が正本で、印の段の語はここから読む。
- *  論点の並びの項目は UC-002 の契約 listTopics の形（round・roundLabel・tier を含む）。
- *  理解度は 1=未理解・2=やや理解・3=理解、記録なしは null。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import targets from '../../src/shared/targets.json'
 import { setLastTopic } from '../../src/client/lib/api'
@@ -15,7 +6,6 @@ import { setLastTopic } from '../../src/client/lib/api'
 type Unit = Record<string, unknown>
 type Target = 'itc' | 'eng'
 
-/** 登録簿の印の段（eng）。段ごとの語は登録簿だけが持つ。 */
 const TIERS = (
   targets as unknown as { eng: { roadmapSpec: { tiers: { level: number; label: string }[] } } }
 ).eng.roadmapSpec.tiers
@@ -25,7 +15,6 @@ const tierLabel = (level: number) => {
   return t.label
 }
 
-/** 日で束ねる学び（itc）の単位。属する回は学ぶ順と 1 日 3 単位から決まる回と一致させる（BR-037）。 */
 const unit = (n: number, status: number | null) => {
   const day = Math.ceil(n / 3)
   return {
@@ -44,8 +33,6 @@ const unit = (n: number, status: number | null) => {
   }
 }
 
-/** 7 単位。1〜4 が理解（status 3）。1 日 3 単位なので 1 日目は全部理解、
- *  いま学ぶ位置（status が 3 でない最初の単位）は 5 番。3 日目は 1 単位だけの最後の日。 */
 const UNITS: Unit[] = [
   unit(1, 3),
   unit(2, 3),
@@ -71,7 +58,6 @@ const EXTRA: Unit = {
   tier: null,
 }
 
-/** 学ぶ順を持たず補足でもない単位（回を持たない。契約の round は null）。 */
 const unordered = (id: number, term: string): Unit => ({
   id,
   term,
@@ -103,16 +89,12 @@ const ME = {
   visits: { today: '2026-09-29', streak: 13, longest: 13, total: 13 },
 }
 
-/** 章で束ねて印を持つ学び（eng）の章。章ごとに単位の数が違う（2・4・1）。
- *  章の名前には数字を入れない（画面に出る数値の断言とぶつからないように）。 */
 const CHAPTERS = [
   { round: 'eng-c01', no: 1, name: '甲の章' },
   { round: 'eng-c02', no: 2, name: '乙の章' },
   { round: 'eng-c03', no: 3, name: '丙の章' },
 ]
 
-/** 章の単位。回のラベルは章の名前だけ（番号は登録簿の回の見出しの語が付ける）。
- *  1 単位の確認問題は 1 問にして、行に問数が出ても回ごとの確認の問数（4・8・2）とぶつけない。 */
 const chapterUnit = (id: number, sortOrder: number, chapter: number, tier: number, status: number | null): Unit => {
   const c = CHAPTERS[chapter - 1]
   return {
@@ -131,9 +113,6 @@ const chapterUnit = (id: number, sortOrder: number, chapter: number, tier: numbe
   }
 }
 
-/** eng の単位。第 1 章は全部理解。第 2 章は印が学ぶ順と無関係に混ざる（1・3・2・1）。
- *  第 3 章は印 1 の単位だけ。学ぶ順で最初の未理解は 303（印 1）、印 1 を外したときの最初の未理解は 304。
- *  印 2 の単位（305）は理解。 */
 const ENG_UNITS: Unit[] = [
   chapterUnit(301, 1, 1, 3, 3),
   chapterUnit(302, 2, 1, 1, 3),
@@ -144,7 +123,6 @@ const ENG_UNITS: Unit[] = [
   chapterUnit(307, 7, 3, 1, 1),
 ]
 
-/** eng の補足の単位（印 1）。補足の回は登録簿の extraRoundId。 */
 const ENG_EXTRA: Unit = {
   id: 400,
   term: '章の補足の単位',
@@ -170,14 +148,11 @@ const ENG_EXAMS = {
 
 const ENG_ME = { ...ME, topics: { total: 8, understood: 3, partly: 1 } }
 
-/** 回の見出しの、日の形と章の形（登録簿の語の形。REQ-279）。 */
 const DAY_HEADINGS = ['1 日目', '2 日目', '3 日目']
 const CHAPTER_HEADINGS = CHAPTERS.map((c) => `第 ${c.no} 章`)
 
 let calls: Array<{ url: string; method: string; body: unknown }>
 
-/** 進行中のテスト。UC-006 の契約 getCurrentSession の例 okInProgress の形（回答済みの answered を含む）。
- *  範囲は押した日（1 日目）とわざと違えてあり、案内の範囲がこの進行中のテストから採られていることを見る。 */
 const IN_PROGRESS = {
   id: 's-7',
   userId: 'u-1',
@@ -193,26 +168,15 @@ const IN_PROGRESS = {
   answered: 4,
 }
 
-/** UC-004 の契約 startSession の CONFLICT（409）の本文。失敗の本文は共有語彙の ErrorBody だけで
- *  （additionalProperties: false）、進行中のテストの行は載らない。範囲と進み具合は UC-006 の
- *  getCurrentSession で取り直す。error の文は仕様が決めていないので契約のエラーコードを置く。 */
 const CONFLICT_BODY = { error: 'CONFLICT' }
 
-/** 日の見出し（EXAMS の examLabel と同じ順）。案内がどの日のそばに出たかを読むのに使う。 */
 const DAY_LABELS = EXAMS.exams.map((e) => e.examLabel)
 
-/** 取れなかったときにサーバが返す ErrorBody の文（経路ごと）。画面はこれを理由として示せる。 */
 const FAIL_TEXT: Record<string, string> = {
   '/topics': '単位の一覧を取得できませんでした',
   '/sessions/current': '進行中のテストを確認できませんでした',
 }
 
-/** 応答を決める偽の fetch。fail に入れた path は 500（本文は FAIL_TEXT の理由）。
- *  target で既定の並び・回ごとの確認・本人の記録を選ぶ（units・exams で差し替えられる）。
- *  inProgress を立てると「進行中のテストが 1 つある」サーバになり、作成は 409、
- *  進行中の問い合わせはその行を返す。破棄（DELETE）が通ったあとは進行中が無い状態へ移る。
- *  startFails は進行中の有無以外の理由で作成を断る側（REQ-276）。'network' は通信そのものが届かない。
- *  返り値の recover() で fail を解き、取り直しが成功する状態へ移せる。 */
 function stubApi(
   opts: {
     target?: Target
@@ -258,7 +222,6 @@ function stubApi(
       if (inProgress)
         return { ok: false, status: 409, text: async () => JSON.stringify(CONFLICT_BODY) }
       if (raced) {
-        // 競合: この 1 回だけ進行中があるとして断る。取り直すともう無い（進行中の問い合わせは null）
         raced = false
         return { ok: false, status: 409, text: async () => JSON.stringify(CONFLICT_BODY) }
       }
@@ -285,15 +248,12 @@ function stubApi(
     return { ok: true, status: 200, text: async () => JSON.stringify(body) }
   })
   return {
-    /** 取れなかった経路を取れる状態に戻す（取り直しが成功する側へ移す）。 */
     recover: () => {
       failing = []
     },
   }
 }
 
-/** 確かめの応答。1 件のテストの中で answer を替えられ、問われた文は asked に残る
- *  （確かめの機構は仕様が決めていないので、画面の中に出る作りでも読めるよう asked と画面の差の両方を見る）。 */
 function stubConfirm(answer: boolean) {
   const state = { answer, asked: [] as string[] }
   vi.stubGlobal('confirm', (message?: unknown) => {
@@ -303,7 +263,6 @@ function stubConfirm(answer: boolean) {
   return state
 }
 
-/** 押したあとに画面へ増えた文（確かめが画面の中に出る作りでも読めるように、前後の差を採る）。 */
 const addedText = (before: string, after: string) => {
   let s = 0
   while (s < before.length && before[s] === after[s]) s++
@@ -312,13 +271,10 @@ const addedText = (before: string, after: string) => {
   return after.slice(s, after.length - e)
 }
 
-/** 隠されていない（hidden 属性・display:none の祖先を持たない）要素か。 */
 const shown = (el: Element) => !el.closest('[hidden]') && !el.closest('[style*="display: none"]')
 
-/** 回ごとの確認の入口の語（登録簿の語。REQ-280）。 */
 const ROUND_WORD = /この(日|章)の確認/
 
-/** VITE_EXAM をロードマップ型の対象にしてから読み込み、描いた画面を返す。 */
 async function drawRoadmap(target: Target = 'itc') {
   vi.stubEnv('VITE_EXAM', target)
   vi.resetModules()
@@ -326,7 +282,6 @@ async function drawRoadmap(target: Target = 'itc') {
   const { createRoot } = await import('react-dom/client')
   const { MemoryRouter, Route, Routes, useLocation } = await import('react-router-dom')
   const { Roadmap } = await import('../../src/client/pages/Roadmap')
-  // 今いる場所（移った先の id まで）を読むための印。画面の作りには触らない
   const Where = () => React.createElement('span', null, `PATH:${useLocation().pathname}|`)
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -344,7 +299,6 @@ async function drawRoadmap(target: Target = 'itc') {
           h(
             Routes,
             null,
-            // ロードマップ型ではロードマップが /topics に載っている
             h(Route, { path: '/topics', element: h(Roadmap) }),
             h(Route, { path: '/topics/:id', element: h('div', null, '単位の画面') }),
             h(Route, { path: '/sessions/:id', element: h('div', null, '出題の画面') }),
@@ -355,14 +309,10 @@ async function drawRoadmap(target: Target = 'itc') {
   })
   const text = () => host.textContent ?? ''
   const links = () => [...host.querySelectorAll('a')]
-  /** 回ごとの確認の入口（「この日の確認」「この章の確認」）。回ごとに 1 つで、文書の順＝回の順に並ぶ。 */
   const dayButtons = () =>
     [...host.querySelectorAll<HTMLElement>('button, summary, [role="button"]')].filter((b) =>
       ROUND_WORD.test(b.textContent ?? ''),
     )
-  /** 並びの中の単位の導線。先頭の続きの導線（headLinkOf と同じ規則で決まる文書の順で最初の 1 つ。
-   *  行き先と文言は前回の続き・未理解・学ぶ順の 1 番目で変わるので、文言では見分けない）と、
-   *  先頭の 1 行の中の導線は除く。 */
   const rowLinks = () => {
     const all = links()
     const head = headLinkOf(all)
@@ -370,9 +320,7 @@ async function drawRoadmap(target: Target = 'itc') {
       (a) => a !== head && /^\/topics\/\d+$/.test(a.getAttribute('href') ?? '') && !a.closest('p.lead'),
     )
   }
-  /** 並びの中の単位 id の導線のうち、隠されていないもの。 */
   const unitLink = (id: number) => rowLinks().find((a) => a.getAttribute('href') === `/topics/${id}` && shown(a))
-  /** 印の絞り込みの操作。印の語を持つ、押せる・選べる要素（単位の行の導線は除く）。 */
   const tierControl = (level: number) => {
     const label = tierLabel(level)
     const cands = [
@@ -398,24 +346,17 @@ async function drawRoadmap(target: Target = 'itc') {
   return {
     host,
     text,
-    /** いま開いている場所（/sessions/s-7 のような id つきの経路まで）。 */
     path: () => (text().match(/PATH:([^|]*)\|/) ?? [])[1] ?? '',
     lead: () => host.querySelector('p.lead')?.textContent ?? '',
     links,
     unitLink,
-    /** 一覧の中の「ここから」の印（隠されていないもの）。 */
     hereLabels: () => [...host.querySelectorAll('span.rm-here-label')].filter(shown),
     linkTo: (to: string) => links().find((a) => a.getAttribute('href') === to),
-    /** 単位の行の文字（印や「ここから」が行に付いているかを見る）。一覧の 1 項目
-     *  （li・tr・role="listitem"）を 1 行とし、無ければ単位の導線そのもの。 */
     rowText: (id: number) => {
       const a = unitLink(id)
       if (!a) throw new Error(`単位 ${id} への導線が画面に無い`)
       return (a.closest('li, tr, [role="listitem"]') ?? a).textContent ?? ''
     },
-    /** 文書の順の上で、与えた見出しの並びのうち k 番目（0 起点）の見出しから次の見出し
-     *  （最後なら end の文、無ければ末尾）までの文字。単位の名前が先頭の続きの導線に出ても、
-     *  見出しは最初の出現で採る。 */
     section: (headings: string[], k: number, end?: string) => {
       const body = text()
       const at = body.indexOf(headings[k])
@@ -427,7 +368,6 @@ async function drawRoadmap(target: Target = 'itc') {
     dayButtons,
     tierControl,
     isSelected,
-    /** 印の絞り込みの段を押す（選ぶ・外す）。 */
     toggleTier: async (level: number) => {
       const el = tierControl(level)
       if (!el) throw new Error(`印「${tierLabel(level)}」の絞り込みが画面に無い`)
@@ -436,12 +376,10 @@ async function drawRoadmap(target: Target = 'itc') {
       })
     },
     buttons: () => [...host.querySelectorAll<HTMLElement>('button, [role="button"]')],
-    /** 押せなくされている日（disabled か aria-disabled）。 */
     disabledDays: () =>
       dayButtons().filter(
         (b) => (b as HTMLButtonElement).disabled === true || b.getAttribute('aria-disabled') === 'true',
       ),
-    /** n 番目（1 起点）の回の回ごとの確認を押す。 */
     clickDay: async (n: number) => {
       const b = dayButtons()[n - 1]
       if (!b) throw new Error(`${n} 番目の回の回ごとの確認が画面に無い`)
@@ -454,8 +392,6 @@ async function drawRoadmap(target: Target = 'itc') {
         el.click()
       })
     },
-    /** 文書の順の上で、与えた文がどの日の見出しの後ろに出ているか。
-     *  日ごとに並ぶ画面では「その日の見出しの後ろ」＝「その日のそば」。 */
     dayOf: (needle: string | RegExp) => {
       const body = text()
       const at = typeof needle === 'string' ? body.indexOf(needle) : body.search(needle)
@@ -467,7 +403,6 @@ async function drawRoadmap(target: Target = 'itc') {
       }
       return found
     },
-    /** その文が画面に出ている回数（案内が 1 か所だけかを見る）。 */
     countText: (needle: string) => text().split(needle).length - 1,
     click: async (label: string | RegExp) => {
       const match = (s: string) => (typeof label === 'string' ? s.includes(label) : label.test(s))
@@ -496,7 +431,6 @@ async function drawRoadmap(target: Target = 'itc') {
 const countOf = (part: string, method = 'GET') =>
   calls.filter((c) => c.url.includes(part) && c.method === method).length
 
-/** 文書の中で、単位の行が出ている位置（先頭の続きの導線より後ろの、最後の出現）。 */
 const posOf = (body: string, term: string) => {
   const i = body.lastIndexOf(term)
   if (i < 0) throw new Error(`「${term}」が画面に無い`)
@@ -521,7 +455,6 @@ describe('1 日ごとの並び（UC-009）', () => {
     expect(v.text()).toContain('1 日目')
     expect(v.text()).toContain('2 日目')
     expect(v.text()).toContain('3 日目')
-    // 1 日 3 単位（登録簿の値）なので、いま学ぶ位置は 5 番目の単位
     expect(v.hereLabels()).toHaveLength(1)
     expect(v.hereLabels()[0].textContent).toBe('ここから')
     expect(v.rowText(105)).toContain('ここから')
@@ -559,7 +492,6 @@ describe('先頭の 1 行（UC-009）', () => {
 
   // @covers REQ-131#extras-not-counted
   it('補足の論点を含む並びでも、補足の論点は理解の数にも総数にも入らない', async () => {
-    // 補足の論点 2 件（理解 1 件・記録なし 1 件）。本人の記録の集計（/me）は学びの論点をすべて数える
     const extras = [
       { ...EXTRA, id: 201, term: '補足の単位 甲', status: 3 },
       { ...EXTRA, id: 202, term: '補足の単位 乙', status: null },
@@ -573,7 +505,6 @@ describe('先頭の 1 行（UC-009）', () => {
 
   // @covers REQ-131#unordered-not-counted
   it('学ぶ順を持たない補足でない単位を含む並びでも、その単位は理解の数にも総数にも入らない', async () => {
-    // 順序なしの単位 2 件（理解 1 件・記録なし 1 件）。本人の記録の集計（/me）は学びの論点をすべて数える
     const loose = [
       { ...unordered(150, '順序なしの単位 甲'), status: 3 },
       { ...unordered(151, '順序なしの単位 乙'), status: null },
@@ -595,7 +526,6 @@ describe('各日の確認テスト（UC-009）', () => {
     expect(v.text()).toMatch(/6\s*問/)
     expect(v.text()).toMatch(/2\s*回/)
     expect(v.text()).toContain('5')
-    // 受けていない日（attempts 0）には結果を出さない
     expect(v.text()).not.toMatch(/0\s*回/)
     await v.close()
   })
@@ -603,7 +533,6 @@ describe('各日の確認テスト（UC-009）', () => {
   // @covers REQ-142#confirm-shows-scope-and-count
   it('確かめにその日の範囲と問数が出る', async () => {
     stubApi()
-    // 確かめの機構（confirm か画面の中か）は仕様が決めていないので、どちらでも読める形で見る
     const asked: string[] = []
     vi.stubGlobal('confirm', (message?: unknown) => {
       asked.push(String(message ?? ''))
@@ -628,8 +557,6 @@ describe('各日の確認テスト（UC-009）', () => {
     await v.close()
   })
 
-  /** 押すと進行中の取得だけをやり直す（新しいテストの作成は求めない）操作を探す。
-   *  取れなかったときに添える「取り直す手段」の探し方で、既に無いときはこれが無いことを見る。 */
   const findRetry = async (v: Awaited<ReturnType<typeof drawRoadmap>>) => {
     for (const b of v.buttons()) {
       if (/この日の確認/.test(b.textContent ?? '')) continue
@@ -649,17 +576,13 @@ describe('各日の確認テスト（UC-009）', () => {
     expect(v.dayButtons(), '日ごとの「この日の確認」が 3 日ぶん出ていない').toHaveLength(3)
     await v.clickDay(1)
     expect(countOf('/sessions', 'POST'), '作成をサーバに求めていない').toBe(1)
-    // 文言は仕様が決めていないので、進行中のテストを指す語が出ることだけを見る
     expect(v.text(), '進行中のテストの案内が出ていない').toMatch(/進行中のテスト/)
-    // 案内が出ている間も、押せなくする日は 1 つも無い（押した日も、ほかの日も）
     expect(v.disabledDays(), '進行中の間に押せなくなっている日がある').toHaveLength(0)
     await v.clickDay(2)
     await v.clickDay(3)
     expect(countOf('/sessions', 'POST'), 'ほかの日を押しても作成を求めていない（押せない）').toBe(3)
-    // どれを押しても新しいテストにはならず、出題の画面へも移らない
     expect(v.path(), '出題の画面へ移っている').toBe('/topics')
     expect(v.text(), '出題の画面へ移っている').not.toContain('出題の画面')
-    // その場＝ロードマップのまま。並びの取得が失敗したときと同じ描画に落ちていない
     for (const day of DAY_LABELS)
       expect(v.text(), `日ごとの見出し「${day}」が消えている`).toContain(day)
     expect(v.text(), '並びの先頭の単位が消えている').toContain('単位 1 の名前')
@@ -676,14 +599,12 @@ describe('各日の確認テスト（UC-009）', () => {
     const before = v.text()
     const fetched = countOf('/sessions/current')
     await v.clickDay(1)
-    // 409 の本文は ErrorBody だけなので、範囲と進み具合は UC-006 の getCurrentSession で取り直すしかない
     expect(
       countOf('/sessions/current'),
       '断られたあとに進行中のテストを契約の操作で取り直していない',
     ).toBeGreaterThan(fetched)
     const shown = addedText(before, v.text())
     expect(shown, '進行中のテストの範囲が案内に出ていない').toContain(IN_PROGRESS.scopeLabel)
-    // 2 つの数が並んで出ることだけを見る（どちらを先に書くか・区切りの文字は仕様が決めていない）
     const { answered, questionCount } = IN_PROGRESS
     expect(shown, '回答済みと全体の問数が案内に出ていない').toMatch(
       new RegExp(`(${answered}\\D{0,12}${questionCount}|${questionCount}\\D{0,12}${answered})`),
@@ -761,18 +682,15 @@ describe('各日の確認テスト（UC-009）', () => {
 
   // @covers REQ-143#in-progress-not-fetched
   it('進行中のテストの範囲と進み具合が取れないときは理由と取り直す手段を出し、取り直せてから再開・破棄を選べる', async () => {
-    // 作成は 409（進行中あり）だが、進行中のテストの問い合わせだけが取れない
     const api = stubApi({ inProgress: true, fail: ['/sessions/current'] })
     stubConfirm(true)
     const v = await drawRoadmap()
     const before = v.text()
     await v.clickDay(1)
     const shown = addedText(before, v.text())
-    // 理由を示す（文言は仕様が決めていないので、サーバが返した ErrorBody の文か取れなかったことを指す語）
     expect(shown, '取れなかった理由が出ていない').toMatch(
       new RegExp(`${FAIL_TEXT['/sessions/current']}|取得できません|確認できません|取れません|失敗`),
     )
-    // 取れていないものを、取れたかのように出さない
     expect(v.text(), '取れていない進行中のテストの範囲を示している').not.toContain(IN_PROGRESS.scopeLabel)
     expect(
       v.buttons().filter((b) => /再開|破棄/.test(b.textContent ?? '')),
@@ -784,7 +702,6 @@ describe('各日の確認テスト（UC-009）', () => {
     const retry = await findRetry(v)
     expect(retry, '取れなかったのに取り直す手段が添えられていない').toBeDefined()
 
-    // 取り直せたら、範囲と進み具合が出て再開・破棄が選べる
     const label = (retry?.textContent ?? '').trim()
     expect(label, '取り直す手段に押せる文が無い（空の操作では押し直せない）').not.toBe('')
     api.recover()
@@ -803,7 +720,6 @@ describe('各日の確認テスト（UC-009）', () => {
 
   // @covers REQ-143#in-progress-already-gone
   it('取りに行った進行中のテストが既に無いときは、無い旨を押した日のそばに出し、始められる状態に戻る', async () => {
-    // 競合: 作成は 409 で断られたが、取り直すともう進行中のテストは無い（別の経路で締められた・破棄された）
     stubApi({ gone: true })
     stubConfirm(true)
     const v = await drawRoadmap()
@@ -814,11 +730,9 @@ describe('各日の確認テスト（UC-009）', () => {
     expect(countOf('/sessions/current'), '断られたあとに進行中のテストを取り直していない').toBeGreaterThan(
       fetched,
     )
-    // 文言は仕様が決めていないので、進行中のテストを指す語が出ることだけを見る
     const shown = addedText(before, v.text())
     expect(shown, '進行中のテストが無いことが示されていない').toMatch(/進行中/)
     expect(v.dayOf(/進行中/), '2 日目を押したのに 2 日目のそばに出ていない').toBe(DAY_LABELS[1])
-    // 既に無いものの範囲・進み具合・再開・破棄は出さない
     expect(v.text(), '既に無い進行中のテストの範囲を示している').not.toContain(IN_PROGRESS.scopeLabel)
     expect(
       v.buttons().filter((b) => /再開|破棄/.test(b.textContent ?? '')),
@@ -826,12 +740,10 @@ describe('各日の確認テスト（UC-009）', () => {
     ).toHaveLength(0)
     for (const day of DAY_LABELS)
       expect(v.text(), `日ごとの見出し「${day}」が消えている`).toContain(day)
-    // 「既に無い」と「取れなかった」を分ける: 取り直す手段は添えない（取り直しても無いものは出てこない）
     expect(
       await findRetry(v),
       '既に無いのに取り直す手段が添えられている（取れなかった側の案内に倒れている）',
     ).toBeUndefined()
-    // この日の確認を始められる状態に戻っている（同じ日をもう一度押すと作成へ進む）
     await v.clickDay(2)
     expect(countOf('/sessions', 'POST'), 'この日の確認を始められる状態に戻っていない').toBe(2)
     await v.close()
@@ -839,7 +751,6 @@ describe('各日の確認テスト（UC-009）', () => {
 
   // @covers REQ-276#start-failed-shows-reason-keeps-list
   it('進行中の有無以外の理由で作れなかったときは、押した日のそばに理由を出し、日ごとの並びを消さない', async () => {
-    // UC-004 の契約 startSession の NOT_FOUND（選んだ範囲に出題できる問題が 1 問も無い）
     const reason = 'この日の確認問題がまだ登録されていません'
     stubApi({ startFails: { status: 404, error: reason } })
     stubConfirm(true)
@@ -853,7 +764,6 @@ describe('各日の確認テスト（UC-009）', () => {
     expect(v.text(), '並びの先頭の単位が消えている').toContain('単位 1 の名前')
     expect(v.text(), '並びの末尾の単位が消えている').toContain('単位 7 の名前')
     expect(v.text(), '出題の画面へ移っている').not.toContain('出題の画面')
-    // 進行中のテストがある側（REQ-143）の案内に混ぜない
     expect(v.text(), '進行中でもないのに再開・破棄の案内を出している').not.toMatch(/再開|破棄/)
     await v.close()
   })
@@ -896,7 +806,6 @@ describe('先頭の導線（UC-009）', () => {
     const v = await drawRoadmap('eng')
     const go = () => headLinkOf(v.links())
     expect(go()?.getAttribute('href'), '前回の続きが行き先になっていない（この検査は空振りになる）').toBe('/topics/302')
-    // 302 は印 1。外すと一覧からは隠れる
     await v.toggleTier(1)
     expect(v.unitLink(302), '印を外せていない（この検査は空振りになる）').toBeUndefined()
     expect(go()?.getAttribute('href'), '絞り込みで前回の続きの行き先が変わっている').toBe('/topics/302')
@@ -917,14 +826,12 @@ describe('先頭の導線（UC-009）', () => {
   })
 })
 
-/** 先頭の続きの導線（文書の順で最初の、論点の画面かロードマップへ向く導線。先頭の 1 行の中の導線は除く）。 */
 const headLinkOf = (links: HTMLAnchorElement[]) =>
   links.find((a) => /^\/topics(\/\d+)?$/.test(a.getAttribute('href') ?? '') && !a.closest('p.lead'))
 
 describe('先頭の導線の 3 段目（UC-009）', () => {
   // @covers REQ-144#fallback-list-head
   it('前回の続きも未理解の単位も無いときは、行き先が学ぶ順で最初の単位の画面になり、ロードマップ自身ではない', async () => {
-    // 並びの応答の順は学ぶ順と逆にし、学ぶ順を持たない補足の単位を先頭に置く（応答の先頭を行き先にしていないかを見る）
     const allUnderstood = [{ ...EXTRA, status: 3 }, ...UNITS.map((u) => ({ ...u, status: 3 })).reverse()]
     stubApi({ units: allUnderstood })
     const v = await drawRoadmap()
@@ -963,7 +870,6 @@ describe('取れなかったとき（UC-009）', () => {
 describe('回ごとの並び（日で束ねる学び・章で束ねる学び）（UC-009）', () => {
   // @covers REQ-129#grouped-by-round-in-order
   it('届いた順によらず学ぶ順に並べ、各単位を属する日にまとめて日の順に出す（単位の足りない最後の日も 1 回）', async () => {
-    // 並びの応答をわざと崩して渡す（学ぶ順と回で並べ直すのは画面の側）
     stubApi({ units: [UNITS[6], UNITS[2], UNITS[4], UNITS[0], UNITS[5], UNITS[3], UNITS[1]] })
     const v = await drawRoadmap()
     const body = v.text()
@@ -1009,7 +915,6 @@ describe('回ごとの並び（日で束ねる学び・章で束ねる学び）�
     stubApi({ target: 'eng' })
     const v = await drawRoadmap('eng')
     const sec = v.section(CHAPTER_HEADINGS, 1)
-    // 第 2 章の印は学ぶ順に 1・3・2・1
     const at = [303, 304, 305, 306].map((id) => {
       const i = sec.indexOf(`章の単位 ${id}`)
       expect(i, `単位 ${id} が第 2 章に出ていない`).toBeGreaterThanOrEqual(0)
@@ -1021,15 +926,12 @@ describe('回ごとの並び（日で束ねる学び・章で束ねる学び）�
 
   // @covers REQ-129#completed-round-marked
   it('その日の単位が全て理解の日にだけ、回の側に完了した旨を付ける', async () => {
-    // 1 日目は全部理解、2 日目は 3 つのうち 2 つが理解、3 日目は理解なし。回ごとの確認の結果は 3 日とも同じにする
     const units = [unit(1, 3), unit(2, 3), unit(3, 3), unit(4, 3), unit(5, 3), unit(6, 1), unit(7, 1), unit(8, null), unit(9, 1)]
     const exams = {
       exams: EXAMS.exams.map((e) => ({ ...e, attempts: 0, bestScore: null })),
     }
     stubApi({ units, exams })
     const v = await drawRoadmap()
-    /** k 日目の回の側の文字（その回の単位の行を取り除き、数と空白を詰めたもの）。
-     *  単位ごとの理解度の記号は行の側にあるので、ここには入らない。 */
     const roundSide = (k: number) => {
       let sec = v.section(DAY_HEADINGS, k)
       for (const u of units.filter((x) => x.round === `itc-d0${k + 1}`)) {
@@ -1040,7 +942,6 @@ describe('回ごとの並び（日で束ねる学び・章で束ねる学び）�
       return sec.replace(/[0-9０-９]+/g, '').replace(/\s+/g, '')
     }
     const [done, partly, none] = [0, 1, 2].map(roundSide)
-    // 完了していない 2 つの回は、回の側の示し方が同じ（違いは完了した旨だけに帰せる）
     expect(partly, '完了していない 2 日目と 3 日目で、回の側の示し方が違う').toBe(none)
     expect(done, `全部理解の 1 日目の回の側に、完了していない回と違う示し（完了した旨）が無い: ${done}`).not.toBe(partly)
     await v.close()
@@ -1050,7 +951,6 @@ describe('回ごとの並び（日で束ねる学び・章で束ねる学び）�
 describe('「ここから」（UC-009）', () => {
   // @covers REQ-130#unset-status-is-unlearned
   it('理解度の記録が無い単位も未理解として数え、それが最初ならそこに「ここから」を付ける', async () => {
-    // 1〜4 は理解、5 は記録なし、6 は未理解
     stubApi({ units: [unit(1, 3), unit(2, 3), unit(3, 3), unit(4, 3), unit(5, null), unit(6, 1), unit(7, 2)] })
     const v = await drawRoadmap()
     expect(v.hereLabels()).toHaveLength(1)
@@ -1131,7 +1031,6 @@ describe('順序なしの 1 回（UC-009）', () => {
       expect(posOf(body, name), `「${name}」が 1 日目より前に出ていない`).toBeLessThan(first)
       expect(posOf(body, name), `「${name}」が補足の別枠に混ざっている`).toBeLessThan(posOf(body, '補足の単位の名前'))
     }
-    // 2 つの順序なしの単位のあいだに日の見出しを挟まない（1 つの回にまとまる）
     const between = body.slice(posOf(body, '順序なしの単位 甲'), posOf(body, '順序なしの単位 乙'))
     expect(between).not.toMatch(/\d+\s*日目/)
     await v.close()
@@ -1347,7 +1246,6 @@ describe('印の絞り込み（UC-009）', () => {
     for (const id of [301, 304, 305]) expect(v.unitLink(id), `選んだ印の単位 ${id} が消えている`).toBeDefined()
     for (const id of [302, 303, 306, 307, 400])
       expect(v.unitLink(id), `外した印の単位 ${id} が残っている`).toBeUndefined()
-    // 印を 1 つだけ選んだとき
     await v.toggleTier(3)
     expect(v.unitLink(305), '選んだ印 2 の単位が消えている').toBeDefined()
     for (const id of [301, 302, 303, 304, 306, 307, 400])
@@ -1441,7 +1339,6 @@ describe('印の絞り込み（UC-009）', () => {
     expect(v.hereLabels(), '仕込み: 残した単位に「ここから」が出ている').toHaveLength(0)
     expect(head(), '先頭の続きの導線が消えている').toBeDefined()
     expect(head()?.getAttribute('href'), '絞り込みの外の「ここから」を指したまま').not.toBe('/topics/303')
-    // 学ぶ順で最初の単位は 301（印 3。絞り込みに依らない）
     expect(head()?.getAttribute('href'), '行き先が学ぶ順で最初の単位に下がっていない').toBe('/topics/301')
     await v.close()
   })
@@ -1459,7 +1356,6 @@ describe('印の絞り込み（UC-009）', () => {
       expect(v.section(CHAPTER_HEADINGS, k), `${e.examLabel} の問数が変わっている`).toMatch(
         new RegExp(`(?<!\\d)${e.questions}\\s*問`),
       )
-    // 単位が 1 つも残っていない第 3 章でも、範囲と問数は絞り込む前のまま
     const before = v.text()
     await v.clickDay(3)
     expect(`${c.asked.join(' ')} ${addedText(before, v.text())}`, '確かめの問数が変わっている').toMatch(

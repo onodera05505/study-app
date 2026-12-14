@@ -5,9 +5,6 @@ import {
   type Run, type Shadow41, type SylPage,
 } from './UC-041_fixture.local'
 
-/** UC-041 過去問の回を取り込む道具 11 本の境界。仕込みは影の根（UC-041_fixture.local.ts）と、テストの中で作る小さな PDF と JSON。
- *  外へ取りに行く 2 本は、環境の代理を手元の偽の配布先に向けて回す（本物の配布先には届かない）。 */
-
 vi.setConfig({ testTimeout: 240_000 })
 afterAll(removeTemps)
 
@@ -15,7 +12,6 @@ const ok = (r: Run) => {
   expect(crashed(r), r.out.slice(-800)).toBe(false)
   expect(r.code, r.out.slice(-800)).toBe(0)
 }
-/** 理由を示して失敗で終えた（名前の無い例外で止まらず、0 でない終了の状態で、needle を含む文を出した）。 */
 const failedWith = (r: Run, needle: string) => {
   expect(crashed(r), `名前の無い例外で止まった: ${r.out.slice(-600)}`).toBe(false)
   expect(r.code, r.out.slice(-600)).not.toBe(0)
@@ -319,7 +315,6 @@ describe('UC-041 過去問の回を取り込む', () => {
       s.json('data/ip/answer_keys.json', { '2024r06': { 1: 'ア', 2: 'イ' } })
       s.json('data/ip/questions/2024r06.json', { exam: '2024r06', question_count: 2, questions: [1, 2].map((n) => extractedQ(n, 1)) })
       const c = (n: number) => ({ number: n, syllabus_item: 1, topic_term: '株主総会', topic_is_new: false, related_terms: [], confidence: 'high', notes: null })
-      // 問1 が 2 つの分類の結果の両方に入る
       s.json('data/ip/classified/2024r06/batch_01.json', { exam: '2024r06', range: '1-2', classifications: [c(1), c(2)] })
       s.json('data/ip/classified/2024r06/batch_02.json', { exam: '2024r06', range: '1-1', classifications: [c(1)] })
       const r = await s.run('build_topics.py', ['--data', 'data/ip'])
@@ -345,7 +340,6 @@ describe('UC-041 過去問の回を取り込む', () => {
       ok(r)
       expect(s.list('public/figures/ip').filter((f) => f.endsWith('.png')).sort()).toEqual(['2024r06-q2.png', '2024r06-q3.png'])
       const q3 = pngSize(s.path('public/figures/ip/2024r06-q3.png'))
-      // 範囲の幅と高さ（ページの半分ずつ）に、5% までの余白を許す
       const near = (got: number, want: number) => got >= want * 0.95 && got <= want * 1.05
       expect(near(q3.width, 595 / 2) && near(q3.height, 842 / 2), `範囲の大きさでない: ${q3.width}x${q3.height}`).toBe(true)
     })
@@ -359,7 +353,6 @@ describe('UC-041 過去問の回を取り込む', () => {
     // @covers REQ-641#answer-pdf-missing
     it('解答例の PDF が無ければ（正解表を作る）', async () => {
       const s = shadow41()
-      // 理由の文の中身（解答例が無いこと）を見る。引数のパスに出る語では照らさない
       failedWith(await s.run('extract_answer_keys_ap.py', ['--data', 'data/ap', '--pdf-dir', AP_PDFS]), '解答例')
     })
     // @covers REQ-641#extracted-missing
@@ -404,7 +397,6 @@ describe('UC-041 過去問の回を取り込む', () => {
     it('PDF を読む部品が入っていなければ（ページを画像にする）', async () => {
       const s = shadow41()
       makePdf(s.path(`${IP_PDFS}/2024r06_ip_qs.pdf`), [['問1']])
-      // 部品を読み込めない環境（読み込むと ImportError になる fitz を先に見つけさせる）
       s.write('no-pdf-reader/fitz.py', 'raise ImportError("uc041: PDF を読む部品が入っていない")\n')
       s.write('no-pdf-reader/pymupdf.py', 'raise ImportError("uc041: PDF を読む部品が入っていない")\n')
       const r = await s.run('render_pages.py', ['2024r06', '--data', 'data/ip'], { PYTHONPATH: s.path('no-pdf-reader') })
@@ -415,7 +407,6 @@ describe('UC-041 過去問の回を取り込む', () => {
   })
 })
 
-/** 同じ仕込みで 1 回だけ回す。 */
 function once<T>(make: () => Promise<T>): () => Promise<T> {
   let p: Promise<T> | null = null
   return () => (p ??= make())

@@ -1,9 +1,3 @@
-/** 要約を差し替える入口（applySummaryOverride ＝ `python3 scripts/apply_summary_override.py --data <学びの置き場> --id <論点の ID> --summary <要約>`。
- *  --id と --summary は同じ順で組にし、それぞれ何度でも渡せる）が、論点の ID と要約の数が合わないときに止まること。UC-030
- *
- *  仕込みは一時の作業場の data/itc/ にテスト自身が書く（roadmap_config.json と roadmap.json だけ）。
- *  観測するのは終了コード・標準出力と、2 つのファイルが組み立ての前のままかどうかだけ。 */
-
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -32,7 +26,6 @@ function units(): Json[] {
   }))
 }
 
-/** 作業場に設定とロードマップのデータを書き、--id と --summary を渡す。 */
 function apply(ids: string[], summaries: string[]) {
   const ws = workspace('uc030-summary')
   const dir = path.join(ws, DATA)

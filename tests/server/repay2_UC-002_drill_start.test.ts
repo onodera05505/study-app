@@ -1,8 +1,3 @@
-/** 論点の教材からドリルを始める経路（UC-002 REQ-273。契約の正本は UC-004 の startSession ＝ POST /api/sessions）。
- *
- *  叩くのは契約の操作の入口だけ。D1 は migrations を当てた本物の SQLite（sessions_sqlite_fixture.ts）なので、
- *  作られたテストの行と出題の行を、実装の SQL の書き方（1 文ずつか batch か）に依らずに読み戻して観測する。 */
-
 import { describe, expect, it } from 'vitest'
 import { countOf, openWorld, seedQuestions, startOk, topicOf, USER, type World } from './sessions_sqlite_fixture'
 
@@ -10,7 +5,6 @@ const EXAM = '2024r06'
 const FIELD = 'ストラテジ系'
 const OTHER_FIELD = 'テクノロジ系'
 
-/** この論点に 3 問、別の論点に 5 問の過去問がある学び。進行中のテストは無い。 */
 async function drillWorld(): Promise<{ w: World; topicId: number; term: string; ids: string[] }> {
   const w = await openWorld()
   const ids = seedQuestions(w, EXAM, 3, FIELD)

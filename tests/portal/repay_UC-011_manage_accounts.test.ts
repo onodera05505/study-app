@@ -3,17 +3,6 @@ import app from '../../portal/src/index'
 import { hashPassword } from '../../src/server/lib/auth'
 import { portalD1, sqliteOf, type DatabaseSync } from './repay_UC-014_sqlite_d1'
 
-/**
- * UC-011 アカウントを作り、学びの権限とパスワードを付け替え、削除する（まなびばの管理の経路）。
- *
- * まなびばの migrations を当てた本物の SQLite（node:sqlite）を D1 の口で包んだ共通の偽の D1（repay_UC-014_sqlite_d1）を使い、契約（contract.yaml）の
- * operation を HTTP の入口から叩く。観測は原則として境界（listAccounts・getMe・signIn）で行い、
- * 削除で消えた行の権限とセッションだけはスキーマ源（portal/migrations）の表を直に数える。
- * 最初の管理者はまなびばに作る API が無いので D1 に直に入れる（scripts/check_portal_api.py と同じ）。
- */
-
-// ---- 登場人物（id・メール・権限の値は契約の examples から） ----
-
 const ADMIN = { id: '8a0f1d62-3c47-4b10-9f85-d2e6a1c70b33', email: 'yudai@example.com', name: '山田 太郎', password: 'harunokaze8', role: 'ADMIN', createdAt: 1758000000, grants: ['ap', 'ip'] }
 const MEMBER = { id: '1c7e4b05-9a26-4d83-b7f1-6e0c3a9d2544', email: 'hanako@example.com', name: '鈴木 花子', password: 'natsunoame9', role: 'MEMBER', createdAt: 1758600000, grants: ['ip'] }
 const ADMIN2 = { id: '5e2b9c71-0d4a-4f36-a8c2-7b1e6f0d9a88', email: 'jiro@example.com', name: '佐藤 次郎', password: 'akinokoe10', role: 'ADMIN', createdAt: 1758300000, grants: [] as string[] }
@@ -25,7 +14,6 @@ type Person = typeof ADMIN
 type Env = Parameters<typeof app.request>[2]
 type Account = { id: string; email: string; name: string; role: string; createdAt: number; grants: string[] }
 
-/** 静的ファイルの束縛。この検査では使われないので固定の応答を返すだけ。 */
 const assets = { fetch: async () => new Response('') }
 
 async function seed(db: DatabaseSync, p: Person) {
@@ -41,7 +29,6 @@ async function seed(db: DatabaseSync, p: Person) {
   for (const g of p.grants) db.prepare(`INSERT INTO grants (account_id, learning) VALUES (?, ?)`).run(p.id, g)
 }
 
-/** 管理者 1 人の世界。people に足した人も D1 に入れる。 */
 async function world(...people: Person[]) {
   const DB = await portalD1()
   const db = sqliteOf(DB)
@@ -58,7 +45,6 @@ const json = (method: string, body: unknown, cookie?: string) => ({
   body: JSON.stringify(body),
 })
 
-/** signIn（UC-013 の契約）。応答の Set-Cookie をそのまま次の要求の Cookie にする。 */
 async function login(env: Env, email: string, password: string) {
   const res = await app.request('/api/login', json('POST', { email, password }), env)
   expect(res.status, `ログインできない: ${email}`).toBe(200)
@@ -70,14 +56,11 @@ async function login(env: Env, email: string, password: string) {
   return cookie
 }
 
-/** signIn の結果のステータスだけ（パスワードが通るかの観測）。 */
 const loginStatus = async (env: Env, email: string, password: string) =>
   (await app.request('/api/login', json('POST', { email, password }), env)).status
 
-/** getMe のステータス（そのセッションが生きているかの観測）。 */
 const meStatus = async (env: Env, cookie: string) => (await app.request('/api/me', { headers: { Cookie: cookie } }, env)).status
 
-/** listAccounts。管理者で呼ぶ前提。 */
 async function list(env: Env, cookie: string): Promise<Account[]> {
   const res = await app.request('/api/admin/accounts', { headers: { Cookie: cookie } }, env)
   expect(res.status, '一覧が取れない').toBe(200)
@@ -91,7 +74,6 @@ const update = (env: Env, cookie: string, id: string, body: unknown) => app.requ
 const reset = (env: Env, cookie: string, id: string, body: unknown) => app.request(`/api/admin/accounts/${id}/password`, json('POST', body, cookie), env)
 const remove = (env: Env, cookie: string, id: string) => app.request(`/api/admin/accounts/${id}`, { method: 'DELETE', headers: { Cookie: cookie } }, env)
 
-/** JSON でない本文をそのまま送る。 */
 const rawBody = (method: string, cookie: string) => ({ method, headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: '{not json' })
 
 const countRows = (db: DatabaseSync, table: 'grants' | 'sessions', accountId: string) =>
@@ -467,7 +449,6 @@ describe('UC-011 アカウントと学びの権限の管理（まなびば）', 
   })
 
   describe('REQ-176 利用者からの管理の操作', () => {
-    /** 管理者 1 人・利用者 2 人（呼ぶ側と相手）。 */
     const TARGET = { ...ADMIN2, role: 'MEMBER', grants: [KNOWN.a] }
     const asMember = async () => {
       const w = await world(MEMBER, TARGET)

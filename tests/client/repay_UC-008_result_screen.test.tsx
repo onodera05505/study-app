@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** UC-008 模試（通し受験）の結果の画面（問題解説も論点も無い問題の振り返り）。
- *  fetch を偽物にして本物の React で描く（result_screen.test.tsx の作法）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -106,7 +103,6 @@ afterEach(async () => {
 describe('模擬試験の結果の画面（UC-008）', () => {
   // @covers REQ-125#item-without-explanation
   it('問題解説も論点も無い問題でも振り返りに出て、解説と論点への導線だけが落ちる', async () => {
-    // 問題解説と論点のある問題では、導線が両方出る（下の「落ちる」が無いものを探せていないのではない）
     stubApi(RESULT([ITEM()]))
     await draw()
     expect(btn(/解説/), '問題解説のある問題に解説の導線が無い（この検査は空振りになる）').toBeDefined()

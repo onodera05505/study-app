@@ -5,7 +5,6 @@ import { act } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { BackLink } from '../../src/client/components/BackLink'
 
-/** 戻る導線（BR-016: 行き先を明示し、ブラウザの履歴に頼らない）。ロードマップ型ではロードマップが /topics に載る。 */
 describe('戻る導線（UC-009）', () => {
   // @covers REQ-141#back-to-roadmap
   it('論点の画面の戻る導線は行き先（ロードマップ）とラベルを明示したリンクで、選ぶと履歴に依らずロードマップが出る', async () => {
@@ -14,7 +13,6 @@ describe('戻る導線（UC-009）', () => {
     const root = createRoot(host)
     await act(async () => {
       root.render(
-        // 履歴に戻り先を積まずに論点の画面から始める（履歴に頼っていれば戻れない）
         <MemoryRouter initialEntries={['/topics/101']}>
           <Routes>
             <Route path="/topics" element={<div>ROADMAP-MARKER</div>} />

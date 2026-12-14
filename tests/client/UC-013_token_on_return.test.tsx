@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/** UC-013 すでにトークンがある端末が学びの入口へ戻ったときの扱い（REQ-406・REQ-407）。
- *
- *  App を本物の React で /sso/callback に描き、学び側サーバとまなびばは偽の fetch が受け持つ。
- *  観測は端末の記憶（readToken に当たる getToken）・ヘッダーの名前・以後の API 呼び出しに添えるトークン。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -13,7 +8,6 @@ import { getToken, setToken } from '../../src/client/lib/api'
 
 const CONFIG = { sso: true, portal: 'https://manabiba.example', app: 'ip' }
 
-/** 本人を指す値・名前・役割を持つトークン（画面は中身だけを見る。署名は読まない）。 */
 function jwt(payload: Record<string, unknown>): string {
   const b64 = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   return `${b64('{"alg":"HS256"}')}.${b64(JSON.stringify(payload))}.sig`
@@ -22,7 +16,6 @@ function jwt(payload: Record<string, unknown>): string {
 const FUTURE = Math.floor(Date.now() / 1000) + 3600
 const PAST = Math.floor(Date.now() / 1000) - 3600
 
-/** 前の本人（端末に残っているトークン）と、戻ってきたコードの本人。 */
 const BEFORE_NAME = '前の本人'
 const AFTER_NAME = '後の本人'
 const AFTER_TOKEN = jwt({ sub: 'u-after', name: AFTER_NAME, role: 'MEMBER', exp: FUTURE })
@@ -30,7 +23,6 @@ const BEFORE_VALID = jwt({ sub: 'u-before', name: BEFORE_NAME, role: 'MEMBER', e
 const BEFORE_EXPIRED = jwt({ sub: 'u-before', name: BEFORE_NAME, role: 'MEMBER', exp: PAST })
 const BEFORE_BROKEN = 'not-a-token'
 
-/** ホームが読む応答（名前はトークンから出す決まりなので、ここには別の名前を入れておく）。 */
 const ME = {
   user: { id: 'u', name: 'サーバの名前', role: 'MEMBER' },
   topics: { total: 0, understood: 0, partly: 0 },
@@ -42,7 +34,6 @@ const ME = {
 type Call = { path: string; method: string; authorization: string | null }
 let calls: Call[] = []
 
-/** 学び側サーバの代わり。交換の応答だけを差し替えられる。添えた Authorization を集める。 */
 function stubServers(exchange: () => { status: number; body: unknown }) {
   calls = []
   vi.stubGlobal('fetch', async (raw: string, init?: RequestInit) => {
@@ -82,7 +73,6 @@ async function open(entry: string) {
 
 const headerText = () => host.querySelector('header')?.textContent ?? ''
 const exchanged = () => calls.some((c) => c.path.endsWith('/api/auth/sso'))
-/** 交換のあとの、学び側の本人の要求（/api/auth/* を除く）。 */
 const authorizedAfterExchange = () => {
   const at = calls.findIndex((c) => c.path.endsWith('/api/auth/sso'))
   return calls.slice(at + 1).filter((c) => c.path.startsWith('/api/') && !c.path.startsWith('/api/auth/'))
@@ -106,7 +96,6 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-/** 換えられたときの観測: 端末のトークン・ヘッダーの名前・以後の要求が、すべてコードの本人のものになる。 */
 async function expectReplaced(before: string) {
   expect(exchanged(), '戻ってきたコードを換えに行っていない').toBe(true)
   expect(getToken(), '端末のトークンがコードの本人のものに入れ替わっていない').toBe(AFTER_TOKEN)

@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** UC-008 模試（通し受験）の出題の画面（断られた回答のあとの取り直し、締めの失敗）。
- *  fetch を偽物にして本物の React で描く（session.test.tsx の作法）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -26,7 +23,6 @@ async function click(el: HTMLElement | undefined, what: string) {
 type Reply = { status?: number; body?: unknown; queue?: unknown[] }
 type Call = { url: string; method: string; body: Record<string, unknown> | undefined }
 
-/** 「<メソッド> <path>」ごとに応答を決める偽の fetch。queue は呼ばれた順に返す（最後の値は繰り返す）。 */
 function stubApi(replyOf: (key: string) => Reply) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -47,7 +43,6 @@ function stubApi(replyOf: (key: string) => Reply) {
   return calls
 }
 
-/** 選択肢の本文。本文には記号（ア〜エ）を含めない。 */
 const CHOICES = {
   ア: '固定費を限界利益率で割った売上高',
   イ: '売上高から変動費を差し引いた額',
@@ -71,7 +66,6 @@ const Q = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-/** 模試のテスト（UC-004 の契約 getCurrentQuestion の session は 5 鍵だけ）。 */
 const MOCK = (over: Record<string, unknown> = {}) => ({
   id: 's-1',
   kind: 'mock',
@@ -93,7 +87,6 @@ const CUR = (over: Record<string, unknown> = {}) => ({
 function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   const base: Record<string, Reply> = {
     'GET /api/sessions/s-1/current': { body: CUR() },
-    // 模試の回答の応答は残りの未回答の件数と終わったかだけ（REQ-343）
     'POST /api/sessions/s-1/answer': { body: { remaining: 99, finished: false } },
     'POST /api/sessions/s-1/finish': { body: { ok: true, correct: 1, total: 100 } },
     ...over,
@@ -149,7 +142,6 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-/** 断りの本文は契約の ErrorBody だけで、断られた理由を区別しない（BR-022）。 */
 const REJECTED = { status: 409, body: { error: '回答を受け付けられませんでした' } }
 const refetches = (calls: Call[]) => calls.filter((c) => c.method === 'GET' && c.url === '/api/sessions/s-1/current').length
 const finishes = (calls: Call[]) => calls.filter((c) => c.method === 'POST' && c.url === '/api/sessions/s-1/finish')
@@ -161,7 +153,6 @@ describe('断られた回答の取り直し（UC-008）', () => {
       replies({
         'POST /api/sessions/s-1/answer': REJECTED,
         'GET /api/sessions/s-1/current': {
-          // 送った位置は 0。サーバの現在の問題は位置 2（回答済み 2）
           queue: [CUR(), CUR({ question: Q({ idx: 2, text: '模試の問題文その3' }), answered: 2 })],
         },
       }),
@@ -176,7 +167,6 @@ describe('断られた回答の取り直し（UC-008）', () => {
     expect(text(), '取り直した現在の問題を示していない').toContain('模試の問題文その3')
     expect(text(), '断られた問題を出したままにしている').not.toContain('模試の問題文その1')
     expect(text(), '取り直した進み具合（2／100）になっていない').toMatch(/2\s*[／/]\s*100/)
-    // 断りの本文（REJECTED）は「ずれ」を含まないので、伝えているのは画面
     expect(text(), '取り直した位置が送った位置と違うのに、表示がずれていたことを伝えていない').toMatch(/ずれ/)
     expect(finishes(calls), '問題が残っているのに締めている').toHaveLength(0)
   })
@@ -219,7 +209,6 @@ describe('模試の締めの失敗（UC-008）', () => {
       }),
     )
     await draw()
-    // 空振り対策: 押す前は失敗の案内が出ていない
     expect(text(), '押す前から理由が出ている').not.toContain(REASON)
     expect(text(), '押す前から「まだ採点できていない」が出ている').not.toMatch(/まだ採点/)
     await click(btn(/採点|締め/), '締める導線')

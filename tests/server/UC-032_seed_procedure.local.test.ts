@@ -17,15 +17,6 @@ import {
   toolRuns,
 } from './UC-032_fixture.local'
 
-/**
- * UC-032 投入の手続き（契約 seedRemote。入口 `bash scripts/seed_remote.sh <学び> [--local]`）が、構造の変更と流す前の投入の検査の門・
- * 本番の控え・投入・投入後の突き合わせの順に保存先へ流すこと（REQ-552〜557・564）。
- *
- * 土台は `UC-032_fixture.local.ts`。保存先は本番（`--remote`）と手元の 2 つの偽物で、投入・控え・構造の変更の確かめはどちらに向いたかで記録する。
- * 流す前の投入の検査（UC-027 checkSeed）・投入後の突き合わせ（UC-027 verifySeedRemote）・控えの道具は、決めた終了の状態で返す包み。
- * 学びは登録簿にある資格対策の学び ip（投入を仕込む）と、投入を書き出していない fe、登録簿に無い zzz。
- */
-
 const SEEDED = 'ip'
 const UNSEEDED = 'fe'
 const UNKNOWN = 'zzz'
@@ -35,7 +26,6 @@ type Mode = 'remote' | 'local'
 const MODES: Mode[] = ['remote', 'local']
 const argsFor = (learning: string, mode: Mode) => (mode === 'local' ? [learning, '--local'] : [learning])
 
-/** 流す先でない保存先。 */
 const other = (mode: Mode): Mode => (mode === 'remote' ? 'local' : 'remote')
 
 type Input = { name: string; args: string[]; world?: World; shadow?: Partial<ShadowOptions> }
@@ -84,7 +74,6 @@ afterAll(async () => {
   await removeShadows()
 }, 120_000)
 
-/** 保存先に何も流していない（投入も控えもしていない）。 */
 const expectNothingFlowed = (r: Run, label: string) => {
   expect(seedRuns(r), `${label}: 投入を流している:\n${tail(r)}`).toEqual([])
   expect(backupRuns(r), `${label}: 控えを取っている:\n${tail(r)}`).toEqual([])

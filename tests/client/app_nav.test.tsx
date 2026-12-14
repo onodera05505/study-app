@@ -1,13 +1,7 @@
 // @vitest-environment jsdom
-/** 上部メニューとルート（src/client/App.tsx）。ロードマップ型と資格版で分かれる枝を見る。
- *
- *  対象は読み込み時に決まる（VITE_EXAM）ので、対象ごとに読み込み直して描く。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-/** 資格版のホームに出るおすすめ（資格版の画面が出たことの目印）。 */
 const NEXT_TOPIC_TERM = '頻出の未理解の論点'
-/** ロードマップ型の単位（ロードマップの画面が出たことの目印）。 */
 const UNIT_TERM = '1 日目の単位の名前'
 
 const ME = {
@@ -50,14 +44,12 @@ function stubApi() {
   })
 }
 
-/** name を持つトークン（画面は中身だけを見る）。 */
 function jwtWith(payload: Record<string, unknown>): string {
   const b64 = (s: string) =>
     btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   return `${b64('{"alg":"HS256"}')}.${b64(JSON.stringify(payload))}.sig`
 }
 
-/** 対象を決めて App を描く。 */
 async function drawApp(exam: string, entry: string) {
   vi.stubEnv('VITE_EXAM', exam)
   vi.resetModules()
@@ -109,7 +101,6 @@ afterEach(() => {
 describe('上部メニュー（UC-009）', () => {
   // @covers REQ-128#roadmap-type-destinations
   it('ロードマップ型はロードマップとフィードバックの 2 つだけで、資格の語を出さない', async () => {
-    // ロードマップ型ではロードマップが /topics に載っている
     const v = await drawApp('itc', '/topics')
     const hrefs = new Set(v.menuHrefs())
     expect([...hrefs].sort()).toEqual(['/feedback', '/topics'])

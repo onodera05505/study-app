@@ -1,19 +1,9 @@
 // @vitest-environment jsdom
-/** ロードマップの画面（src/client/pages/Roadmap.tsx）の、UC-009 の未返済の分割クラス。
- *  日で束ねる学び（itc）で描く。対象は読み込み時に決まる（VITE_EXAM）ので、描くたびに読み込み直す。
- *  ロードマップ型ではロードマップが `/topics` に載る。
- *
- *  論点の並びは UC-002 の契約 listTopics の形、回ごとの確認の一覧は UC-008 の listExams、
- *  連続記録は UC-003 の /api/me、前回の続きの端末の記憶は UC-005（書き込みの 1 か所 setLastTopic）。
- *  理解度は 1=未理解・2=やや理解・3=理解、記録なしは null。
- *  「開き直す」は、同じ経路の上で単位の画面へ移ってロードマップへ戻ることで表す。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLastTopic } from '../../src/client/lib/api'
 
 type Unit = Record<string, unknown>
 
-/** 日で束ねる学び（itc）の単位。属する回は学ぶ順と 1 日 3 単位から決まる回と一致させる（BR-037）。 */
 const unit = (n: number, status: number | null): Unit => {
   const day = Math.ceil(n / 3)
   return {
@@ -32,7 +22,6 @@ const unit = (n: number, status: number | null): Unit => {
   }
 }
 
-/** 7 単位。1〜4 が理解。学ぶ順で最初の未理解は 5 番。 */
 const UNITS: Unit[] = [unit(1, 3), unit(2, 3), unit(3, 3), unit(4, 3), unit(5, 1), unit(6, null), unit(7, 2)]
 
 const EXAMS = {
@@ -53,13 +42,10 @@ const ME = {
   visits: { today: '2026-09-29', streak: STREAK, longest: STREAK, total: STREAK },
 }
 
-/** 論点が無い旨の文（BR-015 が取得前に出すことを禁じる種類の文）。 */
 const NO_UNITS_NOTICE = /(単位|論点)(は|が)?(ありません|無い|見つかりません)|該当(する[^。]*)?(ありません|なし)/
 
 let calls: Array<{ url: string; method: string }>
 
-/** 応答を決める偽の fetch。units は参照で持ち、テストの途中で差し替えると次の取得から効く。
- *  pending に入れた経路は応答を返さない（取得していないあいだ、を作る）。 */
 function stubApi(opts: { units?: Unit[]; pending?: string[] } = {}) {
   calls = []
   const state = { units: opts.units ?? UNITS }
@@ -82,8 +68,6 @@ function stubApi(opts: { units?: Unit[]; pending?: string[] } = {}) {
 const countOf = (part: string, method = 'GET') =>
   calls.filter((c) => c.url.includes(part) && c.method === method).length
 
-/** VITE_EXAM をロードマップ型の対象（itc）にしてから読み込み、描いた画面を返す。
- *  単位の画面の代わりは、ロードマップへ戻る導線だけを持つ（開き直しの操作のため）。 */
 async function drawRoadmap() {
   vi.stubEnv('VITE_EXAM', 'itc')
   vi.resetModules()
@@ -92,7 +76,6 @@ async function drawRoadmap() {
   const { MemoryRouter, Route, Routes, Link, useLocation, useParams } = await import('react-router-dom')
   const { Roadmap } = await import('../../src/client/pages/Roadmap')
   const h = React.createElement
-  // 今いる場所を読むための印。画面の作りには触らない
   const Where = () => h('span', null, `PATH:${useLocation().pathname}|`)
   const UnitStub = () => h('div', null, `単位の画面 ${useParams().id}`, h(Link, { to: '/topics' }, '代わりの戻り'))
   const host = document.createElement('div')
@@ -128,17 +111,13 @@ async function drawRoadmap() {
     text,
     links,
     path: () => (text().match(/PATH:([^|]*)\|/) ?? [])[1] ?? '',
-    /** 先頭の続きの導線（文書の順で最初の、論点の画面かロードマップへ向く導線。先頭の 1 行の中の導線は除く）。
-     *  文言は行き先で変わるので、文言では見分けない。 */
     headLink: () => headLinkOf(links()),
-    /** 一覧の中の「ここから」の印（単位の行に付くもの）。先頭の続きの導線は除く。 */
     hereRows: () =>
       links()
         .filter((a) => a !== headLinkOf(links()) && /^\/topics\/\d+$/.test(a.getAttribute('href') ?? ''))
         .map((a) => a.closest('li, tr, [role="listitem"]') ?? a)
         .filter((row) => (row.textContent ?? '').includes('ここから'))
         .map((row) => row.querySelector('a')?.getAttribute('href') ?? ''),
-    /** 単位の画面へ移ってからロードマップへ戻る（ロードマップを開き直す）。 */
     reopen: async (unitId: number) => {
       const go = links().find((a) => a.getAttribute('href') === `/topics/${unitId}`)
       if (!go) throw new Error(`単位 ${unitId} への導線が画面に無い`)
@@ -155,7 +134,6 @@ async function drawRoadmap() {
   }
 }
 
-/** 先頭の続きの導線（文書の順で最初の、論点の画面かロードマップへ向く導線。先頭の 1 行の中の導線は除く）。 */
 const headLinkOf = (links: HTMLAnchorElement[]) =>
   links.find((a) => /^\/topics(\/\d+)?$/.test(a.getAttribute('href') ?? '') && !a.closest('p.lead'))
 
@@ -208,7 +186,6 @@ describe('開くたびに取り直す（UC-009）', () => {
     const state = stubApi()
     const v = await drawRoadmap()
     expect(v.hereRows(), '最初の「ここから」が 5 番でない（この検査は空振りになる）').toEqual(['/topics/105'])
-    // 単位の画面で 5 番を理解にした、という状態をサーバ側に作る
     state.units = UNITS.map((u) => (u.id === 105 ? { ...u, status: 3 } : u))
     await v.reopen(105)
     expect(v.hereRows(), '開き直したのに「ここから」が前の理解度のまま').toEqual(['/topics/106'])

@@ -1,9 +1,3 @@
-/** 用語集の API（UC-001 の契約 getGlossary: GET /api/glossary）の、UC-001 の未返済の分割クラス。
- *
- *  全語が用語の順に並ぶこと・語ごとに 1 行の説明と紐づく論点が付くこと・1 語も無ければ空であることは
- *  表の中身と並びそのものなので、SQL の形を真似る偽物ではなく migrations を当てた本物の
- *  SQLite（node:sqlite）を D1 の口で包んで叩く。期待値は投入した側から作る。 */
-
 import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
@@ -21,7 +15,6 @@ const migrations = readdirSync(MIGRATIONS_DIR)
   .map((f) => readFileSync(new URL(f, MIGRATIONS_DIR), 'utf8'))
 const openDb = () => new DatabaseSync(':memory:')
 
-/** migrations/ の SQL を番号順に当てた空の DB。来訪の記録が指す本人だけ入れる。 */
 function freshDb() {
   const db = openDb()
   for (const sql of migrations) db.exec(sql)
@@ -29,7 +22,6 @@ function freshDb() {
   return db
 }
 
-/** node:sqlite を D1 の口（prepare → bind → all/first/raw/run と batch）で包む。 */
 function asD1(db: DatabaseSync) {
   const norm = (v: unknown) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v)
   const prepare = (sql: string) => {
@@ -80,14 +72,12 @@ function asD1(db: DatabaseSync) {
 
 type Entry = { term: string; brief: string; topicId: number | null }
 
-/** 用語集に語を入れる（入れた順は用語の順と一致させない）。 */
 function seedGlossary(db: DatabaseSync, entries: Entry[]) {
   for (const e of entries) {
     db.prepare(`INSERT INTO glossary (term, brief, topic_id) VALUES (?, ?, ?)`).run(e.term, e.brief, e.topicId)
   }
 }
 
-/** 本人として用語集を求め、応答を返す。 */
 async function getGlossary(db: DatabaseSync) {
   const token = await issueToken(SECRET, { id: USER, name: '学ぶ人', role: 'MEMBER' })
   const res = await app.request(
@@ -100,10 +90,8 @@ async function getGlossary(db: DatabaseSync) {
   return payload.glossary
 }
 
-/** 用語の順に並べ替える（期待値）。 */
 const byTerm = (entries: Entry[]) => [...entries].sort((a, b) => (a.term < b.term ? -1 : a.term > b.term ? 1 : 0))
 
-/** 投入する語。用語の順とは違う順で並べてある。紐づく論点のある語と無い語を混ぜる。 */
 const ENTRIES: Entry[] = [
   { term: 'CSRF', brief: '他人の権限で操作させる攻撃。', topicId: null },
   { term: 'リスク対応（リスク回避，リスク共有，リスク保有）', brief: 'リスクへの向き合い方の総称。', topicId: 77 },

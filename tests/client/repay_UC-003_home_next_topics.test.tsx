@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/** ホーム（src/client/pages/Home.tsx）の次に学ぶ（UC-003）。候補の順・取得が届かないとき・
- *  理解度の記録のあとに候補を取り直すこと。本物の React で描く。
- *
- *  サーバの応答は fetch を偽物にして与える（形は contract.yaml の getHomeSummary の response）。
- *  記録のあとの取り直しは、論点の画面（TopicDetail）で記録してからホームを描き直し、
- *  記録の後の候補が出ることで見る。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -26,7 +19,6 @@ const me = (over: Over = {}) => ({
   ...over,
 })
 
-/** 論点の画面の応答（記録する論点 231。回答も記録も無い未）。 */
 const detail = () => ({
   topic: {
     id: 231,
@@ -68,7 +60,6 @@ const hrefs = () => [...container.querySelectorAll('a')].map((a) => a.getAttribu
 const countOf = (path: string, method = 'GET') =>
   calls.filter((c) => c.path.endsWith(path) && c.method === method).length
 
-/** 応答を決める偽の fetch。`meBody` は呼ばれるたびに評価する（記録の前後で変えられる）。 */
 function stubApi(meBody: () => unknown, onRecord: () => void = () => {}) {
   calls = []
   vi.stubGlobal('fetch', async (raw: string, init?: RequestInit) => {
@@ -88,7 +79,6 @@ function stubApi(meBody: () => unknown, onRecord: () => void = () => {}) {
   })
 }
 
-/** 画面を描き直す（前の画面は閉じる。MemoryRouter は描いたときの場所で始まる）。 */
 async function draw(node: ReactNode, entry: string) {
   await act(async () => {
     root.render(null)
@@ -108,7 +98,6 @@ async function draw(node: ReactNode, entry: string) {
   })
 }
 
-/** 理解度の 3 段階のうち、段階の文字がちょうど一致する操作を押す。 */
 async function pressStage(label: string) {
   const b = [...container.querySelectorAll<HTMLButtonElement>('button')].find(
     (x) => (x.textContent ?? '').trim() === label,
@@ -140,7 +129,6 @@ afterEach(async () => {
 })
 
 describe('ホームの次に学ぶ（UC-003）', () => {
-  /** 返った順。ID の昇順でも名前の順でもなく、出題回数は同じ（画面が並べ直せない）。 */
   const ORDERED: Candidate[] = [
     { id: 52, term: '甲の論点', questionCount: 6, field: 'ストラテジ系' },
     { id: 17, term: '乙の論点', questionCount: 6, field: 'マネジメント系' },
@@ -163,7 +151,6 @@ describe('ホームの次に学ぶ（UC-003）', () => {
     const REASON = 'ホームの集計を取得できませんでした'
     stubApi(() => json({ error: REASON }, 500))
     await draw(<Home />, '/')
-    // 候補が無いときは次に学ぶの節ごと出さない（REQ-046）。届かなかったときは同じ姿にしない
     expect(text(), '取得の失敗の理由が示されていない（空のときと見分けがつかない）').toContain(REASON)
     expect(hrefs().some((h) => /^\/topics\/\d+$/.test(h)), '取れていないのに候補の導線が出ている').toBe(false)
   })

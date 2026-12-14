@@ -9,11 +9,6 @@ import {
   type Json, type Run, type Workspace,
 } from './unit_plan_fixture'
 
-/** UC-026 資格対策の単元の入力の束（buildUnitInputs ＝ `python3 scripts/build_rewrite_bundles.py --unit-inputs`）と
- *  書き直しの束（buildRewriteBundles ＝ `python3 scripts/build_rewrite_bundles.py`）を作る入口の境界。
- *  仕込みは一時の作業場の学びの写し（unit_plan_fixture.ts）の上で作る。
- *  観測するのは終了コード・標準出力の JSON・出力先に書かれたファイルだけ。断ったときは終了コード 2 の ToolError 1 つ。 */
-
 vi.setConfig({ testTimeout: 30_000 })
 
 const UI_OUT = 'out/unit_inputs'
@@ -22,7 +17,6 @@ const uiFile = (unitNo: number, out = UI_OUT) => `${out}/${String(unitNo).padSta
 const rwFile = (unitNo: number, k: number, out = RW_OUT) => `${out}/${String(unitNo).padStart(2, '0')}-${k}.json`
 const ref = (id: number) => ({ topic_id: id, term: termOf(id) })
 
-/** 単元の論点の、小項目の番号の順・同じ小項目の中は論点の番号の順の並び（期待値）。 */
 const unitTopicOrder = (unitNo: number) =>
   TOPICS.filter((t) => unitOf(t.id).middle_no === unitNo)
     .sort((a, b) => a.syllabus_item - b.syllabus_item || a.id - b.id)
@@ -32,7 +26,6 @@ function expectOk(r: Run) {
   expect(r.status, r.stdout + r.stderr).toBe(0)
   expect(r.json?.exitCode).toBe(0)
 }
-/** 断ったこと: 終了コード 2 で、標準出力は契約の code を持つ ToolError 1 つ。label は場合の名前。 */
 function expectRefused(r: Run, code: string, label = '') {
   try {
     expectToolError(r, code, expect)
@@ -40,12 +33,9 @@ function expectRefused(r: Run, code: string, label = '') {
     throw new Error(`${label} ${(e as Error).message}`)
   }
 }
-/** 論点のある単元（論点の無い単元 24 を除く）。 */
 const TOPICAL_UNITS = UNITS.filter((u) => u.middle_no !== TOPICLESS_UNIT)
-/** 作業場の out の下にファイルが 1 つも無いこと。 */
 const expectNothingWritten = (ws: Workspace, out: string) => expect(ws.files(out)).toEqual([])
 
-/** 書けるファイルの大きさの上限（512 バイトの区画の数）を付けて、書き直しの束を作る入口を呼ぶ。 */
 function runLimited(ws: Workspace, blocks: number, args: string[]): Run {
   const tool = path.join(fileURLToPath(new URL('../../', import.meta.url)), 'scripts', 'build_rewrite_bundles.py')
   const r = spawnSync('sh', ['-c', `ulimit -f ${blocks}; exec python3 "$0" "$@"`, tool, ...args], { cwd: ws.dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
@@ -59,7 +49,6 @@ function runLimited(ws: Workspace, blocks: number, args: string[]): Run {
   return { status: r.status, stdout: r.stdout, stderr: r.stderr, json, code, text: `${r.stdout}${r.stderr}` }
 }
 
-/** 単元 21 の構成を書き換える。 */
 function edit21(ws: Workspace, edit: (p: Json) => void) {
   const p = plan21()
   edit(p)
@@ -570,7 +559,6 @@ describe('UC-026 資格対策の教材の書き直しに配る束を作る（bui
   })
 
   describe('出力先に束を書き出せなければ、書き出した束を残さずに断り、出力先を示す（REQ-584）', () => {
-    /** 書き込めないようにした置き場を、後片付けで消せるように戻す。 */
     const restoreMode = (ws: Workspace, rel: string) => fs.chmodSync(ws.abs(rel), 0o755)
 
     /** @covers REQ-584#out-path-is-file */
@@ -600,8 +588,6 @@ describe('UC-026 資格対策の教材の書き直しに配る束を作る（bui
 
     /** @covers REQ-584#partial-write-removed */
     it('1 つ目の束は書き出せて後の束を書き出せなければ、STORAGE_UNAVAILABLE で断り、先に書き出した束を残さず、出力先を示す', () => {
-      // 単元 21 の束は 21-1・21-2 の 2 つ。後のまとまりの説明を長くして 21-2 だけを大きくし、
-      // 書けるファイルの大きさの上限（ulimit -f）を 2 つの間に置いて、21-2 だけを書き出せなくする
       const longer = (ws: Workspace) => edit21(ws, (p) => (p.groups[1].description = `${'応用のまとまりの長い説明です。'.repeat(8000)}`))
       const base = makeWorkspace()
       longer(base)

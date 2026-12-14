@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/** 画面の部品: 理解度のバッジ（StatusBadge.tsx）と論点の一覧の行の理解度（Topics.tsx）・用語の説明（TermPop.tsx）・
- *  同一内容の印（DupBadge.tsx）。
- *
- *  用語集は API から来るので fetch を偽物にして、先に取っておく
- *  （未取得の間は色を付けない仕様なので、取れている状態で見る）。 */
-
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -16,7 +10,6 @@ import { TermPop, shortTerm } from '../../src/client/components/TermPop'
 import { DupBadge } from '../../src/client/components/DupBadge'
 import { ensureGlossary } from '../../src/client/lib/glossary'
 
-/** 末尾に括弧書きのある語（本文では括弧の前まで、ポップの見出しは正式表記）と、無い語。 */
 const LONG_TERM = 'リスク対応（リスク回避，リスク共有，リスク保有）'
 const GLOSSARY = [
   { term: 'LTV', brief: '1 人の顧客が生涯で払う金額。', topicId: 231 },
@@ -26,7 +19,6 @@ const GLOSSARY = [
 let container: HTMLElement
 let root: Root
 
-/** 用語集だけを返す偽の fetch。 */
 const glossaryFetch = async (url: string) => ({
   ok: true,
   status: 200,
@@ -59,7 +51,6 @@ afterEach(async () => {
 })
 
 describe('理解度の見せ方（UC-003）', () => {
-  /** 段階の番号と段階の名前（用語集の語）。資格対策では、回答も記録も無い論点の「未」（status=0。BR-029）も段階として示す。 */
   const STAGES = [
     [0, '未'],
     [1, '未理解'],
@@ -67,13 +58,10 @@ describe('理解度の見せ方（UC-003）', () => {
     [3, '理解'],
   ] as const
 
-  /** 画面で観測できる文字（見える文字と読み上げの名前）。CSS だけで付く飾りはここに入らない。 */
   const observable = (el: Element) =>
     [el.textContent ?? '', ...[el, ...el.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label') ?? '')]
       .join(' ')
 
-  /** 用語「理解度」と段階の名前を取り除いた残り（空白は詰める）。段階ごとの記号はこの残りに現れる。
-   *  「理解」は「理解度」の一部でもあるので、先に「理解度」を取り除く。 */
   const withoutName = (s: string, name: string) =>
     s.split('理解度').join('').split(name).join('').replace(/\s+/g, '')
 
@@ -95,7 +83,6 @@ describe('理解度の見せ方（UC-003）', () => {
 
   // @covers REQ-041#row-mark-per-stage
   it('論点の一覧の行の理解度は、未と 3 段階のそれぞれで段階の名前と、段階ごとに違う記号が並んで出る', async () => {
-    // 行どうしは名前と理解度だけが違い、ほかの値（小項目・出題回数）は同じにする
     const rows = STAGES.map(([status], i) => ({
       id: 701 + i,
       term: ['行の論点あ', '行の論点い', '行の論点う', '行の論点え'][i],
@@ -151,7 +138,6 @@ describe('理解度の見せ方（UC-003）', () => {
       })
 
       const terms = rows.map((r) => r.term)
-      /** その論点の名前を含み、ほかの論点の名前を含まない最も外側の要素を行とみなす。 */
       const rowOf = (term: string): Element => {
         const others = terms.filter((t) => t !== term)
         const hits = [...container.querySelectorAll('*')].filter((el) => {
@@ -170,7 +156,6 @@ describe('理解度の見せ方（UC-003）', () => {
         if (name === '未') expect(s, '「未」の行が「未理解」と読み違えられる').not.toContain('未理解')
         rest.push(withoutName(s.split(terms[i]).join(''), name))
       })
-      // 名前と理解度以外は同じ行なので、残りの違いは段階ごとの記号の違いになる
       expect(new Set(rest).size, `一覧の行の記号が段階ごとに違わない: ${rest.join(' / ')}`).toBe(STAGES.length)
     } finally {
       vi.stubGlobal('fetch', glossaryFetch)
@@ -210,8 +195,6 @@ describe('用語の説明（UC-001）', () => {
 })
 
 describe('同一内容の過去問の印', () => {
-  /** props の形は API の過去問の項目（timesAsked・otherCitations）と同じ。
-   *  代表以外の回を、回の新しい順（令和5年度 → 平成28年度 春期）で渡す。 */
   const OTHERS = [
     '出典：令和5年度 ITパスポート試験 問4',
     '出典：平成28年度 春期 ITパスポート試験 問1',
@@ -220,17 +203,14 @@ describe('同一内容の過去問の印', () => {
   // @covers REQ-053#mark-shown-when-multiple
   it('2 回以上出題された問題には回数と、「他の出典：」に続けて代表以外の回を新しい順に出す', async () => {
     await draw(<DupBadge timesAsked={3} otherCitations={OTHERS} />)
-    // 数の前後の空白は仕様が決めていないので、そこだけ緩めて見る
     expect(text()).toMatch(/同一の問題が\s*3\s*回出題されています/)
     const head = text().indexOf('他の出典：')
     expect(head, '「他の出典：」の見出しが出ていない').toBeGreaterThan(-1)
-    // 代表以外の回は「回の名前 問N」の形（§9 の出典と同じ形。頭の「出典：」は代表の見出し）
     const first = text().indexOf('令和5年度 ITパスポート試験 問4')
     const second = text().indexOf('平成28年度 春期 ITパスポート試験 問1')
     expect(first, '新しい回の出典が見出しのあとに出ていない').toBeGreaterThan(head)
     expect(second, '古い回の出典が見出しのあとに出ていない').toBeGreaterThan(head)
     expect(first, '他の出典が回の新しい順に並んでいない').toBeLessThan(second)
-    // 代表の見出し（「出典：」）とは分けるので、見出しのあとに「出典：」は出てこない
     expect(
       text().slice(head + '他の出典：'.length),
       '他の出典に代表の見出し「出典：」が混ざっている',

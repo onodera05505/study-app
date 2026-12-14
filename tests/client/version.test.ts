@@ -1,14 +1,7 @@
-/** 新しい版の検知（src/client/lib/version.ts）。
- *
- *  version.json は fetch で取るので偽物に差し替える。module の中に「最初の印」を
- *  持っているため、1 件ごとに resetModules して読み直す。 */
-
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 type Stamp = { build: string; at: string }
 
-/** version.json を返す偽の fetch。配列の順に返し、尽きたら最後の値を返し続ける。
- *  null は「取れなかった」（ok: false）。 */
 function stubFetch(stamps: (Stamp | null)[]): { urls: string[] } {
   const urls: string[] = []
   let i = 0
@@ -73,9 +66,7 @@ describe('新しい版の検知（UC-016）', () => {
       { build: 'abc1234', at: '2026-09-28T00:00:00Z' },
     ])
     const v = await load()
-    // 1 回目: 最初の印が無いので合図は立てず、取れた値を最初の印にする
     expect(await v.checkForUpdate()).toBe(false)
-    // 2 回目: その印と同じなので、まだ立たない
     expect(await v.checkForUpdate()).toBe(false)
   })
 

@@ -8,11 +8,6 @@ import {
   type Json, type Run, type TopicFixture, type Unit, type Ws,
 } from './UC-028_fixture'
 
-/** UC-028 単元の読み物を作る入口（buildUnitReading）が作る物の境界。
- *  観測するのは、標準出力の JSON と終了コード、出力先の reading.md と figures の下の PNG だけ。
- *  作り物は 2 つ: 単元の全論点を書き直した世代から選ぶ単元と、全論点を前の世代から選ぶ単元（UC-028_fixture.ts）。 */
-
-/** 1 回作るのに図を描くブラウザの起動を含む。 */
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 })
 
 const OUT = 'readings/ip_21'
@@ -21,14 +16,12 @@ const pick = (o: Json, keys: string[]) => Object.fromEntries(keys.map((k) => [k,
 
 afterAll(() => cleanWorkspaces())
 
-/** 作った読み物の、論点の区切りを引く。区切りが見つからなければ落とす。 */
 function sectionOf(md: string, unit: Unit, t: TopicFixture) {
   const s = sectionsOf(md, unit).get(t.id)
   expect(s, `論点「${t.term}」の見出しが読み物に無い`).toBeDefined()
   return s!
 }
 
-/** 読み物の構造（REQ-494）を、作り物の単元の構成から確かめる。 */
 function expectStructure(md: string, unit: Unit) {
   const groups = unit.plan.groups as Json[]
   const lines = md.split('\n')
@@ -119,7 +112,6 @@ describe('UC-028 単元の読み物を作る: 単元の全論点を書き直し�
   })
 
   const tierCases: [string, number][] = [['出題頻度 0', 1], ['出題頻度 1', 2], ['出題頻度 2', 3], ['出題頻度 3', 0], ['出題頻度 3 を超える', 4]]
-  /** 論点の頭の出題回数の印と出題頻度を確かめる。 */
   function expectTier(index: number) {
     ok()
     const t = T(index)
@@ -181,7 +173,6 @@ describe('UC-028 単元の読み物を作る: 単元の全論点を書き直し�
     for (const t of unit.topics) expect(sectionOf(md, unit, t).text).toContain(body.expl1(t))
   })
 
-  /** 読み物の中の、その参照先の画像の位置。 */
   const imageAt = (sub: string) => {
     const png = `figures/${sub.replace(/\.(svg|png)$/, '.png')}`
     const hits = imagesOf(md).filter((i) => i.ref.replace(/^\.\//, '') === png)
@@ -227,7 +218,6 @@ describe('UC-028 単元の読み物を作る: 単元の全論点を書き直し�
     expect(sub).toBeLessThan(md.indexOf(body.detA2(E), s.start))
   })
 
-  /** 用語の記法の段を、読み物の中で引く。 */
   const glossaryLine = (key: keyof typeof GLOSSARY_LINES) => {
     const mark = GLOSSARY_LINES[key].slice(0, GLOSSARY_LINES[key].indexOf(':') + 1)
     const line = md.split('\n').find((l) => l.includes(mark))
@@ -481,7 +471,6 @@ describe('UC-028 単元の構成の門: 指定した単元に関する止める�
   beforeAll(() => {
     ws = makeWorkspace('gate-other-unit')
     const unit = setupRewritten(ws)
-    /* 別の単元にだけ止める理由（学びに無い前提）を置き、読み物にする単元には警告（まとまりの論点が下限に届かない）だけを置く。 */
     const other = ws.readJson(planFile(ws, OTHER_UNIT))
     other.prerequisites = { ...(other.prerequisites ?? {}), [String(learningOrder(other)[0])]: [999999] }
     ws.writeJson(planFile(ws, OTHER_UNIT), other)
@@ -522,7 +511,6 @@ describe('UC-028 出力先が既にある空のディレクトリ（buildUnitRea
 })
 
 describe('UC-028 単元の読み物を作る: 行頭と行末に空白を持つ図の行（buildUnitReading）', () => {
-  /** 図の行の形（BR-054）が行頭と行末に置ける空白: 半角の空白・タブ・全角の空白。 */
   const LEADING = ' \t\u3000 '
   const TRAILING = '\u3000\t '
   const CAPTION = '前後に空白を持つ図の行の説明文です。'
@@ -558,9 +546,7 @@ describe('UC-028 単元の読み物を作る: 行頭と行末に空白を持つ�
 })
 
 describe('UC-028 単元の読み物を作る: 同じ差し込み位置に図が 3 枚ずつある書き直した世代の論点（buildUnitReading）', () => {
-  /** 差し込み位置ごとの図の仕様の順。どれも図の id の昇順（小さい順）とも降順とも違う。 */
   const ORDER = { explanation: [5, 6, 4], headA: [2, 3, 1], headB: [8, 9, 7] }
-  /** 見出し乙の節の二段目（節の段を 2 つにして、最初の段の後に置く置き方と見分ける）。 */
   const detB2 = (t: TopicFixture) => `${t.stem}の解説の乙の二段目です。`
   let ws: Ws
   let unit: ReturnType<typeof setupRewritten>
@@ -575,7 +561,6 @@ describe('UC-028 単元の読み物を作る: 同じ差し込み位置に図が 
     setEntry(ws, REWRITTEN, t.id, { term: t.term, explanation: plainExplanation(t), detail })
     const after = { explanation: 'explanation', headA: body.headA(t), headB: body.headB(t) }
     const keys = ['headA', 'explanation', 'headB'] as const
-    // 図の仕様では差し込み位置の違う図を互い違いに並べる（同じ差し込み位置の中の順だけが図の仕様の順になる）。
     const figures = [0, 1, 2].flatMap((i) => keys.map((k) => specFigure(ORDER[k][i], after[k], insertedCaption(t, ORDER[k][i]))))
     writeSpec(ws, t.id, t.term, figures)
     for (const k of keys) for (const id of ORDER[k]) ws.write(figureFile(ws, `${t.id}-${id}.svg`), svgWith(`図${id}`))

@@ -6,19 +6,11 @@ import {
 import { loadContract, shapeErrors, singleJson, type Json } from './learner_entry_shape'
 import { spawnSync } from 'node:child_process'
 
-/** UC-019 の 3 つの入口（buildLearnerPack ＝ `python3 scripts/build_learner_pack.py`、gradeLearnerAnswers ＝ `python3 scripts/grade_learner.py`、
- *  renderLearnerInstructions ＝ `python3 scripts/render_prompts.py`）の応答の出し方の境界。
- *  観測するのは、標準出力の全体が JSON 1 つであること、その JSON が契約の response か ToolError の形に合うこと、終了コードだけ。
- *  終了コードの値は契約の response の description（成功 0、errors に当たれば 1）から取る。
- *  どの errors に当たるかの細目は各失敗の要件が見るので、ここでは断りの code ごとに 1 つの入力を使う。 */
-
 const CONTRACT = loadContract('docs/goals/GOAL-12-measure-with-learner-role/UC-019-measure-with-learner-pack/contract.yaml')
 const TOOL_ERROR = CONTRACT.schemas.ToolError
 
-/** パックを作る 1 回は図を描くブラウザの起動を含み、手元のフィクスチャで数秒かかる。 */
 vi.setConfig({ testTimeout: 60_000 })
 
-/** 成功の観測: 終了 0・標準出力が JSON 1 つ・その JSON が操作の response の形に合い、断りの形（error 欄）を持たない。 */
 function expectSuccess(r: Run, operation: string) {
   expect(r.status, r.stdout + r.stderr).toBe(0)
   const out = singleJson(r.stdout)
@@ -28,7 +20,6 @@ function expectSuccess(r: Run, operation: string) {
   return out.value as Json
 }
 
-/** 断りの観測: 終了 1・標準出力が JSON 1 つ・その JSON が ToolError の形に合い、code が当たった errors の物。 */
 function expectRefusal(r: Run, code: string) {
   expect(r.status, r.stdout + r.stderr).toBe(1)
   const out = singleJson(r.stdout)
@@ -37,7 +28,6 @@ function expectRefusal(r: Run, code: string) {
   expect(out.value.error.code, r.stdout).toBe(code)
 }
 
-/** 日で束ねるロードマップ型の学び（itc）のロードマップを、days を持たせて置く。 */
 function withItcRoadmap(ws: Workspace) {
   ws.write('data/itc/roadmap.json', {
     target: '作り物の学び', per_day: 2, days: 9,

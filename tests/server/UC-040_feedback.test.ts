@@ -1,14 +1,9 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { FAILURE_TEXT, crashed, removeTemps, shadow, type Shadow, type ToolRun } from './UC-040_fixture'
 
-/** UC-040 フィードバックを取り出して処理の状態を付ける道具（feedback ＝ `python3 scripts/feedback.py <command> [<学び>] [<id> ...]`）の境界。
- *  仕込みは影の根の偽の保存先（UC-040_fixture.ts）。本番の保存先（--remote）と手元の保存先は学びごとに別。
- *  観測するのは終了の状態・出力の文・保存先の行・受け箱のファイル。 */
-
 vi.setConfig({ testTimeout: 120_000 })
 afterAll(removeTemps)
 
-/** mkt に未処理 2 件と処理済み 1 件、itc に未処理 1 件、mkt の手元の保存先に未処理 1 件を置いた影の根。 */
 function world(): Shadow {
   const s = shadow()
   s.put('mkt', [

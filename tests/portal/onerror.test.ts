@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import app from '../../portal/src/index'
 
-/**
- * まなびばの想定していない例外の扱い（UC-017 の REQ-258・REQ-260）。
- *
- * D1 を壊した env（prepare などが必ず投げる偽の D1）で DB を引く経路を呼び、
- * 応答が 500・本文が固定の日本語の {error, code} だけであることを見る。
- * 例外の message（boom）・stack・コードの場所が本文に出たら情報漏洩。
- */
-
 const BOOM = 'boom'
 
-/** どのメソッドでも例外を投げる偽の D1（drizzle 経由でも生の prepare でも同じ例外になる）。 */
 const brokenDb = () => {
   const boom = () => {
     throw new Error(BOOM)
@@ -19,7 +10,6 @@ const brokenDb = () => {
   return { prepare: boom, batch: boom, exec: boom, dump: boom } as unknown as D1Database
 }
 
-/** 静的ファイルの束縛。この検査では使われないので固定の応答を返すだけ。 */
 const assets = { fetch: async () => new Response('') }
 
 const env = () =>
@@ -31,7 +21,6 @@ const login = (email: string) => ({
   body: JSON.stringify({ email, password: 'portal-pass-1234' }),
 })
 
-/** 本文が {error: 文字列} なら、その文を返す（他の鍵があれば失敗させる）。 */
 const errorText = async (res: Response) => {
   const body = (await res.json()) as Record<string, unknown>
   expect(Object.keys(body).sort(), '5xx の本文に error と code 以外の鍵がある（内部の情報を出さない）').toEqual(['code', 'error'])

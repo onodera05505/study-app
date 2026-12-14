@@ -22,32 +22,17 @@ import {
   withoutPinnedTool,
 } from './UC-032_fixture.local'
 
-/**
- * UC-032 学び側の配備の手続き（入口 `bash scripts/deploy-pages.sh <学び>`。契約の操作ではない）が、配信の前に
- * 配備のアカウント・本番の保存先の構造の変更・ロードマップ型の回を確かめ、ソースの門・登録簿の門・文書の索引の門・
- * 実データの描画の検査を回して、すべて通ったときだけ配信すること（REQ-558〜562）。
- *
- * 土台は `UC-032_fixture.local.ts`。門と描画の検査は、決めた終了の状態で返す包み（正本の形はそれぞれの契約）。
- * 本番の保存先は偽の SQLite で、学ぶ順を持つ論点は `topics.sort_order` が入った行、回は `topics.round`。
- * 学びは登録簿にある資格対策の学び ip と、ロードマップ型の学び eng、登録簿に無い zzz。
- * 固定した版の配備の道具が無い入力は、影の根から固定した版を除いて別の版の偽物だけを残し、npx の呼び出しも記録する（withoutPinnedTool）。
- */
-
 const QUALIFICATION = 'ip'
 const ROADMAP = 'eng'
 const UNKNOWN = 'zzz'
 
-/** 学ぶ順を持つ論点の数（示された数を出力から見分けられるよう、ほかに出にくい数にする）。 */
 const ORDERED = 37
 const ordered = (missingRounds = 0): StorageSpec['topics'] =>
   Array.from({ length: ORDERED }, (_, i) => ({ sortOrder: i + 1, round: i < missingRounds ? null : String(Math.floor(i / 8) + 1) }))
 
-/** 学ぶ順を持つ論点のうち回の無い論点の数（示された数を見分けられるよう、出力に出にくい数にする）。 */
 const MISSING = 23
-/** 学ぶ順を持たず回も無い論点（回の無い論点の数に入らない）。 */
 const UNORDERED_NO_ROUND = 6
 const unordered: NonNullable<StorageSpec['topics']> = Array.from({ length: UNORDERED_NO_ROUND }, () => ({ sortOrder: null, round: null }))
-/** 前後が数字・区切り（時刻や日付の : - / .）でない 10 進の数として出ているか。 */
 const shows = (out: string, n: number) => new RegExp(`(?<![\\d.:/-])${n}(?![\\d.:/-])`).test(out)
 
 const GATES: Tool[] = ['check_source', 'check_roadmap_registry', 'check_docs', 'check_render']
@@ -67,11 +52,8 @@ const inputs: Input[] = [
   { name: 'manyRoundsMissing', learning: ROADMAP, remote: { topics: [...(ordered(MISSING) ?? []), ...unordered] } },
   { name: 'roundsUnreadable', learning: ROADMAP, remote: { topics: ordered() }, world: { queryFail: true } },
   { name: 'severalAccounts', learning: QUALIFICATION, world: { whoami: 'several' } },
-  // ログイン中の並びは決めたアカウント（whoami の既定）のまま、向け先のアカウントの環境変数だけを違う値にする
   { name: 'envAccountDiffers', learning: QUALIFICATION, world: { accountEnv: OTHER_ACCOUNT } },
-  // 環境変数を与えず、固定した版の道具を除く（ログイン中の並びは決めたアカウントのまま）
   { name: 'pinnedToolMissing', learning: QUALIFICATION, pinned: false },
-  // 向け先のアカウントの環境変数を違う値にし、固定した版の道具を除く
   { name: 'envAccountDiffersWithoutPinnedTool', learning: QUALIFICATION, world: { accountEnv: OTHER_ACCOUNT }, pinned: false },
 ]
 
@@ -88,7 +70,6 @@ beforeAll(async () => {
       const opts: ShadowOptions = { copy: ['scripts', 'src', 'public', 'portal'], remote: input.remote }
       const shadow = makeShadow(`deploy-${input.name}`, opts)
       if (input.pinned === false) withoutPinnedTool(shadow)
-      // 向け先のアカウントの環境変数（CLOUDFLARE_ACCOUNT_ID）は、与える入力のほかは子に渡さない
       runs[input.name] = await runProcedure(shadow, 'deploy-pages.sh', [input.learning], { accountEnv: null, ...input.world })
     }),
     4,
@@ -100,10 +81,8 @@ afterAll(async () => {
 }, 120_000)
 
 const isWrangler = (e: LogEntry) => e.tool === 'pinned' || e.tool === 'unpinned'
-/** 照らす問い合わせ（固定した版の wrangler whoami。REQ-351）。 */
 const isCheck = (e: LogEntry) => e.tool === 'pinned' && argsOf(e)[0] === 'whoami'
 const checkAt = (r: Run) => r.log.findIndex(isCheck)
-/** 照らす問い合わせのほかに呼んだ物（配備の道具のどの版も・版の問い合わせも・npx も・門も・組み立ても・配信も）。 */
 const actions = (r: Run) => r.log.filter((e) => !isCheck(e))
 const describeActions = (r: Run) => actions(r).map((e) => `${e.tool} ${argsOf(e).slice(0, 3).join(' ')}`).join('\n')
 
@@ -112,7 +91,6 @@ const expectNotDelivered = (r: Run, label: string) => {
   expect(r.code, `${label}: 配信せずに成功で終わった:\n${tail(r)}`).not.toBe(0)
 }
 
-/** 照らす問い合わせ（checks 回。0 か 1）のほかは何もせず、配信しないまま失敗で終えた。 */
 const refusedForAccount = (r: Run, label: string, checks: 0 | 1) => {
   expectNotDelivered(r, label)
   expect(r.log.filter(isCheck).length, `${label}: 照らす問い合わせの回数が違う:\n${tail(r)}`).toBe(checks)

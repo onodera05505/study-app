@@ -4,11 +4,6 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { type Shadow, type ToolRun, crashed, removeTemps, runReal, toolShadow } from './UC-037_fixture.local'
 
-/** UC-037 配備の前に文書を現物と照らす道具の境界。
- *  checkDocs ＝ `python3 scripts/check_docs.py [--root <根>]`、checkFeedbackLedger ＝ `python3 scripts/check_feedback_ledger.py`。
- *  前提は影の根（UC-037_fixture.local.ts）の文書を書き換えて作り、checkDocs には `--root` で影の根を渡す。checkDocs の影の根は git の作業ツリー（docsShadow）。
- *  観測は終了の状態と、挙げた物の名前が出力に出ること（文言は照らさない）。 */
-
 vi.setConfig({ testTimeout: 300_000 })
 
 afterAll(async () => {
@@ -19,10 +14,8 @@ const INDEX = 'docs/文書の索引.md'
 const GATES = 'docs/不変条件と門.md'
 const PREMISES = 'brain/PREMISES.md'
 const LEDGER = 'brain/feedback/審議台帳.md'
-/** リポジトリに写した追跡の道具の置き場（docs/INVENTORY.md の「scripts/trace/*.mjs」）。 */
 const TRACE_COPY = 'scripts/trace/stop_gate.mjs'
 
-/** 文書の検査の影の根（git の作業ツリーで、索引にリポジトリが追跡するパスを入れた物。文書の検査は追跡を確かめられない置き場では失敗で終える）。 */
 const docsShadow = () => toolShadow({ git: true })
 const checkDocs = (s: Shadow) => s.run('check_docs.py', ['--root', s.root])
 const checkLedger = (s: Shadow) => s.run('check_feedback_ledger.py')
@@ -35,14 +28,12 @@ function expectFailedNaming(r: ToolRun, ...names: string[]) {
 
 const append = (s: Shadow, rel: string, text: string) => s.write(rel, `${s.read(rel).replace(/\n*$/, '\n')}${text}\n`)
 
-/** 審議台帳の頭（表の区切りの行まで）と、行。 */
 const ledgerHead = (s: Shadow) => {
   const lines = s.read(LEDGER).split('\n')
   const sep = lines.findIndex((l) => /^\|\s*-+\s*\|/.test(l))
   return lines.slice(0, sep + 1).join('\n')
 }
 const row = (cells: string[]) => `| ${cells.join(' | ')} |`
-/** 12 列の行（案・決定・規則だけを変える）。 */
 const ledgerRow = (proposal: string, decision: string, rule: string) =>
   row(['11-19', 'テスト / uc037', '仕込みの指摘', 'UX', '再現', '反しない', '誰でも', '小', proposal, decision, rule, ''])
 const writeLedger = (s: Shadow, rows: string[]) => s.write(LEDGER, `${ledgerHead(s)}\n${rows.join('\n')}\n`)
@@ -84,7 +75,6 @@ describe('UC-037 配備の前に、文書の索引と門の対応表と決定の
       const name = 'material_figures_spec.md'
       const rel = `scripts/prompts/${name}`
       const text = s.read(rel)
-      // 本文の最初の見出しの直後に 1 文足す（末尾の改訂履歴には入れない）
       s.write(rel, text.replace(/\n/, '\n\n以前は図を描かなかった。\n'))
       expectFailedNaming(checkDocs(s), name)
     })
@@ -124,7 +114,6 @@ describe('UC-037 配備の前に、文書の索引と門の対応表と決定の
 
     // @covers REQ-601#tracking-tool-copy-differs
     it('リポジトリに写した追跡の道具が手元の共通の置き場の正本と違うと、その道具を挙げて失敗で終える', () => {
-      // 実行する機械の共通の置き場を前提にせず、一時の HOME に偽の正本を置く
       const home = mkdtempSync(join(tmpdir(), 'uc037-home-'))
       try {
         const original = '// uc037 の偽の正本（追跡の道具）\nexport {}\n'
@@ -142,10 +131,8 @@ describe('UC-037 配備の前に、文書の索引と門の対応表と決定の
     it('共通の置き場の正本が無いときは、写した追跡の道具を見ず、それでは失敗にしない', () => {
       const s = docsShadow()
       s.write(TRACE_COPY, '// 正本と違う写し\n')
-      // 手元の共通の置き場を、追跡の道具の正本を持たない物にする
       const home = mkdtempSync(join(tmpdir(), 'uc037-home-'))
       try {
-        // 共通の置き場は、追跡の道具の正本（tools/trace）だけを除いてリンクで写す
         const brain = join(homedir(), '.claude', 'brain')
         mkdirSync(join(home, '.claude', 'brain', 'tools'), { recursive: true })
         if (existsSync(brain)) for (const name of readdirSync(brain)) if (name !== 'tools') symlinkSync(join(brain, name), join(home, '.claude', 'brain', name))
@@ -163,10 +150,8 @@ describe('UC-037 配備の前に、文書の索引と門の対応表と決定の
     it('中央の還元行の検査の道具が手元に無いときは、還元行の文法を見ず、素の「ブレイン: 無し」だけでは失敗にしない', () => {
       const s = docsShadow()
       const name = '作業ログ_2026-11-21_uc037文法.md'
-      // 還元行はあるが、中央の文法には合わない（素の「無し」）
       s.write(`docs/${name}`, '# 仕込みの作業ログ\n\n文法を見ない場合の仕込み。\n\nブレイン: 無し\n')
       append(s, INDEX, `| 仕込みの作業ログ（文法） | [\`docs/${name}\`](${name}) |`)
-      // 手元の共通の置き場を持たない HOME（中央の還元行の検査の道具も、追跡の道具の正本も無い）
       const home = mkdtempSync(join(tmpdir(), 'uc037-home-'))
       try {
         const r = s.run('check_docs.py', ['--root', s.root], { HOME: home })

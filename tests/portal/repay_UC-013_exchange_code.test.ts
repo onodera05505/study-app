@@ -9,18 +9,8 @@ import {
   expectError,
 } from './repay_UC-013_portal_fixture'
 
-/**
- * UC-013 まなびばから権限のある学びに入る — 使い捨てコードを換えるところ（REQ-200〜203・263）。
- *
- * コードは契約 startSso で本物を発行し、契約 exchangeCode（POST /api/sso/exchange、共有秘密は本文の secret）を
- * 境界から叩く。使用済みかどうかは「もう一度換えられるか」でも、行の used_at でも観測する。
- * 期限を過ぎさせることと権限を外すことだけは SQLite への仕込み。
- */
-
-/** 契約 exchangeCode の応答（本人のメールと名前だけ）。 */
 const PERSON = { email: YUDAI.email, name: YUDAI.name }
 
-/** 断りの本文に本人のメールも名前も含まれない。 */
 const expectNoPerson = (error: string, label: string) => {
   expect(error, `${label}: 断りにメールが含まれる`).not.toContain(YUDAI.email)
   expect(error, `${label}: 断りに名前が含まれる`).not.toContain(YUDAI.name)

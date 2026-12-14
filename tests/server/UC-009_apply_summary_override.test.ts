@@ -1,10 +1,3 @@
-/** 要約を差し替える道具（`python3 scripts/apply_summary_override.py --data data/itc --id <論点の ID> --summary <要約>`。--id と --summary は組で
- *  何度でも渡せる）が、ロードマップの設定の要約の差し替えを論点の ID の鍵で書き、ロードマップのデータのその ID の単位の要約を書き換え、
- *  名前では当てないこと（REQ-435）と、どの単位にも当たらない ID があれば設定もデータも書き換えずに止め、その ID を示すこと（REQ-436）。UC-009
- *
- *  仕込みは一時の作業場の data/itc/ にテスト自身が書く（roadmap_config.json と roadmap.json だけ。実データは読まない）。
- *  観測するのは終了コード・標準出力と標準エラー・書き換え後の 2 つのファイルだけ。 */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -20,7 +13,6 @@ const DATA = 'data/itc'
 
 type Json = Record<string, any>
 
-/** 単位の論点の ID（学ぶ順とも名前とも別の値）。 */
 const ID = (n: number) => 500 + n
 const COUNT = 6
 const UNKNOWN = 9876
@@ -61,7 +53,6 @@ afterEach(() => {
 
 type Applied = { status: number | null; out: string; cfg: Json; roadmap: Json; cfgText: string; roadmapText: string }
 
-/** 作業場に設定とロードマップのデータを書き、--id と --summary の組を渡して差し替える。 */
 function apply(us: Json[], pairs: [string, string][]): Applied & { before: { cfgText: string; roadmapText: string } } {
   const ws = fs.mkdtempSync(path.join(tmpdir(), 'uc009-summary-'))
   dirs.push(ws)
@@ -139,7 +130,6 @@ describe('要約を論点の ID で差し替える（UC-009）', () => {
 
   // @covers REQ-435#names-not-matched
   it('単位の名前を別の単位の ID と同じ文字にしてあっても、渡した ID を持つ単位に当たり、その名前の単位には当たらない', () => {
-    // 名前を 1 つずらした単位の ID の文字にする: 名前で当てると、別の単位に当たる
     const us = units((i) => String(ID(((i + 1) % COUNT) + 1)))
     const target = ID(3)
     const namedLikeTarget = us.find((u) => u.term === String(target))!

@@ -1,10 +1,3 @@
-/** DB で守る決まり（enforced_at が DB の BR）が、DB の制約として効くこと。
- *
- *  アプリの入口は通さず、規則に反する行を DB に直接入れて、DB が断ることを見る。DB は、学び側の DDL（migrations）と
- *  まなびばの DDL（portal/migrations）をそれぞれ流した本物の SQLite（node:sqlite。共通の土台 tests/portal/repay_UC-014_sqlite_d1.ts）。
- *  表と列の名前はスキーマ正本（src/server/db/schema.ts・portal/migrations/0001_init.sql）から取る。
- *  どのテストも、規則に合う行は同じ文で入ることを先に確かめる（入れ方の誤りで断られて通る空振りを防ぐ）。 */
-
 import type { DatabaseSync } from 'node:sqlite'
 import { SQLiteTable, getTableConfig } from 'drizzle-orm/sqlite-core'
 import { describe, expect, it } from 'vitest'
@@ -13,7 +6,6 @@ import { learningD1, portalD1, sqliteOf } from '../portal/repay_UC-014_sqlite_d1
 
 const learningDb = async (): Promise<DatabaseSync> => sqliteOf(await learningD1())
 
-/** 小項目 1 つ（単元 21）と、その小項目の論点 2 つ（101・102）を入れる。 */
 function seedTopics(db: DatabaseSync) {
   db.prepare(`INSERT INTO syllabus_items (id, name, field, major_no, major, middle_no, middle) VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
     54,
@@ -29,13 +21,11 @@ function seedTopics(db: DatabaseSync) {
   topic.run(102, '論点百二', 54)
 }
 
-/** 過去問を 1 つ入れる。 */
 const insertQuestion = (db: DatabaseSync, id: string, exam: string, number: number) =>
   db
     .prepare(`INSERT INTO past_questions (id, exam, exam_label, number, text, choices, answer, citation) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(id, exam, exam, number, `${id} の本文`, JSON.stringify({ ア: 'a', イ: 'b', ウ: 'c', エ: 'd' }), 'ア', `出典：${exam} 問${number}`)
 
-/** 利用者 1 人と、そのテスト 1 つ（範囲の名前を持つ）と、過去問 2 つを入れる。 */
 function seedSession(db: DatabaseSync) {
   db.prepare(`INSERT INTO users (id, email, name, password_hash) VALUES (?, ?, ?, ?)`).run('u-1', 'u1@example.com', '学ぶ人', '1:s:h')
   insertSession(db, 's-1', '論点「RAID」')
@@ -55,7 +45,6 @@ const insertSessionQuestion = (db: DatabaseSync, id: string, questionId: string,
 
 const SNAPSHOT = JSON.stringify({ text: '本文', choices: { ア: 'a' }, answer: 'ア', citation: '出典' })
 
-/** 単元 21 の構成（全体像とまとまり 1 つ）を入れる。 */
 function seedPlan(db: DatabaseSync) {
   db.prepare(`INSERT INTO unit_plans (middle_no, overview) VALUES (?, ?)`).run(21, '単元二十一の全体像です。')
   insertGroup(db, 1, '土台', '土台のまとまりの説明です。')
@@ -156,7 +145,6 @@ describe('DB で守る決まりは、規則に反する行を DB に直接入れ
     expect(() => insertQuestion(db, '2023r05-q2', '2023r05', 2), '別の回の同じ問番号の過去問が入らない（空振り）').not.toThrow()
     expect(() => insertQuestion(db, '2024r06-dup2', '2024r06', 2), '同じ回に同じ問番号の過去問が 2 つ目として入った').toThrow()
   })
-  /** 外部キー 1 つを「表(列…) → 参照先の表(列…) 消したとき」の 1 行にする。 */
   const fkLine = (table: string, from: string[], to: string, toCols: string[], onDelete: string) =>
     `${table}(${from.join(',')}) -> ${to}(${toCols.join(',')}) on delete ${onDelete.toLowerCase()}`
 

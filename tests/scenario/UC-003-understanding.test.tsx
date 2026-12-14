@@ -1,14 +1,4 @@
 // @vitest-environment jsdom
-/** UC-003「論点の理解度を記録して次に学ぶ論点を辿る」の主シナリオを
- *  1 本で実行する写し（正常系のみ。失敗系・境界は要件のテストが見る）。
- *
- *  資格対策の学びの画面。サーバの応答は偽の fetch で返し、理解度は偽のサーバが
- *  BR-049・BR-050 のとおり「回答の履歴からの判定」と「本人の上書き」で持つ。値は契約
- *  （recordUnderstanding・getHomeSummary、論点の経路は UC-002 の listTopics・getTopicDetail、
- *  演習の経路は UC-004 の startSession・getCurrentQuestion・answerQuestion）の examples から採る。
- *  画面の文字は用語集の語で引き、理解度は段階の名前（未・未理解・やや理解・理解）で、
- *  選ばれている段階は色ではなく読み上げに届く選択の状態で読む。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -27,10 +17,8 @@ const PARTLY = 2
 const NOT_YET = 1
 const UNANSWERED = 0
 
-/** 偽のサーバが持つ理解度（論点ごとの段階と、回答の履歴からの判定か本人の上書きか）。 */
 type Understanding = { status: number; statusSource: 'auto' | 'override' }
 let understanding = new Map<number, Understanding>()
-/** 偽のサーバに残っている理解度の記録（1 利用者 1 論点に 1 件）。 */
 let records = new Map<number, number>()
 
 const STRUCTURE = {
@@ -56,13 +44,11 @@ const row = (t: { id: number; term: string; questionCount: number }) => ({
   tier: null,
 })
 const countWith = (status: number) => TOPIC_LIST.filter((t) => understanding.get(t.id)!.status === status).length
-/** 次に学ぶの候補: 理解でない論点を出題頻度の降順に（BR-030）。 */
 const nextTopics = () =>
   TOPIC_LIST.filter((t) => understanding.get(t.id)!.status !== UNDERSTOOD)
     .sort((a, b) => b.questionCount - a.questionCount)
     .map((t) => ({ ...t, field: FIELD }))
 
-/** getCurrentQuestion が返す問題（UC-002 の getTopicDetail の examples.ok の過去問）。 */
 const DRILL_QUESTION = {
   text: '公開鍵暗号方式を用いて送信者が受信者宛てのメッセージを暗号化するとき、暗号化に使う鍵はどれか。',
   choices: { ア: '受信者の公開鍵', イ: '受信者の秘密鍵', ウ: '送信者の公開鍵', エ: '送信者の秘密鍵' },
@@ -85,7 +71,6 @@ type Call = { url: string; method: string; body?: string }
 let calls: Call[] = []
 const countOf = (part: string, method = 'GET') => calls.filter((c) => c.method === method && c.url.includes(part)).length
 
-/** 理解度の記録の応答を、テストが離すまで止めておく（記録の完了を待たずに示すかを見るため）。 */
 let releaseRecord: (() => void) | null = null
 
 function json(body: unknown, status = 200) {
@@ -124,7 +109,6 @@ function stubApi() {
       return json({ id: SESSION_ID, kind: 'drill', scopeLabel: `論点「${TARGET.term}」`, questionCount: 2, timeLimitSec: null }, 201)
     if (method === 'POST' && p.endsWith(`/sessions/${SESSION_ID}/answer`)) {
       drillAnswered += 1
-      // 最新の回答が誤答なので、記録より後の回答として BR-049 の判定（未理解）に戻る
       understanding.set(TARGET.id, { status: NOT_YET, statusSource: 'auto' })
       return json({
         correct: false,
@@ -190,7 +174,6 @@ function stubApi() {
         },
         questions: [],
         prerequisites: [],
-        // 次に学ぶの導線だけが他の論点を指すよう、同じまとまりの他の論点は空にする
         siblings: [],
         nextTopic: next && { id: next.id, term: next.term, questionCount: next.questionCount, frequencyTier: 3 },
         neighbors: null,
@@ -224,7 +207,6 @@ const squash = (t: string | null | undefined) => (t ?? '').replace(/\s+/g, ' ').
 const text = () => squash(host.textContent)
 
 const CONTROLS = 'button, [role="button"], [role="radio"], [role="checkbox"], summary, a, input[type="radio"], input[type="checkbox"]'
-/** 操作の名前（読み上げで分かる名前を先に、無ければ見えている文字）。 */
 const nameOf = (el: Element) => {
   const aria = el.getAttribute('aria-label')
   if (aria) return squash(aria)
@@ -248,7 +230,6 @@ async function press(name: string | RegExp) {
   await click(target)
 }
 
-/** 文字列に現れる理解度の段階の名前（ちょうど 1 つのときだけ返す）。長い名前から先に当てる。 */
 function stageIn(t: string): string | null {
   let rest = t.replace(/理解度/g, '')
   const found: string[] = []
@@ -259,7 +240,6 @@ function stageIn(t: string): string | null {
   return found.length === 1 ? found[0] : null
 }
 
-/** 理解度の操作で選べる 3 段階（未は記録できないので選択肢に無い）。 */
 const STAGES = ['未理解', 'やや理解', '理解']
 const stageControls = () =>
   [...host.querySelectorAll<HTMLElement>(CONTROLS)].filter((el) => {
@@ -271,14 +251,12 @@ async function pressStage(stage: string) {
   if (!el) throw new Error(`理解度の操作に「${stage}」の選択肢が無い`)
   await click(el)
 }
-/** 選ばれていることが色によらず分かる形（読み上げに届く選択の状態）を持つ選択肢か。 */
 const isChosen = (el: HTMLElement) =>
   el.getAttribute('aria-pressed') === 'true' ||
   el.getAttribute('aria-checked') === 'true' ||
   el.getAttribute('aria-selected') === 'true' ||
   (el.getAttribute('aria-current') ?? 'false') !== 'false' ||
   (el instanceof HTMLInputElement && el.checked)
-/** 理解度の操作で選ばれている段階の名前（どれも選ばれていなければ null）。 */
 function chosenStage(): string | null {
   const els = stageControls()
   expect(els.map((e) => stageIn(nameOf(e))), '理解度の操作が 3 段階の名前を持つ選択肢になっていない').toEqual(STAGES)
@@ -288,7 +266,6 @@ function chosenStage(): string | null {
 }
 
 const SOURCES = ['回答の履歴からの判定', '本人の上書き']
-/** 論点の画面が示す理解度: 判定か上書きかの別を持つ最も内側の範囲で、操作の文字を除いて読む段階と別。 */
 function shownUnderstanding(): { stage: string | null; source: string } {
   const ctrls = stageControls()
   const candidates = [...host.querySelectorAll<HTMLElement>('*')].filter((el) =>
@@ -305,7 +282,6 @@ function shownUnderstanding(): { stage: string | null; source: string } {
   throw new Error('論点の画面に理解度が、回答の履歴からの判定か本人の上書きかの別とともに示されていない')
 }
 
-/** 論点の一覧の 1 行: 論点名を持つ最も内側の要素から、ほかの論点名を含まない限り外へ広げた範囲。 */
 function rowOf(term: string): HTMLElement {
   const others = TERMS.filter((t) => t !== term)
   const els = [...host.querySelectorAll<HTMLElement>('*')].filter(
@@ -351,27 +327,22 @@ afterEach(async () => {
 describe('UC-003 論点の理解度を記録して次に学ぶ論点を辿る', () => {
   // @scenario UC-003
   it('回答の履歴からの判定を上書きし、演習で回答して判定に戻り、ホームの次に学ぶから論点を辿る', async () => {
-    // 段 1: 利用者が論点の画面を開く（論点を選ぶまでの導線は UC-002 の範囲）
     await open('/topics')
     await press(MIDDLE)
     await press(TARGET.term)
     expect(text(), '論点の画面が出ていない').toContain(`${TARGET.term} の短い説明です。`)
 
-    // 段 2: 回答が無いので未を、回答の履歴からの判定として示す（未のときはどの選択肢も選ばれていない）
     expect(shownUnderstanding(), '回答の無い論点の理解度が未の判定として示されていない').toEqual({
       stage: '未',
       source: '回答の履歴からの判定',
     })
     expect(chosenStage(), '未なのに理解度の操作のどれかが選ばれている').toBeNull()
 
-    // 段 3: 利用者が 3 段階のいずれか（やや理解）を選んで判定を上書きする
     await pressStage('やや理解')
 
-    // 段 4: 記録の完了を待たずに、選ばれた段階を選ばれているものとして示す
     expect(releaseRecord, '理解度の記録を求めていない').not.toBeNull()
     expect(chosenStage(), '記録の完了を待たずに選んだ段階が示されていない').toBe('やや理解')
 
-    // 段 5: 選ばれた段階をその利用者のその論点の理解度の記録として残す（recordUnderstanding）
     await act(async () => {
       releaseRecord!()
     })
@@ -380,24 +351,20 @@ describe('UC-003 論点の理解度を記録して次に学ぶ論点を辿る', 
     expect(JSON.parse(puts[0].body ?? '{}').status, '記録に選んだ段階が入っていない').toBe(PARTLY)
     expect([...records.entries()], '記録がその論点の 1 件になっていない').toEqual([[TARGET.id, PARTLY]])
 
-    // 段 6: 論点の画面では記録した段階を本人の上書きとして示し、操作では今の段階が選ばれている
     expect(shownUnderstanding(), '記録した段階が本人の上書きとして示されていない').toEqual({
       stage: 'やや理解',
       source: '本人の上書き',
     })
     expect(chosenStage(), '今の段階の選択肢が色によらず見分けられる形で示されていない').toBe('やや理解')
 
-    // 段 6: 論点の一覧の行に記録した段階の名前を示す
     const fieldsBefore = countOf('/api/fields')
     await press(/戻る/)
     expect(stageIn(squash(rowOf(TARGET.term).textContent)), '論点の一覧の行に記録した段階が出ていない').toBe('やや理解')
     expect(stageIn(squash(rowOf(OTHER.term).textContent)), '記録していない論点の行が未でない').toBe('未')
 
-    // 段 6: 分野・単元の集計にも反映する（単元の一覧に入ると集計を取り直す）
     await press(/戻る/)
     expect(countOf('/api/fields'), '理解度を記録したのに分野の集計を取り直していない').toBeGreaterThan(fieldsBefore)
 
-    // 段 7: 利用者がその論点の過去問に演習で回答する（論点の教材から論点ドリルを始める。進め方は UC-004）
     await press(MIDDLE)
     await press(TARGET.term)
     await press(/論点ドリル/)
@@ -411,10 +378,8 @@ describe('UC-003 論点の理解度を記録して次に学ぶ論点を辿る', 
     await press(WRONG_CHOICE)
     expect(countOf(`/api/sessions/${SESSION_ID}/answer`, 'POST'), '回答が送られていない').toBe(1)
 
-    // 段 9: 利用者がホームを開く
     await press('ホーム')
 
-    // 段 10: 次に学ぶ（未を含むまだ理解していない論点を出題頻度の高い順）と、連続記録と最近の結果
     expect(text()).toContain('次に学ぶ')
     expect(text().indexOf(TARGET.term), '次に学ぶが出題頻度の高い順に並んでいない').toBeLessThan(
       text().indexOf(OTHER.term),
@@ -425,22 +390,18 @@ describe('UC-003 論点の理解度を記録して次に学ぶ論点を辿る', 
     expect(text()).toContain(String(VISITS.streak))
     expect(text(), '最近の結果が出ていない').toContain(RECENT.scopeLabel)
 
-    // 段 11: 利用者が示された論点を開く
     await press(TARGET.term)
     expect(text(), '次に学ぶから論点の画面へ移れていない').toContain(`${TARGET.term} の短い説明です。`)
 
-    // 段 8: 回答したあとに示す理解度は、回答の履歴からの判定に戻っている
     expect(shownUnderstanding(), '回答したのに本人の上書きが効いたままになっている').toEqual({
       stage: '未理解',
       source: '回答の履歴からの判定',
     })
     expect(chosenStage(), '理解度の操作が回答の履歴からの判定の段階を選んでいない').toBe('未理解')
 
-    // 段 12: いま開いている論点を除いた次に学ぶの先頭を示す
     expect(text()).toContain('次に学ぶ')
     expect(controls(OTHER.term).length, '論点の画面に次に学ぶの先頭への導線が無い').toBeGreaterThan(0)
 
-    // 事後条件: 記録は本人のその論点の 1 件として残り、回答のあとは判定が理解度になっている
     expect([...records.entries()]).toEqual([[TARGET.id, PARTLY]])
     expect(understanding.get(TARGET.id)).toEqual({ status: NOT_YET, statusSource: 'auto' })
   })

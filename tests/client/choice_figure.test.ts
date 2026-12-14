@@ -50,7 +50,6 @@ describe('過去問の図の書き起こし', () => {
     expect(uneven.length).toBeGreaterThan(0)
     const text = uneven.filter((b) => b.kind === 'text').map((b) => (b as { text: string }).text).join('\n')
     const tables = uneven.filter((b) => b.kind === 'table')
-    // 列数の揃わない行は表からこぼれるか、表として出ないかのどちらかで、どの行も消えない
     expect(text.length + tables.reduce((n, t) => n + (t as { rows: string[][] }).rows.length, 0)).toBeGreaterThan(0)
   })
 })

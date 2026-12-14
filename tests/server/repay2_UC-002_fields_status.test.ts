@@ -1,11 +1,3 @@
-/** 分野ごとの集計（UC-002 の listFields ＝ GET /api/fields）の、理解度の内訳の数え方。
- *
- *  内訳は記録の中身に依るので、空の偽の D1 では観測できない。Node 標準の SQLite（node:sqlite）に
- *  `migrations/*.sql` を当てた実体を D1 の口（prepare → bind → run / all / first / raw、batch、exec）で
- *  包んで渡し、観測は HTTP の境界（listFields の応答）で行う。学びの種類は資格対策（EXAM=ip）。
- *  理解度の記録は 1=未理解・2=やや理解・3=理解。回答も記録も無い論点は、資格対策では未として数える（BR-029）。
- *  回答は入れないので、記録のある論点の段階は記録した段階（BR-050）。 */
-
 import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
@@ -18,10 +10,8 @@ const MIGRATIONS_DIR = fileURLToPath(new URL('../../migrations/', import.meta.ur
 
 type Row = Record<string, unknown>
 
-/** D1 に束ねられる値を node:sqlite が受ける形にする（真偽値は 0/1、undefined は NULL）。 */
 const toParam = (v: unknown) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v)
 
-/** 実 SQLite を D1 の口で包む。 */
 function d1Of(db: DatabaseSync) {
   const statement = (sql: string, params: unknown[] = []) => ({
     bind: (...bound: unknown[]) => statement(sql, bound.map(toParam)),
@@ -54,7 +44,6 @@ function d1Of(db: DatabaseSync) {
   }
 }
 
-/** 空の DB にマイグレーションを当てる（drizzle の区切りで 1 文ずつ）。 */
 function migrated(): DatabaseSync {
   const db = new DatabaseSync(':memory:')
   for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort()) {
@@ -69,7 +58,6 @@ const SECRET = 'test-secret'
 const ME = { id: 'u-1', name: '学ぶ人', role: 'MEMBER' }
 const FIELD = 'ストラテジ系'
 
-/** 1 つの分野に属する論点 A・B・C。理解度の記録は A が未理解（1）、B が理解（3）、C は記録なし。 */
 const TOPICS = [
   { id: 201, term: '論点A', questions: 2, status: 1 },
   { id: 202, term: '論点B', questions: 3, status: 3 },

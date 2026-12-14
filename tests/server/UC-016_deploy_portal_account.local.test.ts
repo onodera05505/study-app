@@ -20,27 +20,12 @@ import {
   type World,
 } from './UC-039_fixture.local'
 
-/** UC-016 まなびばの配備の手続き（契約 deployPortal。入口は `bash scripts/deploy_portal.sh [--setup]`）が、配備先のアカウントを照らすこと（REQ-676）。
- *
- *  囲いは UC-039 の土台（UC-039_fixture.local.ts の shadow39・runTool。その下は UC-032 の土台）: 影の根で手続きを回し、配備の道具（wrangler・npx）は
- *  偽物が受けて呼び出しを記録し、外への接続と本体のチェックアウトへの書き込みは OS の囲いが断つ。本物の配備の道具と本番には届かない。
- *  まなびばの組み立て（buildPortal ＝ `scripts/build_portal.py`）は、呼ばれたことを記録して 0 で返す包みに差し替える。
- *
- *  決めた配備のアカウント（正本は配備先の一覧 `scripts/pages_projects.json` の account_id）は、影の根の中で偽の値に置き換え、
- *  偽の配備の道具の whoami もその偽の値を答える。ログイン中の違うアカウントと向け先のアカウントの環境変数の値も偽の値。
- *  本物のアカウントの値はどの回にも渡らず、出力にも出ない。
- *
- *  固定した版の道具が無い回は、影の根から固定した版（node_modules/wrangler と node_modules/.bin/wrangler・wrangler2）を除き、別の版の道具だけを残す
- *  （PATH の wrangler と、npx wrangler の先はどちらも別の版の偽物）。その回は npx の呼び出しも記録する。 */
-
 vi.setConfig({ testTimeout: 180_000 })
 afterAll(removeShadows, 120_000)
 
-/** 影の根の中で決めた配備のアカウントとして使う偽の値。 */
 const DECIDED = 'fedcba9876543210fedcba9876543210'
 const BUILD = 'build_portal.py'
 
-/** 影の根の、リンクでない（写した）ファイルを集める。node_modules の下は見ない。 */
 function copiedFiles(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     if (name === 'node_modules' || name === '.git') continue
@@ -53,7 +38,6 @@ function copiedFiles(dir: string, out: string[] = []): string[] {
   return out
 }
 
-/** まなびばの配備の手続きを回す影の根（組み立ては包み。決めた配備のアカウントは偽の値）。pinned が false なら固定した版の道具を除く。 */
 function portalShadow(name: string, pinned: boolean): Shadow39 {
   const s = shadow39(`676-${name}`, { wrap: { [BUILD]: 0 } })
   const stubs = [join(s.root, 'node_modules', 'wrangler', 'bin', 'wrangler.orig.js'), join(s.dir, 'unpinned-wrangler.orig.js')]
@@ -66,7 +50,6 @@ function portalShadow(name: string, pinned: boolean): Shadow39 {
   return s
 }
 
-/** 影の根から固定した版の道具を除き、別の版の道具だけがある状態にする。npx は呼ばれたことを記録し、npx wrangler は別の版の偽物に渡す。 */
 function withoutPinnedTool(s: Shadow39): void {
   rmSync(join(s.root, 'node_modules', 'wrangler'), { recursive: true, force: true })
   for (const name of ['wrangler', 'wrangler2']) rmSync(join(s.root, 'node_modules', '.bin', name), { force: true })
@@ -88,7 +71,6 @@ exec "${join(s.bin, 'npx-uc032')}" "$@"
   chmodSync(npx, 0o755)
 }
 
-/** 手続きが書いてはいけないリポジトリのファイル（配備先の一覧・まなびばの配備の設定）の中身と、まなびばの置き場のファイルの並び（組み立ての出力が増えないか）。 */
 function repoState(s: Shadow39) {
   const read = (rel: string) => (existsSync(s.path(rel)) ? readFileSync(s.path(rel), 'utf8') : null)
   const portalTree = copiedFiles(s.path('portal'))
@@ -105,15 +87,11 @@ function repoState(s: Shadow39) {
 
 const argsOf = (e: LogEntry): string[] => (Array.isArray(e.argv) ? e.argv : [e.argv])
 const crashed = (r: Run) => /Traceback \(most recent call last\)/.test(r.out)
-/** 照らす問い合わせ（固定した版の wrangler whoami）。 */
 const isCheck = (e: LogEntry) => e.tool === 'pinned' && argsOf(e)[0] === 'whoami'
-/** 照らす問い合わせの最初の位置（無ければ -1）。 */
 const checkAt = (r: Run) => r.log.findIndex(isCheck)
-/** 照らす問い合わせのほかに呼んだ物（配備の道具のどの版も・版の問い合わせも・npx も・組み立ても・外への要求も）。 */
 const actions = (r: Run) => r.log.filter((e) => !isCheck(e))
 const describeActions = (r: Run) => redact(actions(r).map((e) => `${e.tool} ${argsOf(e).slice(0, 3).join(' ')}`).join('\n'))
 
-/** 手続きを回し、回す前と後のリポジトリのファイルの様子と一緒に返す。 */
 async function deploy(name: string, args: string[], world: World, pinned = true) {
   const s = portalShadow(name, pinned)
   const before = repoState(s)
@@ -121,7 +99,6 @@ async function deploy(name: string, args: string[], world: World, pinned = true)
   return { s, r, before, after: repoState(s) }
 }
 
-/** 照らす問い合わせ（checks 回。0 か 1）のほかは何もせず、リポジトリのファイルを書かず、配信しないまま失敗で終えた。 */
 function refusedForAccount(x: Awaited<ReturnType<typeof deploy>>, checks: 0 | 1) {
   const { r } = x
   expect(crashed(r), redact(r.out)).toBe(false)

@@ -5,27 +5,11 @@ import { issueToken } from '../../src/server/lib/auth'
 import { SECRET, USER, as, openWorld, seedQuestions, startOk, topicOf, type World } from './sessions_sqlite_fixture'
 import { post as postFeedback } from './feedback_sqlite_fixture'
 
-/**
- * UC-033 の REQ-573（学び側）: 断りの応答が、理由の文とは別に断りの種類の名前を 1 つ持つ。
- *
- * JSON の本文で断る応答は、共有の形 ErrorBody（理由の文 `error` と名前 `code`）の `code` に名前を持ち、
- * 名前を持つヘッダ `X-Error-Code` は付けない（名前は 1 か所に 1 つ。ADR-0012）。
- * 期待する名前は、1 つの操作に属する断りではその操作の契約の `errors` のうち当たった条件の `code`、
- * どの経路にも立つ断り（ADR-0011）では UC-017 の要件と `errorCodes` が当てる名前。理由の文の語は照合しない。
- *
- * 入力の選び方: 学び側の http の契約が使う名前（UNAUTHENTICATED・INVALID_INPUT・NOT_FOUND・CONFLICT・
- * RATE_LIMITED・NOT_CONFIGURED・UPSTREAM_UNAVAILABLE・FORBIDDEN・INTERNAL）を、それぞれ 1 つ以上の契約の失敗例で尽くす。
- * 保存先は migrations を当てたメモリの SQLite（sessions_sqlite_fixture・feedback_sqlite_fixture）。
- */
-
 const JAPANESE = /[ぁ-んァ-ヶ一-龥]/
 const PORTAL = { SSO_PORTAL_URL: 'https://portal.example', SSO_SECRET: 'shared' }
-/** 契約 UC-013 signInWithCode の examples の使い捨てコード。 */
 const CODE = '3f1c9a52-7b0e-4a1d-9c3e-2f5b8d6a1e40'
-/** 契約 UC-010 submitFeedback の overDailyLimit の例（21 件目が断られる）が示す 1 日の上限。 */
 const DAILY_LIMIT = 20
 
-/** JSON の本文の断り: 状態の番号、ErrorBody の 2 つの鍵、名前、日本語の理由、名前のヘッダが無いこと。 */
 const expectNamed = async (res: Response, status: number, code: string, label: string) => {
   expect(res.status, `${label}: 状態の番号`).toBe(status)
   const body = (await res.json()) as Record<string, unknown>
@@ -47,7 +31,6 @@ const request = (method: string, body?: unknown, token?: string): RequestInit =>
   ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
 })
 
-/** まなびばへの呼び出しを、このテストの中だけ決めた応答（または届かないこと）に差し替える。 */
 const withPortalReply = async (reply: (() => Response) | 'unreachable', body: () => Promise<void>) => {
   const orig = globalThis.fetch
   globalThis.fetch = (async () => {
@@ -64,7 +47,6 @@ const withPortalReply = async (reply: (() => Response) | 'unreachable', body: ()
 const portalJson = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-/** 契約 signInWithCode の発行の要求。 */
 const signInWithCode = (env: Bindings, code: unknown = CODE) => app.request('/api/auth/sso', request('POST', { code }), env)
 
 describe('UC-033 REQ-573 断りの種類の名前（学び側）', () => {
@@ -73,13 +55,9 @@ describe('UC-033 REQ-573 断りの種類の名前（学び側）', () => {
     it('テストの開始（startSession）: トークン無し・種別が enum の外・範囲が空・進行中がある、の名前がそれぞれ契約の code', async () => {
       const w = await openWorld()
       const token = await memberToken()
-      // unauthenticatedBeforeInvalidKind
       await expectNamed(await app.request('/api/sessions', request('POST', { kind: 'daily' }), learningEnv(w)), 401, 'UNAUTHENTICATED', 'トークン無し')
-      // invalidKind
       await expectNamed(await app.request('/api/sessions', request('POST', { kind: 'daily' }, token), learningEnv(w)), 400, 'INVALID_INPUT', '種別が enum の外')
-      // emptyScope
       await expectNamed(await (await as(w)).start({ kind: 'drill', topicId: 9999 }), 404, 'NOT_FOUND', '出題できる範囲が空')
-      // inProgress
       seedQuestions(w, '2024r06', 3, 'テクノロジ系')
       await startOk(w, { kind: 'drill', topicId: topicOf(w, 'テクノロジ系') })
       await expectNamed(await (await as(w)).start({ kind: 'review' }), 409, 'CONFLICT', '進行中のテストがある')
@@ -87,7 +65,6 @@ describe('UC-033 REQ-573 断りの種類の名前（学び側）', () => {
 
     // @covers REQ-573#operation-refusal
     it('テストの開始（startSession）: 作る途中で出題の保存に失敗した断りの名前が契約の code（saveFailed）', async () => {
-      // 契約の saveFailed の要求（中分類 12 の演習）が、保存が落ちなければ作れる学び
       const worldWithMiddle12 = async () => {
         const w = await openWorld()
         seedQuestions(w, '2024r06', 3, 'テクノロジ系')
@@ -96,7 +73,6 @@ describe('UC-033 REQ-573 断りの種類の名前（学び側）', () => {
       }
       const body = { kind: 'middle', middleNo: 12 }
       await startOk(await worldWithMiddle12(), body)
-      // session_questions への行の追加を最初の行で落とす
       const w = await worldWithMiddle12()
       w.db.exec(
         `CREATE TRIGGER fail_sq BEFORE INSERT ON session_questions WHEN NEW.idx = 0 BEGIN SELECT RAISE(ABORT, '出題の保存に失敗した'); END;`,
@@ -108,44 +84,35 @@ describe('UC-033 REQ-573 断りの種類の名前（学び側）', () => {
     it('論点の詳細（getTopicDetail）: id が整数でない・在りもしない id、の名前がそれぞれ契約の code', async () => {
       const w = await openWorld()
       const token = await memberToken()
-      // invalidIdBeforeNotFound
       await expectNamed(await app.request('/api/topics/abc', request('GET', undefined, token), learningEnv(w)), 400, 'INVALID_INPUT', 'id が abc')
-      // notFound
       await expectNamed(await app.request('/api/topics/999999', request('GET', undefined, token), learningEnv(w)), 404, 'NOT_FOUND', 'id が 999999')
     })
 
     // @covers REQ-573#operation-refusal
     it('フィードバックの送信（submitFeedback）: 直近 1 日の受付が上限に達している断りの名前が契約の code', async () => {
-      // overDailyLimit
       const { res } = await postFeedback({ body: '分かりにくかった', kind: 'improve' }, DAILY_LIMIT)
       await expectNamed(res, 429, 'RATE_LIMITED', '上限に達した 21 件目')
     })
 
     // @covers REQ-573#operation-refusal
     it('使い捨てコードの交換（signInWithCode）: 設定が無い・code が空・まなびばに届かない・権限無し・換えない、の名前がそれぞれ契約の code', async () => {
-      // noSigningSecret
       await withPortalReply('unreachable', async () => {
         await expectNamed(await signInWithCode({ EXAM: 'ip', ...PORTAL } as Bindings), 503, 'NOT_CONFIGURED', '署名の秘密が無い配備')
-        // まなびばの場所はあるが共有秘密が無い
         await expectNamed(
           await signInWithCode(noStore({ SSO_PORTAL_URL: PORTAL.SSO_PORTAL_URL })),
           503,
           'NOT_CONFIGURED',
           '共有秘密が無い配備',
         )
-        // emptyCode
         await expectNamed(await signInWithCode(noStore(PORTAL), ''), 400, 'INVALID_INPUT', 'code が空')
-        // portalUnreachable
         await expectNamed(await signInWithCode(noStore(PORTAL)), 502, 'UPSTREAM_UNAVAILABLE', 'まなびばに届かない')
       })
-      // noGrant（まなびばが権限無しとして断った）
       await withPortalReply(
         () => portalJson(403, { error: 'この学びを開く権限がありません', code: 'FORBIDDEN' }),
         async () => {
           await expectNamed(await signInWithCode(noStore(PORTAL)), 403, 'FORBIDDEN', 'まなびばが権限無しとして断った')
         },
       )
-      // usedCode（まなびばが換えず、断りが権限無し以外）
       await withPortalReply(
         () => portalJson(401, { error: 'コードが無効です', code: 'UNAUTHENTICATED' }),
         async () => {
@@ -172,7 +139,6 @@ describe('UC-033 REQ-573 断りの種類の名前（学び側）', () => {
         'NOT_FOUND',
         '受け持たない /api の経路',
       )
-      // notConfigured（この配備にまなびばの場所が無い。契約の wire は 404）
       let noPortal: Record<string, unknown> = {}
       await withPortalReply('unreachable', async () => {
         noPortal = await expectNamed(await signInWithCode(noStore()), 404, 'NOT_CONFIGURED', 'まなびばの場所が無い配備')
@@ -215,7 +181,6 @@ describe('UC-033 REQ-573 断りの種類の名前（学び側）', () => {
 
     // @covers REQ-573#common-refusal
     it('処理の途中の想定していない失敗（REQ-258）は INTERNAL', async () => {
-      // 本人としては通るが、保存先を束ねていない配備なので処理の途中で失敗する
       await expectNamed(await app.request('/api/fields', request('GET', undefined, await memberToken()), noStore()), 500, 'INTERNAL', 'GET /api/fields（保存先が無い）')
     })
 

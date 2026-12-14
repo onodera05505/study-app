@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** 練習テストの画面（演習の範囲の一覧・カテゴリ別の単元選び・進行中のテストの知らせ・再開・破棄）。
- *  fetch を偽物にして本物の React で描く。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -20,7 +17,6 @@ const HEADINGS = 'h1,h2,h3,h4,h5,h6,[role="heading"]'
 const depth = (el: HTMLElement) =>
   Number(/^H(\d)$/.exec(el.tagName)?.[1] ?? el.getAttribute('aria-level') ?? 2)
 
-/** 見出しが <head> の節の中身（その見出しから、同じか浅い次の見出しまで）。 */
 function section(head: RegExp): HTMLElement[] {
   const all = els('*')
   const start = all.find((el) => el.matches(HEADINGS) && head.test(el.textContent ?? ''))
@@ -30,13 +26,11 @@ function section(head: RegExp): HTMLElement[] {
   return end < 0 ? rest : rest.slice(0, end)
 }
 
-/** 見出しが <head> の節の中の、文字が <re> の押せるもの。 */
 const sectionBtn = (head: RegExp, re: RegExp) =>
   section(head)
     .filter((el) => el.matches('button,a,[role="button"]'))
     .find((b) => re.test(b.textContent ?? ''))
 
-/** カテゴリ別の節の外にある <re> のボタン（＝分野別演習を始める側）。 */
 function btnOutsideCategories(re: RegExp) {
   const inCategories = new Set(section(/カテゴリ別/))
   return els('button,a,[role="button"]')
@@ -54,7 +48,6 @@ async function click(el: HTMLElement | undefined, what: string) {
 type Reply = { status?: number; body?: unknown; wait?: Promise<unknown> }
 type Call = { url: string; method: string; body: Record<string, unknown> | undefined }
 
-/** 「<メソッド> <path>」ごとに応答を決める偽の fetch。呼ばれた (url, method, body) を集める。 */
 function stubApi(replyOf: (key: string) => Reply) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -81,7 +74,6 @@ const FIELDS = {
     { field: 'マネジメント系', topics: 5, questions: 40, understood: 1, partly: 1, untouched: 3 },
   ],
 }
-/** テクノロジ系の単元（中分類）。2 件目を押させて middleNo の写し違いを見る。 */
 const CATEGORIES = {
   categories: [
     { middleNo: 14, middle: 'ハードウェア', field: 'テクノロジ系', topics: 6, questions: 48, understood: 2 },
@@ -100,7 +92,6 @@ const IN_PROGRESS = {
 }
 const CREATED = { id: 's-1', kind: 'field', scopeLabel: '分野「テクノロジ系」', questionCount: 20, timeLimitSec: null }
 
-/** 画面が引きうる一覧の既定。テストごとに要る「<メソッド> <path>」だけ上書きする。 */
 function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   const base: Record<string, Reply> = {
     'GET /api/fields': { body: FIELDS },
@@ -114,13 +105,11 @@ function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   return (key) => base[key] ?? { body: EMPTY }
 }
 
-/** 一覧は [] ・進行中は null。どの一覧を引かれても「空」で返す（未取得と空を混ぜない）。 */
 const EMPTY = { fields: [], categories: [], topics: [], exams: [], sessions: [], glossary: [], items: [], session: null }
 
 const Where = () => h('div', null, `PATH:${useLocation().pathname}`)
 const path = () => (text().match(/PATH:(\/\S*)/) ?? [])[1] ?? ''
 
-/** 1 件のテストの中で応答を替えて描き直すので、毎回根を捨てて作り直す（描き直しで取り直させる）。 */
 async function draw() {
   await act(async () => {
     root.unmount()
@@ -164,8 +153,6 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-/** 作成の求めの問題数（契約 startSession の size）。省略できるので、送るときだけ整数 1〜100 を求める。
- *  送るか省くかは REQ-050 が決めていない（省けば登録簿の値になる）。 */
 function expectSizeConforms(body: Record<string, unknown> | undefined, label: string) {
   if (body === undefined || !('size' in body)) return
   const size = body.size
@@ -182,7 +169,6 @@ describe('練習テストの画面', () => {
     expect(text()).toMatch(/取得できません|取れません|失敗/)
     expect(text(), '取れなかった理由が出ていない').toContain('分野の一覧を取得できませんでした')
     expect(btn(/再読み込み|読み直/), '読み直しの導線が無い').toBeTruthy()
-    // 進行中の取得は成功しているので、そちらの文言は出さない
     expect(text()).not.toContain('確認できていません')
   })
 
@@ -223,7 +209,6 @@ describe('練習テストの画面', () => {
       '分野を選んだだけでテストが始まっている',
     ).toBe(false)
 
-    // 別の分野を選ぶと、その分野で取り直す
     const calls2 = stubApi(replies({ 'GET /api/categories': { body: { categories: [] } } }))
     await draw()
     await click(sectionBtn(/カテゴリ別/, /マネジメント系/), 'カテゴリ別の分野')

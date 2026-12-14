@@ -1,12 +1,4 @@
 // @vitest-environment jsdom
-/** 学習の画面（分野 → 単元 → 論点）の、UC-002 の未返済の分割クラス。
- *  src/client/pages/Topics.tsx を本物の React で描き、戻る導線の試験では
- *  論点の画面（TopicDetail）も同じ経路に載せる。
- *
- *  サーバの応答は fetch を偽物にして与える（形は contract.yaml の listFields・
- *  listCategories・listTopics・getTopicDetail の response）。学びの種類は資格対策。
- *  理解度は 0=未・1=未理解・2=やや理解・3=理解（契約の status）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -15,7 +7,6 @@ import { Topics } from '../../src/client/pages/Topics'
 import { TopicDetail } from '../../src/client/pages/TopicDetail'
 import { invalidateCached } from '../../src/client/lib/api'
 
-/** 分野の集計。内訳（理解・やや理解・未理解・未）の和が論点数に等しい。 */
 const FIELDS = {
   fields: [
     { field: 'ストラテジ系', topics: 40, questions: 243, understood: 15, partly: 9, untouched: 6, unanswered: 10 },
@@ -51,7 +42,6 @@ const topic = (over: Record<string, unknown>) => ({
   ...over,
 })
 
-/** サーバが単元で絞って返す論点（単元の構成を持たない単元。配列の順がサーバの返す並び）。 */
 const BY_MIDDLE: Record<string, ReturnType<typeof topic>[]> = {
   企業活動: [
     topic({ id: 11, term: '損益分岐点', questionCount: 9, frequencyTier: 3, status: 3, statusSource: 'override', itemNo: 1, itemName: '会計と財務' }),
@@ -74,7 +64,6 @@ const BY_MIDDLE: Record<string, ReturnType<typeof topic>[]> = {
 const MIDDLE_OF_NO: Record<string, string> = { '1': '企業活動', '11': 'セキュリティ' }
 const NO_OF_MIDDLE: Record<string, number> = { 企業活動: 1, セキュリティ: 11 }
 
-/** 論点の画面の応答（getTopicDetail）。一覧の論点から引く。 */
 function detailOf(id: number) {
   const t = Object.values(BY_MIDDLE)
     .flat()
@@ -129,7 +118,6 @@ let calls: string[]
 const text = () => container.textContent ?? ''
 const countOf = (part: string) => calls.filter((u) => u.includes(part)).length
 
-/** 要素の文字と、読み上げ用の属性（aria-label・title）を合わせた文字。 */
 function blockText(el: Element): string {
   const labels = [el, ...el.querySelectorAll('[aria-label], [title]')]
     .map((e) => `${e.getAttribute('aria-label') ?? ''} ${e.getAttribute('title') ?? ''}`)
@@ -137,9 +125,6 @@ function blockText(el: Element): string {
   return `${el.textContent ?? ''} ${labels}`
 }
 
-/** 語（用語集の語）の直後に置かれた数を、出てくる順にすべて返す。語と数の間は空白・区切り記号だけを許し、
- *  数の後ろは問わない（「過去問 243」でも「過去問 243問」でも 243）。「理解」は「やや理解」「未理解」の一部としては、
- *  「未」は「未理解」の一部としては数えない。 */
 function numbersAfter(text: string, label: string): number[] {
   const flat = text.replace(/\s+/g, ' ')
   const guard = label === '理解' ? '(?<![や未])' : ''
@@ -151,13 +136,10 @@ function numbersAfter(text: string, label: string): number[] {
 const allElements = () => [...container.querySelectorAll<HTMLElement>('*')]
 
 type StubOpts = {
-  /** この path の取得を 500 で失敗させる。 */
   fail?: Set<string>
-  /** 論点の一覧の取得を返さない（取りに行ったまま）。 */
   topicsPending?: boolean
 }
 
-/** path ごとに応答を決める偽の fetch。呼ばれた URL は calls に溜める。 */
 function stubApi(opts: StubOpts = {}) {
   calls = []
   vi.stubGlobal('fetch', async (raw: string) => {
@@ -184,7 +166,6 @@ function stubApi(opts: StubOpts = {}) {
       let rows = middleNo
         ? BY_MIDDLE[MIDDLE_OF_NO[middleNo] ?? ''] ?? []
         : Object.values(BY_MIDDLE).flat().filter((t) => sameField(t.field))
-      // 理解度の絞り込み（0=未 を含む番号のカンマ区切り）
       const status = url.searchParams.get('status')
       if (status !== null) {
         const allowed = new Set(status.split(',').filter(Boolean).map((s) => Number(s)))
@@ -212,7 +193,6 @@ async function draw(entry = '/topics') {
 
 const controls = () => [...container.querySelectorAll<HTMLElement>('button, a, [role="button"]')]
 
-/** 要件が決めている文字で操作を探して押す。 */
 async function choose(label: string | RegExp) {
   const match = (s: string) => (typeof label === 'string' ? s.includes(label) : label.test(s))
   const cand = controls()
@@ -225,10 +205,8 @@ async function choose(label: string | RegExp) {
   })
 }
 
-/** 理解度の段階の語（用語集。資格対策は未を含む）。 */
 const STAGES = ['未', '未理解', 'やや理解', '理解']
 
-/** 読み上げに届く名前（aria-label、結び付いたラベル、無ければ見える文字）。 */
 const nameOf = (el: Element) => {
   const aria = el.getAttribute('aria-label')
   if (aria) return aria.replace(/\s+/g, ' ').trim()
@@ -237,7 +215,6 @@ const nameOf = (el: Element) => {
   return (el.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
-/** 名前に現れる理解度の段階の名前（ちょうど 1 つのときだけ返す）。長い名前から先に当てる。 */
 function stageIn(t: string): string | null {
   let rest = t.replace(/理解度/g, '')
   const found: string[] = []
@@ -253,7 +230,6 @@ const TERMS = Object.values(BY_MIDDLE)
   .map((t) => t.term)
 const FILTER_CONTROLS = 'button, [role="button"], [role="checkbox"], input[type="checkbox"]'
 
-/** 理解度の絞り込みの選択肢（名前が段階の名前だけを指し、論点の名前を含まない押せる物）を段階の名前で引く。 */
 const stageChips = () =>
   [...container.querySelectorAll<HTMLElement>(FILTER_CONTROLS)].filter(
     (el) => stageIn(nameOf(el)) !== null && !TERMS.some((t) => nameOf(el).includes(t)),
@@ -285,7 +261,6 @@ describe('単元の一覧（UC-002）', () => {
   it('分野ごとに、論点・過去問の数と理解度の内訳（理解・やや理解・未理解・未）を、語と数の組で一か所にまとめて出す', async () => {
     stubApi()
     await draw()
-    // 分野の名前は末尾の「系」を省いて示してもよい
     const nameOf = (field: string) => field.replace(/系$/, '')
     for (const f of FIELDS.fields) {
       const other = nameOf(FIELDS.fields.find((x) => x !== f)!.field)
@@ -319,7 +294,6 @@ describe('論点の一覧（UC-002）', () => {
     await choose('企業活動')
     expect(text()).toContain('損益分岐点')
     expect(text()).toContain('PDCA')
-    // 「理解」を外す（未・未理解・やや理解の 3 つが残る）
     const chip = chipOf('理解')
     expect(chip, '理解度の絞り込み「理解」の選択肢が無い').toBeTruthy()
     const before = countOf('/topics?')
@@ -331,7 +305,6 @@ describe('論点の一覧（UC-002）', () => {
     const status = new URL(requests[requests.length - 1], 'http://localhost').searchParams.get('status') ?? ''
     const asked = new Set(status.split(',').filter(Boolean).map(Number))
     expect(asked, `取りに行った理解度が「未・未理解・やや理解」でない（status=${status}）`).toEqual(new Set([0, 1, 2]))
-    // 理解（3）の論点は消え、やや理解（2）と未（0）の論点は残る
     expect(text()).not.toContain('損益分岐点')
     expect(text()).toContain('PDCA')
     expect(text()).toContain('SWOT分析')
@@ -346,9 +319,7 @@ describe('論点の一覧（UC-002）', () => {
     expect(countOf('/topics?'), '単元の論点を取りに行っていない').toBeGreaterThan(0)
     expect(text()).toContain('/topics を取得できませんでした')
     expect(text()).not.toContain('読み込み中')
-    // 選んでいる単元を保つ
     expect(text()).toContain('企業活動')
-    // 理解度の絞り込みの手段を、資格対策の 4 つの段階すべてで保つ
     expect(
       new Set(stageChips().map((el) => stageIn(nameOf(el)))),
       '理解度の絞り込みの手段が消えている',
@@ -379,7 +350,6 @@ describe('論点の一覧（UC-002）', () => {
     await act(async () => {
       back[0].click()
     })
-    // 単元の一覧（両方の単元）が示され、論点は示されていない
     expect(text()).toContain('企業活動')
     expect(text()).toContain('セキュリティ')
     expect(text()).not.toContain('損益分岐点')
@@ -394,7 +364,6 @@ describe('論点の教材から戻る（UC-002）', () => {
     await draw()
     await choose('企業活動')
     await choose('損益分岐点')
-    // 論点の教材に入っている
     expect(text()).toContain('損益分岐点 の短い説明です。')
     const back = [...container.querySelectorAll<HTMLAnchorElement>('a')].filter((a) =>
       /戻る/.test(a.textContent ?? ''),
@@ -403,7 +372,6 @@ describe('論点の教材から戻る（UC-002）', () => {
     await act(async () => {
       back[0].click()
     })
-    // 来た論点の一覧（企業活動の論点）に戻っている
     expect(text()).not.toContain('損益分岐点 の短い説明です。')
     expect(text()).toContain('損益分岐点')
     expect(text()).toContain('PDCA')

@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/** UC-010 端末の記憶が使えないときの画面（REQ-242・REQ-153。BR-011）。
- *
- *  端末の記憶の操作（setLastPage・annotateLastPage・readLastPage・saveFeedbackDraft）は、書けない・読めないとき
- *  名前を持つ失敗を呼んだ側に渡す（契約）。ここではそれを受けた画面が止まらないことを、本物の React で描いて見る。
- *  端末の記憶が使えないことは Storage の読み書きが例外を投げることで作り、鍵の名前には頼らない。fetch は偽物。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -29,7 +23,6 @@ const ME = {
   visits: { today: 1, streak: 1, longest: 1, total: 1 },
 }
 
-/** 論点の画面が読む応答（契約 UC-002 getTopicDetail の形。過去問は持たない）。 */
 const TOPIC_DETAIL = {
   topic: {
     id: 231,
@@ -63,7 +56,6 @@ function jwtWith(payload: Record<string, unknown>): string {
 
 type Call = { url: string; init?: RequestInit }
 
-/** 問題の画面が読む応答（契約 UC-004 getCurrentQuestion の形）。選択肢の本文には記号を入れない。 */
 const CHOICES = {
   ア: '固定費を限界利益率で割った売上高',
   イ: '売上高から変動費を差し引いた額',
@@ -88,7 +80,6 @@ const CURRENT = {
   remainingSec: null,
   finished: false,
 }
-/** 契約 UC-004 answerQuestion の応答の形。 */
 const ANSWERED = {
   correct: true,
   correctAnswer: 'ア',
@@ -97,7 +88,6 @@ const ANSWERED = {
   finished: false,
 }
 
-/** 呼ばれた (url, init) を集める偽の fetch。送信は受け付け、ほかは画面が読む形の空の応答。 */
 function stubApi() {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (raw: string, init?: RequestInit) => {
@@ -128,12 +118,10 @@ const sentBody = (call: Call) => JSON.parse(String(call.init?.body)) as Record<s
 const blocked = (name: string) => () => {
   throw new DOMException('端末の記憶が使えない', name)
 }
-/** 端末の記憶に書けない。 */
 const blockWrites = () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked('QuotaExceededError'))
   vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked('QuotaExceededError'))
 }
-/** 端末の記憶が読めない。 */
 const blockReads = () => vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked('SecurityError'))
 
 let container: HTMLElement | null = null
@@ -141,7 +129,6 @@ let root: Root | null = null
 
 const text = () => container?.textContent ?? ''
 
-/** 根ごと作り直して描く（MemoryRouter は初期の場所しか見ないので、画面の移りは描き直しで表す）。 */
 async function draw(node: ReactNode, entry: string) {
   await teardown()
   container = document.createElement('div')
@@ -180,7 +167,6 @@ async function type(value: string) {
   })
 }
 
-/** 種類を選び、本文を書いて送る（UC の主シナリオ #5・#6）。 */
 async function fillAndSend() {
   const radio = container!.querySelector<HTMLInputElement>('input[type="radio"]')
   expect(radio, 'フィードバックの種類を選ぶ操作が無い').toBeTruthy()

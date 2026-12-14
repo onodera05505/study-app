@@ -9,17 +9,10 @@ import {
   type Json, type Run, type Workspace,
 } from './uc019_fixture'
 
-/** UC-019 パックを作る入口（buildLearnerPack）のうち、配る本文の図を描くときの隔たり（REQ-357）・描けない図（REQ-336）・
- *  配る本文を選ぶ教材の世代のファイルが読めないとき（REQ-358）と、契約の例が指す作り物の置き場
- *  （tests/fixtures/learner-pack/<名前>/）から呼んだときの境界。
- *  観測するのは、標準出力の JSON と終了コード、出力先のパック、学びの置き場の eval の下の写し、
- *  図が外へ出す要求（手元に立てた HTTP の受け口が受けた数）、描いた PNG の画素だけ。 */
-
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
 
 const PACK = 'packs/c8'
 
-/** 断ったときの共通の観測: 終了 1・コード・理由・出力先も写しも残らない。 */
 function expectRefused(r: Run, ws: Workspace, code: string, opts: { out?: string; data?: string; cycle?: number } = {}) {
   const out = opts.out ?? PACK
   expect(r.status, r.stdout + r.stderr).toBe(1)
@@ -28,9 +21,6 @@ function expectRefused(r: Run, ws: Workspace, code: string, opts: { out?: string
   expect(ws.exists(out)).toBe(false)
   expect(ws.exists(`${opts.data ?? 'data/eng'}/eval/pack_cycle_${opts.cycle ?? 8}.json`)).toBe(false)
 }
-/** 図を描く間も手元の受け口が要求に応えられるよう、パックを作る入口を待たずに起こす。
- *  描き手が返らないときに試験全体が止まらないよう、図を描く待ち時間の上限（契約の renderTimeoutSeconds）を
- *  図の数だけ足した長さを超えたら打ち切り、終了コードを null として返す。 */
 const BOUNDED_MS = 4 * 30_000 + 30_000
 function buildBounded(ws: Workspace): Promise<Run> {
   return new Promise((resolve) => {
@@ -55,8 +45,6 @@ function buildBounded(ws: Workspace): Promise<Run> {
 const figuresOf = (r: Run) =>
   ((toolError(r.json)?.figures ?? []) as Json[]).map((f) => ({ unit: f.unit, ref: f.ref })).sort((a, b) => `${a.unit}${a.ref}`.localeCompare(`${b.unit}${b.ref}`))
 
-// ---- PNG を読み書きする最小の道具（8 ビット・インターレース無しの RGB / RGBA）。 ----
-
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
@@ -72,14 +60,12 @@ const chunk = (type: string, data: Uint8Array) => {
   const td = Buffer.concat([Buffer.from(type, 'ascii'), data])
   return Buffer.concat([u32(data.length), td, u32(crc32(td))])
 }
-/** 全面が 1 色の RGB の PNG。 */
 function solidPng(w: number, h: number, rgb: [number, number, number]) {
   const raw = Buffer.alloc((w * 3 + 1) * h)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw.set(rgb, y * (w * 3 + 1) + 1 + x * 3)
   const ihdr = Buffer.concat([u32(w), u32(h), Uint8Array.of(8, 2, 0, 0, 0)])
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array())])
 }
-/** PNG の画素を読む。 */
 function decodePng(b: Uint8Array): { width: number; height: number; at: (x: number, y: number) => number[] } {
   const buf = Buffer.from(b)
   let p = 8
@@ -117,10 +103,8 @@ function decodePng(b: Uint8Array): { width: number; height: number; at: (x: numb
   }
   return { width, height, at: (x, y) => [...px.subarray(y * stride + x * bpp, y * stride + x * bpp + bpp)] }
 }
-/** 画素が白に近いか（RGB の各値が 200 以上。灰色 1 色の PNG は値 1 つ）。 */
 const whitish = (v: number[]) => v.slice(0, Math.min(3, v.length)).every((c) => c >= 200)
 
-/** 中央を白、その中を赤の帯で塗った 200×100 の図。script や外の資源が描く物は、黒で全面を覆う。 */
 const isolatedSvg = (inner: string, attrs = '') =>
   `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="100" viewBox="0 0 200 100"${attrs}>` +
   `<rect id="bg" width="200" height="100" fill="#ffffff"/>${inner}</svg>\n`
@@ -143,7 +127,6 @@ describe('UC-019 パックを作る: 図の隔たり・描けない図・教材�
       await new Promise<void>((done) => server.close(() => done()))
     })
 
-    /** 図を 1 つ足して作り、その図の PNG を読む。 */
     async function drawOne(svg: string, extra: Record<string, string | Uint8Array> = {}) {
       const ws = makeWorkspace()
       ws.write('public/figures/materials/eng/iso/x-1.svg', svg)
@@ -153,7 +136,6 @@ describe('UC-019 パックを作る: 図の隔たり・描けない図・教材�
       const r = await buildBounded(ws)
       return { ws, r }
     }
-    /** パックが出来て、足した図が PNG に描かれ、中央の画素が白のまま（script も外の資源も描いていない）。 */
     function expectDrawnUntouched({ ws, r }: { ws: Workspace; r: Run }) {
       expect(r.status, r.stdout + r.stderr).toBe(0)
       expect(r.json.files.figures).toContain('figures/iso/x-1.png')
@@ -338,7 +320,6 @@ describe('UC-019 パックを作る: 図の隔たり・描けない図・教材�
   })
 
   describe('契約の例が指す作り物の置き場から呼ぶ（既存の要件のクラスの、前置き付きの学びの置き場の点）', () => {
-    /** 作り物を写して呼ぶ。 */
     const fromFixture = (name: string, key: string) => {
       const ws = makeWorkspace()
       const data = `${copyFixture(ws, name)}/data/${key}`

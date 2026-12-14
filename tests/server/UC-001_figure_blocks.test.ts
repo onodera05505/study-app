@@ -1,13 +1,3 @@
-/** 教材の図を描く道具（`python3 scripts/render_material_figures.py --data data/<学び> --out <出力先>`）が、「項目で組む型」の図
- *  （箱と矢印 blocks・段階図 steps・循環 cycle・層 layers・分解図 parts・時間軸 timeline・包含 venn）で名前の無い線があるか
- *  名前だけの項目が多すぎる図を描かずに止めてその図と理由を示すこと（REQ-438）と、箱と線が少なすぎる箱と矢印の図を
- *  描いたうえで作り手に示すこと（REQ-439）。UC-001
- *
- *  値（名前だけの箱・項目は全体の半分まで・少なすぎるのはノード 3 個以下かつ線 2 本以下）と各型の JSON の形の正本は
- *  scripts/prompts/material_figures_spec.md の「箱と矢印・段の間が運ぶ中身」と 5〜10 の型の節。仕込みは一時の作業場の
- *  data/zz/material_figures/ にテスト自身が書き、実データは読まない。道具は作業場を cwd にしてコマンドとして呼び、観測するのは
- *  終了コード・標準出力と標準エラー・出力先の SVG だけ。 */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -31,7 +21,6 @@ afterEach(() => {
   ws = ''
 })
 
-/** 作業場を作り、論点ごとの図の仕様 JSON を書く。 */
 function workspace(files: { topicId: number; term: string; figures: Json[] }[]) {
   if (ws) fs.rmSync(ws, { recursive: true, force: true })
   ws = fs.mkdtempSync(path.join(tmpdir(), 'uc001-blocks-'))
@@ -51,11 +40,9 @@ function render(extra: string[] = []) {
 
 const svgPath = (topicId: number, figId: number) => path.join(ws, OUT, `${topicId}-${figId}.svg`)
 
-/** 名前＋一言の 2 行の箱と、名前だけの 1 行の箱。 */
 const twoLine = (i: number) => ({ id: `n${i}`, label: `部品${i}\n役目${i}を担う`, row: Math.floor(i / 3), col: i % 3 })
 const oneLine = (i: number) => ({ id: `n${i}`, label: `部品${i}`, row: Math.floor(i / 3), col: i % 3 })
 
-/** 線は箱を並べた順に隣どうしを結び、末尾の次は先頭へ戻る。どの線にも label を付ける。 */
 function blocks(nodes: Json[], edgeCount: number): Json {
   const ids = nodes.map((n) => n.id)
   const edges: Json[] = []
@@ -67,7 +54,6 @@ function blocks(nodes: Json[], edgeCount: number): Json {
   return { type: 'blocks', nodes, edges }
 }
 
-/** 仕様書の決まりに従い、少なすぎもしない箱と矢印の図（2 行の箱 5 個・label 付きの線 4 本）。 */
 const big = () => blocks([0, 1, 2, 3, 4].map(twoLine), 4)
 
 const MATRIX: Json = {
@@ -84,7 +70,6 @@ const GOOD_TOPIC = 931
 const BAD_TOPIC = 947
 const BAD_FIG = 58
 
-/** 決まりに従う図の論点と、調べたい図だけを id 58 として持つ論点を並べて描く。extra は道具に足す引数（--only・--check）。 */
 function drawWith(target: Json, extra: string[] = []) {
   workspace([
     { topicId: GOOD_TOPIC, term: '決まりに従う図', figures: [{ id: 1, after: 'explanation', caption: CAPTION, ...big() }] },
@@ -108,11 +93,9 @@ function expectStoppedAndShown(r: { status: number | null; out: string }, reason
   expect(r.out, `${label} 理由を示していない`).toMatch(reason)
 }
 
-/** 線の理由は「線（edge）」、箱の理由は「箱（node）」の語で示す（図の仕様書の語と JSON のキー）。 */
 const EDGE_REASON = /線|edge/i
 const BOX_REASON = /箱|ノード|node/i
 
-/** 決まりに従う図の線だけを書き換えた図。 */
 function withEdge(mutate: (edges: Json[]) => void) {
   const fig = big()
   mutate(fig.edges)
@@ -164,13 +147,10 @@ describe('名前の無い線か名前だけの箱が多すぎる箱と矢印の�
   })
 })
 
-/** 5〜10 の型の項目の label。2 行（名前＋一言）か 1 行（名前だけ）。 */
 const itemLabel = (kind: string, i: number, oneLine: boolean) => (oneLine ? `${kind}${i}` : `${kind}${i}\n役目${i}を担う`)
-/** 項目の数 n のうち、oneLine に挙げた位置だけを 1 行にした label の並び。 */
 const itemLabels = (kind: string, n: number, oneLine: number[] = []) =>
   Array.from({ length: n }, (_, i) => itemLabel(kind, i, oneLine.includes(i)))
 
-/** 段階図。最後の段以外に next_label を付ける。 */
 function steps(n: number, oneLine: number[] = []): Json {
   const labels = itemLabels('工程', n, oneLine)
   return {
@@ -180,7 +160,6 @@ function steps(n: number, oneLine: number[] = []): Json {
   }
 }
 
-/** 循環。全段に next_label を付ける（最後の段の矢印は最初の段へ戻る）。center は 1 行の語。 */
 function cycle(n: number, oneLine: number[] = []): Json {
   return {
     type: 'cycle',
@@ -189,7 +168,6 @@ function cycle(n: number, oneLine: number[] = []): Json {
   }
 }
 
-/** 層。どの層にも 1 行の注記を付け、2 つの括弧を重ねずに置く。 */
 function layers(n: number, oneLine: number[] = []): Json {
   return {
     type: 'layers',
@@ -202,12 +180,10 @@ function layers(n: number, oneLine: number[] = []): Json {
   }
 }
 
-/** 分解図。分解する物の名前は 1 行。 */
 function parts(n: number, oneLine: number[] = []): Json {
   return { type: 'parts', whole: { label: '装置' }, parts: itemLabels('部位', n, oneLine).map((label) => ({ label })) }
 }
 
-/** 時間軸。最後の出来事は点、他は隣り合う目盛りの間の期間。 */
 function timeline(n: number, oneLine: number[] = []): Json {
   const ticks = Array.from({ length: n }, (_, i) => `${i} 年`)
   const events = itemLabels('時期', n, oneLine).map((label, i) =>
@@ -216,7 +192,6 @@ function timeline(n: number, oneLine: number[] = []): Json {
   return { type: 'timeline', axis: { label: '発売からの時間（例）', ticks }, events }
 }
 
-/** 包含。2 つの範囲の重なり。withUniverse なら全体の枠とどちらでもない領域も持つ（4 領域）、無ければ 3 領域。 */
 function venn(withUniverse: boolean, oneLine: number[] = []): Json {
   const ins = withUniverse ? [['a'], ['b'], ['a', 'b'], []] : [['a'], ['b'], ['a', 'b']]
   const labels = itemLabels('領域', ins.length, oneLine)
@@ -232,9 +207,7 @@ function venn(withUniverse: boolean, oneLine: number[] = []): Json {
   }
 }
 
-/** 段の間の矢印の理由は「段の間・矢印」か next_label の語で示す。 */
 const NEXT_REASON = /next_label|段の間|矢印/i
-/** 項目の理由は型ごとの項目の語（段・層・部位・出来事・領域）か配列名で示す。 */
 const ITEM_REASON: Record<string, RegExp> = {
   steps: /段|stages/i,
   cycle: /段|stages/i,
@@ -244,7 +217,6 @@ const ITEM_REASON: Record<string, RegExp> = {
   venn: /領域|regions/i,
 }
 
-/** 段の i 番目だけを書き換えた図。 */
 function withStage(fig: Json, i: number, mutate: (stage: Json) => void) {
   mutate(fig.stages[i])
   return fig
@@ -309,7 +281,6 @@ describe('名前の無い段の間の矢印か名前だけの項目が多すぎ�
   })
 })
 
-/** 調べたい図だけを持つ作業場で描き、その図に触れる出力の行を、少なすぎない図を同じ番号で描いたときの行と比べる。 */
 const SMALL_TOPIC = 947
 const SMALL_FIG = 58
 function drawAlone(fig: Json) {
@@ -318,9 +289,7 @@ function drawAlone(fig: Json) {
   return { ...r, drawn: fs.existsSync(svgPath(SMALL_TOPIC, SMALL_FIG)) }
 }
 const lines = (out: string) => out.split('\n').map((l) => l.trim()).filter(Boolean)
-/** 行の形。描いた量（大きさ・数）は図ごとに違って当然なので、数字の並びを伏せて比べる。 */
 const shape = (line: string) => line.replace(/\d+/g, '#').replace(/\s+/g, ' ')
-/** 基準（少なすぎない図）の出力に同じ形の行が無く、調べたい図の出力にだけ現れる行。 */
 function extraLines(fig: Json) {
   const ref = drawAlone(big())
   expect(ref.status, `基準の図が描けない:\n${ref.out}`).toBe(0)
@@ -364,7 +333,6 @@ describe('箱と線が少なすぎる箱と矢印の図は描いたうえで作�
   })
 })
 
-/** 門に当たる図（名前の無い線・名前だけの箱や項目が多すぎる）と、示す理由。絞り込みの内と外のどちらに置くかを変えて使う。 */
 const gateHits = (): [string, Json, RegExp][] => [
   ['label の無い線', withEdge((e) => delete e[1].label), EDGE_REASON],
   ['空白だけの label', withEdge((e) => { e[1].label = '　' }), EDGE_REASON],

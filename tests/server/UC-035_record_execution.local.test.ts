@@ -18,10 +18,6 @@ import {
   sectionsOf,
 } from './UC-035_fixture.local'
 
-/** UC-035 テストを回して実行の記録を書き出す入口（`node tests/support/coverage/run.mjs`）の境界。
- *  小さな置き場（UC-035_fixture.local.ts）を記録つきで回し、置き場の記録 `coverage/lcov.info` と、道具が出した物と、入口の終了の状態と出力を見る。
- *  上限の理由は REQ-590 の検証方針（小さな置き場の 1 回は数秒。並べたときの遅れに 10 倍以上の余裕）。 */
-
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 600_000 })
 
 const PY = 'scripts/uc035_tool.py'
@@ -29,7 +25,6 @@ const SH = 'scripts/uc035_tool.sh'
 const NODE = 'scripts/uc035_tool.mjs'
 const ONCE = 'scripts/uc035_once.py'
 
-/** 記録つき（読めない記録あり）・記録つき（読めない記録なし）・記録なしの 3 回と、1 回目のあとにテストを 1 つ外して回した 2 回目。 */
 let place: Place
 let recorded: RecordRun
 let records: FileRecord[]
@@ -47,7 +42,6 @@ beforeAll(() => {
   recorded = runRecorded(place, { UC035_OBSERVED: place.path('observed_recorded.json'), UC035_BROKEN: '1' })
   records = placeRecord(place) ?? []
 
-  // 2 回目: 一度だけの道具を回すテストを外して、同じ置き場を回す
   place.remove('tests/once.test.ts')
   runRecorded(place, { UC035_OBSERVED: place.path('observed_second.json') })
   second = placeRecord(place)
@@ -100,7 +94,6 @@ describe('UC-035 テストを回して実行の記録を書き出し、どのテ
     // @covers REQ-590#place-via-link
     it('置き場をリンクを含むパスで渡しても、置き場から回した Python と Node の道具の動いた行が写し元のファイルとして載る', () => {
       const p = recordPlace()
-      // 置き場を指すリンクを別の一時の置き場に置き、そのリンクを通したパスで渡す
       const links = mkdtempSync(join(tmpdir(), 'uc035-link-'))
       const link = join(links, 'place-link')
       symlinkSync(p.dir, link)

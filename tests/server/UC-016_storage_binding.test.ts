@@ -19,37 +19,8 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import viteConfig from '../../vite.config'
 
-/**
- * UC-016 学び側の配備の手続き（`scripts/deploy-pages.sh <key>`）が、配信物の設定にその学びの key に結んだ保存先だけを
- * 結ぶこと（REQ-524）と、結んでいなければ配信しないまま止まること（REQ-543）。
- *
- * 学びの key に結んだ保存先の正本は ADR-0004 のとおり `wrangler.jsonc` の `env.<key>.d1_databases`。
- * 手続きは本物を回し、外の世界だけを偽物にする。リポジトリの写し（影の根）を一時の場所に作り、
- * - 配備の道具（wrangler）: 固定した版の位置（影の根の node_modules の wrangler）に偽物を置く。偽物は本物と同じ探し方で
- *   設定のファイルを見つけ（`--config`／`-c`、無ければ今いる場所から上へ `wrangler.json`・`wrangler.jsonc`・`wrangler.toml`）、
- *   配信（`pages deploy`）のときにはその設定が Pages に結ぶ保存先（最上位と `env.production`・`env.preview` の `d1_databases`）を記録する。
- *   保存先を名指す D1 の操作（`d1 migrations list <名前> --env <key>` など）は、その設定に名前の合う保存先が無ければ本物と同じく失敗する
- * - 組み立ての道具（vite）: 偽物が配信物の置き場を作る
- * - curl・PATH の wrangler・npx が取りに行く別の版: 外へ出さずに記録する
- * - 配信の前の門（ソースの門・登録簿の門・文書の索引の門・実データの描画の検査。UC-032 の REQ-560 が止める理由に挙げる物）:
- *   影の根の写しを、呼ばれたことを記録して「通った」（終了の状態 0）で返す包みに差し替える（先例は `UC-032_fixture.local.ts`）
- * 子のプロセスでは外への通信を塞ぐ（届かない代理・無効のトークン・node の外向きの接続を断る前置き）。本番には届かない。
- *
- * 偽の wrangler の `--env <名前>` の扱いは本物（4.140.0）に合わせる: 設定に `env` の節が 1 つでもあって名前の節が無ければ誤りで終わり、
- * `env` の節が 1 つも無ければ最上位の設定に倒す。`d1_databases` は `env` の節に継がない。呼ばれた操作は終了の状態ごと記録する。
- *
- * 影の根は、書き込みうる場所（scripts・public・src・portal）を写し、それ以外を元の場所へのリンクにする。
- * REQ-543 の入力では `wrangler.jsonc` だけを写して書き換える（最上位の既定の保存先は残す）。REQ-543 が止めたことは、
- * REQ-560 の止める理由（構造の変更の確かめと配信の前の門）がどれも止めていないのに配信せず失敗で終わることで見る。
- * - 学びの節が無い形: `env` の節を 1 つも残さず、保存先の名前が最上位の既定と同じ資格対策の学びを配る。本物の道具の下でも
- *   構造の変更の確かめは最上位の既定に倒れて通るので、偽の wrangler はそのまま答える
- * - 節に保存先が無い・空の形: 本物の道具の下では構造の変更の確かめが先に「確かめられない」になる（REQ-560 の範囲）。
- *   REQ-543 の判定だけを切り出すため、構造の変更の一覧（`d1 migrations list`）を「当たっていない物は無い」と答える世界で回す
- */
-
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
 
-/** 保存先を key に結んだ学びのうち、最上位の既定と違う保存先を持つ学び（既定に倒す取り違えが観測できる）。 */
 const LEARNING_KEY = 'ap'
 
 const COPIED = new Set(['scripts', 'public', 'src', 'portal'])
@@ -77,7 +48,6 @@ const copyTracked = (top: string, root: string) => {
 const BUILD_OUT = viteConfig.build?.outDir
 if (!BUILD_OUT) throw new Error('組み立ての出力の置き場が vite の設定に無い')
 
-/** JSONC（行と塊のコメント・末尾のカンマ）を JSON として読む。文字列の中の `//` は残す。 */
 const parseJsonc = (text: string): unknown => {
   let out = ''
   let inString = false
@@ -108,12 +78,10 @@ type WranglerConfig = { d1_databases?: D1[]; env?: Record<string, { d1_databases
 const REPO_CONFIG = parseJsonc(readFileSync(join(ROOT, 'wrangler.jsonc'), 'utf8')) as WranglerConfig
 const OWN = REPO_CONFIG.env?.[LEARNING_KEY]?.d1_databases ?? []
 const DEFAULT = REPO_CONFIG.d1_databases ?? []
-/** 設定にある全部の保存先（最上位と全ての学びの節）。 */
 const EVERY = [...DEFAULT, ...Object.values(REPO_CONFIG.env ?? {}).flatMap((e) => e?.d1_databases ?? [])]
 const PROJECTS = JSON.parse(readFileSync(join(ROOT, 'scripts', 'pages_projects.json'), 'utf8')) as Record<string, unknown> & { account_id: string }
 const ACCOUNT = PROJECTS.account_id
 const REGISTRY = JSON.parse(readFileSync(join(ROOT, 'src', 'shared', 'targets.json'), 'utf8')) as Record<string, { roadmap?: boolean } | undefined>
-/** 保存先の名前が最上位の既定と同じ資格対策の学び（`env` の節が無いと本物の道具が最上位に倒し、構造の変更の確かめが通る学び）。 */
 const DEFAULT_NAMED_KEY =
   Object.keys(REGISTRY).find(
     (k) =>
@@ -125,7 +93,6 @@ const PINNED_VERSION = (
   JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8')) as { packages: Record<string, { version?: string }> }
 ).packages['node_modules/wrangler']?.version ?? '0.0.0'
 
-/** 外向きの接続を断る前置き（NODE_OPTIONS の --require で子の node に入れる）。手元（loopback と UNIX ソケット）だけ通す。 */
 const NET_GUARD = `const net = require('node:net')
 const connect = net.Socket.prototype.connect
 const LOCAL = new Set(['localhost', '127.0.0.1', '::1'])
@@ -142,7 +109,6 @@ net.Socket.prototype.connect = function (...args) {
 }
 `
 
-/** 偽の wrangler。tool は 'pinned'（固定した版の位置に置いた物）か 'unpinned'（別の版）。 */
 const wranglerStub = (tool: 'pinned' | 'unpinned') => `#!${process.execPath}
 const fs = require('node:fs')
 const path = require('node:path')
@@ -285,7 +251,6 @@ log()
 process.exit(0)
 `
 
-/** 偽の vite。build で配信物の置き場を作り、public の中身と入口を置く。 */
 const VITE_STUB = `#!${process.execPath}
 const fs = require('node:fs')
 const path = require('node:path')
@@ -301,8 +266,6 @@ fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><title>stub</titl
 process.exit(0)
 `
 
-/** 偽の npx。今いる場所から上へ node_modules/.bin を探して見つかればそれを使い、無ければ wrangler は別の版の偽物、
- *  それ以外は本物の npx に渡す（本物の npx も外への接続は断たれている）。 */
 const NPX_STUB = `#!/usr/bin/env bash
 orig=("$@")
 no_install=0
@@ -339,7 +302,6 @@ for a in "$@"; do [ "$a" = -w ] && { printf '200'; exit 0; }; done
 printf '{}'
 `
 
-/** 差し替える配信の前の門（影の根の scripts の中のファイル名 → 記録の名前）。REQ-560 が止める理由に挙げる門と検査。 */
 const GATES = {
   check_source: 'check_source.py',
   check_roadmap_registry: 'check_roadmap_registry.py',
@@ -348,7 +310,6 @@ const GATES = {
 } as const
 type Gate = keyof typeof GATES
 
-/** 門の包み。呼ばれたことを記録して「通った」で返す。 */
 const gateWrapper = (gate: Gate, file: string) =>
   file.endsWith('.py')
     ? `#!/usr/bin/env python3
@@ -372,7 +333,6 @@ const writeExecutable = (path: string, body: string) => {
 }
 const shadows: string[] = []
 
-/** リポジトリの影の根を作る。editConfig を与えると wrangler.jsonc を写して書き換える。 */
 const makeShadow = (name: string, editConfig?: (c: WranglerConfig) => void): Shadow => {
   const dir = mkdtempSync(join(tmpdir(), `uc016s-${name}-`))
   shadows.push(dir)
@@ -389,7 +349,6 @@ const makeShadow = (name: string, editConfig?: (c: WranglerConfig) => void): Sha
     else symlinkSync(join(ROOT, entry), join(root, entry))
   }
   for (const entry of PROVIDED) if (existsSync(join(ROOT, entry))) symlinkSync(join(ROOT, entry), join(root, entry))
-  // 配信の前の門を、通ったと返す包みに差し替える（写しの本物は _real_ を付けて残す）
   for (const [gate, file] of Object.entries(GATES) as Array<[Gate, string]>) {
     const at = join(root, 'scripts', file)
     if (existsSync(at)) renameSync(at, join(root, 'scripts', `_real_${file}`))
@@ -433,10 +392,8 @@ const REAL_NPX = (process.env.PATH ?? '')
   .map((p) => join(p, 'npx'))
   .find((p) => existsSync(p)) ?? 'npx'
 
-/** 外の世界の決め方。migrationsPass は構造の変更の一覧を「当たっていない物は無い」と答える世界。 */
 type World = { migrationsPass?: boolean }
 
-/** 影の根で学び側の配備の手続きを 1 回回す。 */
 const runDeploy = (shadow: Shadow, key: string, world: World = {}): Promise<Run> =>
   new Promise((resolve) => {
     const env: Record<string, string | undefined> = {
@@ -494,7 +451,6 @@ const run = (name: string) => {
 beforeAll(async () => {
   const inputs: Array<[string, string, ((c: WranglerConfig) => void) | undefined, World]> = [
     ['bound', LEARNING_KEY, undefined, {}],
-    // env の節を 1 つも残さない（その学びの節も無い）。本物の道具は最上位に倒すので、構造の変更の確かめは通る
     ['envMissing', DEFAULT_NAMED_KEY, (c) => { delete c.env }, {}],
     ['databasesMissing', LEARNING_KEY, (c) => { delete c.env?.[LEARNING_KEY]?.d1_databases }, { migrationsPass: true }],
     ['databasesEmpty', LEARNING_KEY, (c) => { const e = c.env?.[LEARNING_KEY]; if (e) e.d1_databases = [] }, { migrationsPass: true }],
@@ -502,7 +458,6 @@ beforeAll(async () => {
   await Promise.all(inputs.map(async ([name, key, edit, world]) => { runs[name] = await runDeploy(makeShadow(name, edit), key, world) }))
 }, 600_000)
 
-/** REQ-560 の止める理由（構造の変更の確かめと配信の前の門）と、配備の道具の操作のどれも止めていない。 */
 const expectNoOtherStop = (r: Run) => {
   const failed = r.log.filter((e) => isWrangler(e) && e.exit !== 0).map((e) => `${argvOf(e).join(' ')} → ${e.exit ?? '記録なし'}`)
   expect(failed, `配備の道具の操作が失敗している（構造の変更の確かめなど、REQ-543 でない物が止めた）:\n${tail(r)}`).toEqual([])
@@ -510,7 +465,6 @@ const expectNoOtherStop = (r: Run) => {
   expect(gates.filter((e) => e.exit !== 0), '配信の前の門が止めている').toEqual([])
 }
 
-/** 影の根を消す時間の上限（1 つに数千のファイルを持ち、並行して回っていると既定の上限より長く掛かる）。 */
 const CLEANUP_TIMEOUT_MS = 120_000
 
 afterAll(async () => {

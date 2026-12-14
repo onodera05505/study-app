@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/** 論点の一覧（src/client/pages/Topics.tsx）の、単元の構成に沿った示し方（UC-002）。
- *  本物の React で描き、単元の一覧から単元を選んで論点の一覧に入る。
- *
- *  サーバの応答は fetch を偽物にして与える（形は contract.yaml の listFields・listCategories・listTopics の response。
- *  値は listTopics の examples に寄せる）。学びの種類は資格対策。理解度は 0=未・1=未理解・2=やや理解・3=理解。
- *  画面は見える文字か読み上げに届く名前で引き、並びは画面の文字の中の出現の順で見る。出題回数の印は BR-051 の ★ で読む。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -28,7 +21,6 @@ const CATEGORIES = {
 
 type Status = 0 | 1 | 2 | 3
 
-/** listTopics の topics の 1 行（契約の形）。 */
 const row = (o: {
   id: number
   term: string
@@ -51,7 +43,6 @@ const row = (o: {
   ...o,
 })
 
-/** 単元 12 の単元の構成（契約の examples.ok）。 */
 const STRUCTURE = {
   overview: '情報を守る考え方と、それを支える暗号・認証の仕組みを学ぶ。',
   groups: [
@@ -59,7 +50,6 @@ const STRUCTURE = {
     { no: 2, name: '攻撃と対策', description: 'よくある攻撃の手口と、それぞれを防ぐ仕組み。' },
   ],
 }
-/** 単元 12 の論点。配列の順がサーバの返す単元の構成の順で、出題頻度の順ではない。 */
 const SECURITY = [
   row({ id: 419, term: '共通鍵暗号方式', questionCount: 1, frequencyTier: 1, status: 1, middle: 'セキュリティ', itemNo: 3, itemName: '暗号技術', groupNo: 1 }),
   row({ id: 418, term: '公開鍵暗号方式', questionCount: 9, frequencyTier: 3, status: 2, middle: 'セキュリティ', itemNo: 3, itemName: '暗号技術', groupNo: 1 }),
@@ -67,14 +57,12 @@ const SECURITY = [
   row({ id: 433, term: 'SQL インジェクション', questionCount: 4, frequencyTier: 3, status: 0, middle: 'セキュリティ', itemNo: 5, itemName: '情報セキュリティ対策', groupNo: 2 }),
   row({ id: 440, term: 'ファイアウォール', questionCount: 0, frequencyTier: null, status: 0, middle: 'セキュリティ', itemNo: 3, itemName: '暗号技術', groupNo: 2 }),
 ]
-/** 単元 7 の論点（単元の構成を持たない）。配列の順がサーバの返す並び（小項目の番号の順）。 */
 const SOFTWARE = [
   row({ id: 502, term: 'インタプリタ', questionCount: 4, frequencyTier: 3, status: 0, middle: 'ソフトウェア', itemNo: 1, itemName: 'オペレーティングシステム', groupNo: null }),
   row({ id: 501, term: 'コンパイラ', questionCount: 2, frequencyTier: 2, status: 1, middle: 'ソフトウェア', itemNo: 1, itemName: 'オペレーティングシステム', groupNo: null }),
   row({ id: 503, term: 'リンカ', questionCount: 2, frequencyTier: 2, status: 0, middle: 'ソフトウェア', itemNo: 1, itemName: 'オペレーティングシステム', groupNo: null }),
   row({ id: 499, term: 'ジャーナリング', questionCount: 1, frequencyTier: 1, status: 3, middle: 'ソフトウェア', itemNo: 2, itemName: 'ファイルシステム', groupNo: null }),
 ]
-/** 単元 13 の単元の構成と論点。論点は未と未理解だけで、理解だけに絞ると全部のまとまりで論点が残らない。 */
 const NETWORK_STRUCTURE = {
   overview: '通信の決まりごとと、データが相手に届くまでの流れを学ぶ。',
   groups: [
@@ -98,7 +86,6 @@ const squash = (t: string | null | undefined) => (t ?? '').replace(/\s+/g, ' ').
 const text = () => squash(container.textContent)
 const topicRequests = () => calls.filter((u) => /\/topics\?/.test(u) || /\/topics$/.test(u))
 
-/** path ごとに応答を決める偽の fetch。単元の構成は理解度の絞り込みに依らず返す（契約の structure）。 */
 function stubApi() {
   calls = []
   vi.stubGlobal('fetch', async (raw: string) => {
@@ -140,7 +127,6 @@ async function draw() {
 }
 
 const CONTROLS = 'button, [role="button"], [role="checkbox"], [role="radio"], a, input[type="checkbox"], input[type="radio"]'
-/** 読み上げに届く名前（aria-label、結び付いたラベル、無ければ見える文字）。 */
 const nameOf = (el: Element) => {
   const aria = el.getAttribute('aria-label')
   if (aria) return squash(aria)
@@ -150,7 +136,6 @@ const nameOf = (el: Element) => {
 }
 const controls = () => [...container.querySelectorAll<HTMLElement>(CONTROLS)]
 
-/** 名前が一致する操作を先に選び、無ければ含む操作を押す。 */
 async function press(name: string | RegExp) {
   const hit = (el: Element) => (typeof name === 'string' ? nameOf(el).includes(name) : name.test(nameOf(el)))
   const els = controls().filter(hit)
@@ -161,7 +146,6 @@ async function press(name: string | RegExp) {
   })
 }
 
-/** 名前に現れる理解度の段階の名前（ちょうど 1 つのときだけ返す）。長い名前から先に当てる。 */
 function stageIn(t: string): string | null {
   let rest = t.replace(/理解度/g, '')
   const found: string[] = []
@@ -172,7 +156,6 @@ function stageIn(t: string): string | null {
   return found.length === 1 ? found[0] : null
 }
 
-/** 理解度の絞り込みの選択肢（名前が段階の名前だけを指し、論点の名前を含まない押せる物）。 */
 const filterOf = (stage: string) =>
   controls().find((el) => stageIn(nameOf(el)) === stage && !TERMS.some((t) => nameOf(el).includes(t)))
 async function toggle(stage: string) {
@@ -183,13 +166,10 @@ async function toggle(stage: string) {
   })
 }
 
-/** 見出しに使う語（まとまりの名前と説明、全体像）。論点の行を広げるときの止まり所。 */
 const HEADINGS = [STRUCTURE.overview, ...STRUCTURE.groups.flatMap((g) => [g.name, g.description])]
 
-/** 該当する論点が無いことを示す文（REQ-028 のテストと同じ語の幅で読む）。 */
 const NO_TOPICS = /該当する論点|論点が(ありません|無い|ない|見つかりません)/
 
-/** 論点の一覧の 1 行: 論点名を持つ最も内側の要素から、ほかの論点名と見出しを含まない限り外へ広げた範囲。 */
 function rowOf(term: string): string {
   const others = TERMS.filter((t) => t !== term)
   const els = [...container.querySelectorAll<HTMLElement>('*')].filter(
@@ -207,10 +187,8 @@ function rowOf(term: string): string {
     .join(' ')
   return squash(`${el.textContent ?? ''} ${labels}`)
 }
-/** 行に添えた出題回数の印の段（★ の連なりの最長。無ければ 0）。 */
 const tierIn = (t: string) => Math.max(0, ...(t.match(/★+/g) ?? []).map((s) => s.length))
 
-/** 画面の文字の中で、前の語より後ろに次の語が現れる（並びの確認）。 */
 function expectInOrder(words: string[], message: string) {
   const t = text()
   let from = -1
@@ -352,7 +330,6 @@ describe('絞り込みで論点が残らない見出し（UC-002）', () => {
   it('理解度の絞り込みで論点が 1 つも残らないまとまりは、名前と説明の見出しを示さない', async () => {
     await draw()
     await press('セキュリティ')
-    // まとまり 2 の論点はどちらも未。未を外すとまとまり 2 に論点が残らない
     await toggle('未')
     const [g1, g2] = STRUCTURE.groups
     expect(text(), '論点の残るまとまりの見出しが消えた').toContain(g1.name)
@@ -365,7 +342,6 @@ describe('絞り込みで論点が残らない見出し（UC-002）', () => {
     await draw()
     await press('ソフトウェア')
     expect(text()).toContain('ファイルシステム')
-    // 小項目「ファイルシステム」の論点は理解だけ。理解を外すとその小項目に論点が残らない
     await toggle('理解')
     expect(text(), '論点の残る小項目の見出しが消えた').toContain('オペレーティングシステム')
     expect(text(), '論点の残らない小項目の見出しが出ている').not.toContain('ファイルシステム')
@@ -379,7 +355,6 @@ describe('絞り込みですべての見出しに論点が残らないとき（U
     await press('ネットワーク')
     expect(text()).toContain('プロトコル')
     expect(text(), '絞り込む前から該当する論点が無い旨が出ている').not.toMatch(NO_TOPICS)
-    // 理解だけを残す（この単元に理解の論点は無い）
     for (const stage of ['未', '未理解', 'やや理解']) await toggle(stage)
     const status = new URL(topicRequests().at(-1)!, 'http://localhost').searchParams.get('status') ?? ''
     expect(new Set(status.split(',').filter(Boolean).map(Number)), `理解だけを求めていない（status=${status}）`).toEqual(new Set([3]))
@@ -393,7 +368,6 @@ describe('絞り込みですべての見出しに論点が残らないとき（U
     await draw()
     await press('ソフトウェア')
     expect(text(), '絞り込む前から該当する論点が無い旨が出ている').not.toMatch(NO_TOPICS)
-    // やや理解だけを残す（この単元にやや理解の論点は無い）
     for (const stage of ['未', '未理解', '理解']) await toggle(stage)
     expect(text(), '論点の残らない小項目の見出しが出ている').not.toContain('オペレーティングシステム')
     expect(text(), '論点の残らない小項目の見出しが出ている').not.toContain('ファイルシステム')
@@ -411,7 +385,6 @@ describe('論点の一覧の出題回数の印（UC-002）', () => {
   })
 })
 
-/** 単元 middleNo の論点の一覧の応答だけを、release を呼ぶまで返さない偽の fetch（ほかは stubApi のまま）。 */
 function holdTopicsOf(middleNo: string) {
   const inner = fetch
   let release: () => void = () => {
@@ -440,7 +413,6 @@ function holdTopicsOf(middleNo: string) {
   }
 }
 
-/** 構成を持つ単元（セキュリティ）の応答を保留にしたまま戻り、構成を持たない単元（ソフトウェア）を開いて示させたあと、保留の応答を返す。 */
 async function lateResponseOfStructuredUnit() {
   const releaseSecurity = holdTopicsOf('12')
   await draw()

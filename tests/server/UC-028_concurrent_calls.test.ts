@@ -1,10 +1,6 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { buildAsync, cleanWorkspaces, makeWorkspace, setupRewritten, toolError, withParentDirs, type Run, type Ws } from './UC-028_fixture'
 
-/** UC-028 同じ出力先に単元の読み物を作る呼び出しが同時に進む（REQ-511）。
- *  入口（buildUnitReading）を同じ作業場で同じ出力先に向けて同時に何本も起こし、終了コード・標準出力の JSON・出力先の中身だけを見る。
- *  どの呼び出しが勝つかは問わない。 */
-
 vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 })
 
 const CALLS = 3

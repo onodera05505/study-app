@@ -1,10 +1,3 @@
-/** UC-008 模試（通し受験）の入口と開始の境界
- *  （UC-008 の契約 listExams ＝ GET /api/exams、UC-004 の契約 startSession ＝ POST /api/sessions）。
- *
- *  偽の D1 は列名で持った行を返し（finished_session.test.ts の作法）、ORDER BY と LIMIT を守る。
- *  並びを SQL に任せる実装も、取ってから並べ替える実装も、同じ検査で読めるようにするため。
- *  学びごとの値（1 回の問題数・制限時間・分野）は登録簿から引き、テストは値を持たない（BR-005）。 */
-
 import { describe, expect, it } from 'vitest'
 import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
@@ -19,8 +12,6 @@ import engExamLabels from '../../data/eng/exam_labels.json'
 type Row = Record<string, unknown>
 type Table = { match: RegExp; rows: Row[] }
 
-/** SQL の select の並び（別名があれば別名、無ければ最後の識別子）。
- *  drizzle は値を位置で読むので、行を列名から並べ直すのに使う。 */
 function selectNames(sql: string): string[] {
   const head = /\bselect\b([\s\S]*?)\bfrom\b/i.exec(sql)
   if (!head) return []
@@ -47,7 +38,6 @@ function selectNames(sql: string): string[] {
   })
 }
 
-/** `"列" = ?` の形の条件を、束ねられた値と組にして取り出す（行が持たない列の条件は素通り）。 */
 function conditions(sql: string, params: unknown[]): { column: string; equal: boolean; value: unknown }[] {
   const found: { column: string; equal: boolean; value: unknown }[] = []
   let index = 0
@@ -61,7 +51,6 @@ function conditions(sql: string, params: unknown[]): { column: string; equal: bo
   return found
 }
 
-/** ORDER BY（先頭の 1 列）と数の LIMIT を行に適用する。 */
 function orderAndLimit(sql: string, rows: Row[]): Row[] {
   let out = [...rows]
   const order = /order by\s+(?:"?\w+"?\.)?"?(\w+)"?\s*(asc|desc)?/i.exec(sql)
@@ -81,9 +70,6 @@ function orderAndLimit(sql: string, rows: Row[]): Row[] {
   return out
 }
 
-/** 列名で持った行を返す偽の D1（prepare → bind → raw/all/first/run、batch）。
- *  走らせた書き込みの SQL を `executed` に記録する。テストが作られていないことを
- *  「sessions への INSERT が 1 件も無い」で見るのに使う。 */
 function fakeD1(tables: Table[], executed: string[] = []) {
   const rowsFor = (sql: string, params: unknown[]) => {
     const rows = tables.find((t) => t.match.test(sql))?.rows ?? []
@@ -118,8 +104,6 @@ function fakeD1(tables: Table[], executed: string[] = []) {
     }
     return stmt
   }
-  /** D1 の batch（1 つのトランザクション）。渡された文を順に、run と同じく記録して当てる。
-   *  読み出しの文は all と同じ行を返す。 */
   const batch = async (stmts: { sql: string; run: () => Promise<unknown>; all: () => Promise<unknown> }[]) => {
     const out: unknown[] = []
     for (const s of stmts) out.push(/^\s*(select|with)\b/i.test(s.sql) ? await s.all() : await s.run())
@@ -130,12 +114,9 @@ function fakeD1(tables: Table[], executed: string[] = []) {
 
 type Registered = { kind: string; mockSize: number; mockMinutes: number; fields: string[] }
 const REGISTRY = targets as unknown as Record<string, Registered>
-/** この検査が使う学び（資格型）。値はすべて登録簿から引く。 */
 const LEARNING = 'ip'
 const REG = REGISTRY[LEARNING]
-/** 回の名前の登録（`data/ip/exam_labels.json`）。名前を引くのに使い、並びの正解には使わない。 */
 const EXAM_LABELS = examLabels as Record<string, string>
-/** 学びごとの回の名前の登録（回の並びの検査で、学びを切り替えて使う）。 */
 const LABELS_BY_LEARNING: Record<string, Record<string, string>> = {
   ip: EXAM_LABELS,
   ap: apExamLabels as Record<string, string>,
@@ -167,12 +148,9 @@ async function request(
   )
 }
 
-/** 偽の D1 が過去問を持つ回。 */
 const EXAM_ID = '2024r06'
-/** 回の登録にはあるが、過去問が 1 問も投入されていない回。 */
 const EMPTY_EXAM = '2009h21a'
 
-/** 範囲に合う過去問 1 問ぶんの行（列の別名は出題の組み立ての QuestionRow のまま）。 */
 const question = (n: number, over: Row = {}): Row => ({
   id: `q-${n}`,
   exam: EXAM_ID,
@@ -191,21 +169,16 @@ const question = (n: number, over: Row = {}): Row => ({
   ...over,
 })
 
-/** 登録簿の分野それぞれに、1 回の問題数ぶんの過去問を持たせる（分野比率がどう切っても足りる）。 */
 const POOL: Row[] = REG.fields.flatMap((field, f) =>
   Array.from({ length: REG.mockSize }, (_, i) => question(f * 1000 + i + 1, { field })),
 )
-/** 出題の組み立てが過去問を引く SQL（範囲の列で絞る）。 */
 const FETCH = /SELECT DISTINCT q\.id/i
-/** 回の一覧（回ごとの件数・受験回数・最高正答数を past_questions から集計する SQL）。 */
 const EXAM_LIST = /past_questions[\s\S]*GROUP BY q\.exam/i
-/** 回の登録（名前の表）。過去問の無い回も載っている。一覧をここから作ると過去問の無い回が出る。 */
 const EXAM_REGISTRY: Table = {
   match: /exam_labels|from "?exams"?\b/i,
   rows: Object.entries(EXAM_LABELS).map(([exam, examLabel]) => ({ exam, examLabel })),
 }
 
-/** 過去問の行から、回ごとの一覧の行（件数つき）を組む。過去問の無い回は行にならない。 */
 function examRows(questions: Row[]): Row[] {
   const byExam = new Map<string, Row>()
   for (const q of questions) {
@@ -268,7 +241,6 @@ describe('模試の入口の回の一覧（GET /api/exams。UC-008）', () => {
     expect(body.exams.map((e) => e.exam)).toEqual(expected)
   })
 
-  /** 学び learning の回の一覧を、回 given（持ち込む順）で引く。回の名前は labels から、無い回は ID のまま。 */
   async function listedOrder(learning: string, given: string[], labels: Record<string, string>) {
     const rows = given.map((exam) => ({ exam, examLabel: labels[exam] ?? exam, questions: 2, attempts: 0, bestScore: null }))
     const registry: Table = {
@@ -282,7 +254,6 @@ describe('模試の入口の回の一覧（GET /api/exams。UC-008）', () => {
 
   // @covers REQ-102#no-season-first-in-year
   it('資格対策の学びで季節の記号の無い回は、その年度の中で最も新しい回として年度の先頭（秋期より前）に置かれる', async () => {
-    // 同じ年度に季節の記号の無い回と春期・秋期が並ぶ集まり（ap の令和3年度に、記号の無い令和3年度の回を足す）
     const labels = { ...(apExamLabels as Record<string, string>), '2021r03': (examLabels as Record<string, string>)['2021r03'] }
     const cases: { given: string[]; expected: string[] }[] = [
       { given: ['2021r03h', '2021r03a', '2021r03', '2022r04h', '2020r02o'], expected: ['2022r04h', '2021r03', '2021r03a', '2021r03h', '2020r02o'] },
@@ -340,7 +311,6 @@ describe('模試の開始（POST /api/sessions。UC-008）', () => {
 
   // @covers REQ-109#empty-scope-no-session
   it('出題できる問題が 1 問も無い範囲（過去問の無い回・過去問が 1 問も無いランダム構成）ではテストを作らず 404 の {error}', async () => {
-    // 同じ偽の D1 で、過去問のある回は作れる（下の 404 が「出題できる問題が無い」だけで出ていることの裏づけ）
     const kept: string[] = []
     const ok = await request('POST', '/api/sessions', { kind: 'mock', exam: EXAM_ID }, [{ match: FETCH, rows: POOL }], kept)
     expect(ok.status, '過去問のある回が作れない（この検査は空振りになる）').toBe(201)

@@ -1,14 +1,7 @@
-/** 分野別演習・単元演習・弱点復習で問題数を省いたときの出題の件数（UC-004 の startSession ＝ POST /api/sessions）。
- *
- *  契約 startSession の size は「省略時は登録簿の値」。登録簿（src/shared/targets.json）の practiceSize を
- *  学びごとに別の 2 つの値に差し替え、値の決め打ちと区別する。期待値も差し替えた登録簿から読む。
- *  D1 は migrations を当てた本物の SQLite（sessions_sqlite_fixture.ts）。 */
-
 import { describe, expect, it, vi } from 'vitest'
 import { countOf, openWorld, seedQuestions, startOk, topicOf, USER, type World } from './sessions_sqlite_fixture'
 import targets from '../../src/shared/targets.json'
 
-/** 学びごとの、差し替えた 1 回の演習の既定の問題数。 */
 const PRACTICE_SIZE: Record<string, number> = { ip: 3, ap: 4 }
 
 vi.mock('../../src/shared/targets.json', async (importOriginal) => {
@@ -23,10 +16,8 @@ vi.mock('../../src/shared/targets.json', async (importOriginal) => {
 const REGISTRY = targets as unknown as Record<string, { practiceSize: number }>
 const FIELD = 'テクノロジ系'
 const EXAM = '2024r06'
-/** 範囲に置く過去問の数（差し替えたどの既定の問題数よりも多い）。 */
 const POOL = 8
 
-/** 分野 FIELD に POOL 問の過去問を持ち、その論点を利用者が「未理解」と記録した学び。 */
 async function worldOf(learning: string): Promise<World> {
   const w = await openWorld(learning)
   seedQuestions(w, EXAM, POOL, FIELD)
@@ -34,7 +25,6 @@ async function worldOf(learning: string): Promise<World> {
   return w
 }
 
-/** 分野 FIELD の論点が載る単元の番号。 */
 const middleOf = (w: World) =>
   Number((w.db.prepare(`SELECT middle_no AS n FROM syllabus_items WHERE field = ?`).get(FIELD) as { n: number }).n)
 

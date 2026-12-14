@@ -1,10 +1,3 @@
-/** UC-027 流したあとの突き合わせ（verifySeedRemote ＝ `python3 scripts/verify_seed_remote.py --data <置き場> --exam <学び> --local [--sql <投入>]`）が、
- *  突き合わせる投入が無いときに DB を見ずに断ることを、資格対策の学び（ip）の写しを置いた一時の作業場を cwd にしたコマンドとして呼んで見る。
- *
- *  DB を見ないことは、配備の道具（npx・wrangler）を、呼ばれたことを記録して何も返さずに失敗する偽物に差し替え、記録が空であることで見る。
- *  どの場合も手元の DB を見る指定（--local）で回し、本番の保存先に届く経路を作らない。
- *  断ったときは終了コードが 0 でなく、標準出力（全体が 1 つ、または最後の行）に契約の ToolError を出す。 */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -15,7 +8,6 @@ vi.setConfig({ testTimeout: 120_000 })
 
 type Out = { status: number | null; stdout: string; out: string; called: string[] }
 
-/** 呼ばれたことを記録して失敗する偽の配備の道具。 */
 const RECORDER = `#!/bin/sh
 printf '%s %s\\n' "$(basename "$0")" "$*" >> "$UC027_CALLS"
 echo "テストの囲い: 配備の道具は呼ばれない前提" >&2
@@ -46,7 +38,6 @@ function jsonOf(stdout: string): Json | null {
   try {
     return JSON.parse(stdout.trim())
   } catch {
-    /* 最後の行を読む */
   }
   const last = stdout.split('\n').filter((l) => l.trim() !== '').pop()
   try {
@@ -56,7 +47,6 @@ function jsonOf(stdout: string): Json | null {
   }
 }
 
-/** 断った形: 終了 0 でない・ToolError の code・理由が空でない・配備の道具を呼んでいない。 */
 function expectRefusedWithoutDb(r: Out, code: string, label: string) {
   expect(r.status, `${label}: 断らずに終了 0 で終わった:\n${r.out}`).not.toBe(0)
   const e = jsonOf(r.stdout)

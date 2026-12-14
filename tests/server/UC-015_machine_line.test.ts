@@ -5,28 +5,9 @@ import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-/**
- * UC-015 の REQ-578: 本番の検査（`bash scripts/check_sso_prod.sh`）が、挙げた問題に契約の errors に当たる物があるときだけ、
- * 標準出力の最後の行に機械向けの 1 行（契約 UC-015 の schemas.CheckProblems）を出す。
- *
- * 外の世界は PATH の先頭に置いた偽の `curl`・`npx`・`wrangler` が演じる（配備と経路ごとの応答・ヘッダ・届かないこと、
- * ログイン中のアカウント、配備ごとの秘密の名前の一覧と取得の失敗）。子のプロセスでは外への通信を 2 重に塞ぐ
- * （届かない代理と、node の外向きの接続を断る前置き）。本番にも外の相手にも届かない。
- *
- * 最後の行は、標準出力の最後の空でない行を JSON として読む（REQ-578 の境界の扱い）。項目の読み方は契約の CheckProblems:
- * `error.problems[]` の各項目が `deployment`（配備の key）・`operation`（その問題を見た操作の名前）・
- * `path`（openDeploymentEntry だけ）・`route`（probeRetiredPasswordRoute だけ）を持ち、契約の errors に当たる問題だけが `code` を持つ。
- * `error.code` は problems のうち code を持つ最初の項目の名前。理由の文言・人が読む一覧の文言・全体の終了の状態は照らさない。
- *
- * 「行を足す前の出力」（#human-list-unchanged）は、機械向けの行を足す前の版の検査（コミット BEFORE の
- * `scripts/check_sso_prod.sh`）を、そのファイルだけを差し替えた影の根で同じ偽物と同じ入力に対して回した出力。
- */
-
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
-/** 機械向けの行を足す前の版の検査を持つコミット。 */
 const BEFORE = 'b9003414'
 
-/** 登録簿（scripts/targets.py）と配備の値の正本（scripts/pages_projects.json）から配備を導く。 */
 type Deployment = { key: string; url: string; project: string }
 const pagesProjects = JSON.parse(readFileSync(join(ROOT, 'scripts', 'pages_projects.json'), 'utf8')) as {
   account_id: string
@@ -46,11 +27,9 @@ const byKey = (key: string) => {
 const IP = byKey('ip')
 const ITC = byKey('itc')
 
-/** 配備ごとに必要な秘密の名前（用語集の共有秘密とトークンの署名の秘密）。偽の wrangler は既定でこれをそろえて返す。 */
 const SHARED_SECRET = 'SSO_SECRET'
 const SIGNING_SECRET = 'JWT_SECRET'
 
-/** 定められたセキュリティヘッダ（契約 readDeploymentHealthHeaders の ok の例）。偽の curl は既定でこれをそろえて返す。 */
 const REQUIRED_HEADERS: Record<string, string> = {
   'content-security-policy': "default-src 'self'",
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -58,15 +37,12 @@ const REQUIRED_HEADERS: Record<string, string> = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
 }
-/** 契約 readDeploymentHealthHeaders の headerMissing の例が返すヘッダ。 */
 const HEADER_MISSING_EXAMPLE: Record<string, string> = {
   'content-security-policy': "default-src 'self'",
   'x-content-type-options': 'nosniff',
 }
 
-/** 偽の curl への規則。url は完全一致か、末尾の `*` で前置き一致。exit は curl の終了の状態（届かない）。 */
 type HttpRule = { method?: string; url: string; status?: number; exit?: number; body?: string; headers?: Record<string, string> }
-/** 偽の wrangler への規則。exit が 0 でなければその配備の一覧の取得が失敗する。 */
 type SecretRule = { project: string; exit?: number; names?: string[] }
 type Scenario = { http?: HttpRule[]; secrets?: SecretRule[]; accounts?: string[] }
 type Run = { code: number; stdout: string; stderr: string; out: string[] }
@@ -87,7 +63,6 @@ net.Socket.prototype.connect = function (...args) {
 }
 `
 
-/** 偽の curl（node）。引数から method・URL・ヘッダと本文と -w の出し方を読み、規則に合う応答を返す。 */
 const CURL_STUB = `#!${process.execPath}
 const fs = require('node:fs')
 const argv = process.argv.slice(2)
@@ -190,7 +165,6 @@ process.stdout.write(out.join(''))
 process.exit(failed ? 22 : 0)
 `
 
-/** 偽の wrangler。whoami はログイン中のアカウントの表、pages secret list は規則の一覧か取得の失敗を返す。 */
 const WRANGLER_STUB = `#!/usr/bin/env bash
 printf 'wrangler %s\\n' "$*" >> "$STUB_LOG"
 NL=$'\\n'
@@ -241,7 +215,6 @@ const writeExecutable = (path: string, body: string) => {
   chmodSync(path, 0o755)
 }
 
-/** 機械向けの行を足す前の版の検査だけを差し替えた影の根（ほかはリポジトリへのリンク）。 */
 const beforeRoot = (): string => {
   const root = join(mkdtempSync(join(tmpdir(), 'uc015m-before-')), 'root')
   workDirs.push(join(root, '..'))
@@ -253,7 +226,6 @@ const beforeRoot = (): string => {
   return root
 }
 
-/** 偽物を置いた bin と規則を作り、検査を 1 回回す（root はリポジトリか影の根）。 */
 const runCheck = (name: string, scenario: Scenario, root = ROOT): Promise<Run> => {
   const dir = mkdtempSync(join(tmpdir(), `uc015m-${name}-`))
   workDirs.push(dir)
@@ -307,7 +279,6 @@ const runCheck = (name: string, scenario: Scenario, root = ROOT): Promise<Run> =
 type Problem = { deployment?: unknown; operation?: unknown; path?: unknown; route?: unknown; code?: unknown }
 type MachineLine = { error: { code?: unknown; reason?: unknown; problems?: Problem[] } }
 
-/** 標準出力の最後の空でない行を JSON として読み、機械向けの 1 行の形なら返す。 */
 const machineLine = (r: Run): MachineLine | undefined => {
   const last = r.out.at(-1)
   if (last === undefined) return undefined
@@ -319,7 +290,6 @@ const machineLine = (r: Run): MachineLine | undefined => {
   }
 }
 
-/** 機械向けの行があり、その形の核（名前・理由・問題の並び、error.code は code を持つ最初の項目の名前）が契約どおりであること。 */
 const expectLine = (r: Run, label: string): Problem[] => {
   const line = machineLine(r)
   expect(line, `${label}: 標準出力の最後の行が機械向けの 1 行でない:\n${r.out.slice(-10).join('\n')}`).toBeDefined()
@@ -330,7 +300,6 @@ const expectLine = (r: Run, label: string): Problem[] => {
   return problems
 }
 
-/** 配備・操作（と path・route）が合う項目。 */
 const itemsOf = (problems: Problem[], deployment: string, operation: string, at: { path?: string; route?: string } = {}) =>
   problems.filter(
     (p) =>
@@ -340,7 +309,6 @@ const itemsOf = (problems: Problem[], deployment: string, operation: string, at:
       (at.route === undefined || p.route === at.route),
   )
 
-/** その配備と項目に、決めた名前が添う項目があること。 */
 const expectNamed = (problems: Problem[], deployment: string, operation: string, code: string, at: { path?: string; route?: string } = {}) => {
   const items = itemsOf(problems, deployment, operation, at)
   expect(items.length, `${deployment} ${operation} ${JSON.stringify(at)} が並んでいない: ${JSON.stringify(problems)}`).toBeGreaterThan(0)
@@ -352,20 +320,13 @@ const expectNamed = (problems: Problem[], deployment: string, operation: string,
 
 const OTHER_ACCOUNT = 'ffffffffffffffffffffffffffffffff'
 
-/** 各テストが見る入力。 */
 const SCENARIOS = {
   pass: {},
-  // 死活確認だけが返らない（ヘッダも同じ経路なので得られない）
   ipHealthNoAnswer: { http: [{ url: `${IP.url}/api/health`, exit: 7 }] },
-  // 入口の画面の経路 1 つが届かない（まなびばの /app.js）
   portalAppJsNoAnswer: { http: [{ method: 'GET', url: `${PORTAL.url}/app.js`, exit: 7 }] },
-  // 学び側のパスワードでのログインの経路だけが届かない
   ipLoginNoAnswer: { http: [{ method: 'POST', url: `${IP.url}/api/auth/login`, exit: 7 }] },
-  // ログイン中のアカウントのどれもその配備を持たない
   wrongAccount: { accounts: [OTHER_ACCOUNT] },
-  // ip の秘密の名前の一覧の取得が失敗する
   ipListUnavailable: { secrets: [{ project: IP.project, exit: 1 }] },
-  // 名前を持たない問題だけ（足りない秘密の名前・欠けたヘッダ・閉じていない経路）
   unnamedOnly: {
     secrets: [{ project: IP.project, names: [SHARED_SECRET] }],
     http: [
@@ -373,7 +334,6 @@ const SCENARIOS = {
       { method: 'POST', url: `${ITC.url}/api/auth/register`, status: 400, body: '{"error":"入力が正しくありません"}' },
     ],
   },
-  // 名前を持つ問題（まなびばの /app.js が届かない）と、名前を持たない問題が並ぶ
   mixed: {
     secrets: [{ project: IP.project, names: [SHARED_SECRET] }],
     http: [
@@ -384,7 +344,6 @@ const SCENARIOS = {
   },
 } satisfies Record<string, Scenario>
 type ScenarioName = keyof typeof SCENARIOS
-/** 行を足す前の版でも回す入力（名前を持つ問題がある物）。 */
 const COMPARED: ScenarioName[] = ['ipHealthNoAnswer', 'wrongAccount', 'mixed']
 
 const runs = new Map<ScenarioName, Run>()
@@ -420,13 +379,10 @@ describe('UC-015 本番が生きていることと秘密がそろっているこ
 
     // @covers REQ-578#each-http-item-named
     it('死活確認のヘッダ・入口の画面の経路・学び側のパスワードでの経路のそれぞれが届かないと、その配備と項目（経路の違いを含む）に UPSTREAM_UNAVAILABLE が添う', () => {
-      // ヘッダ（死活確認に届かずヘッダが得られない）
       expectNamed(expectLine(run('ipHealthNoAnswer'), 'ヘッダが得られない'), IP.key, 'readDeploymentHealthHeaders', 'UPSTREAM_UNAVAILABLE')
-      // 入口の画面の経路（届かないのは /app.js だけ）
       const entry = expectLine(run('portalAppJsNoAnswer'), '入口の経路が届かない')
       expectNamed(entry, PORTAL.key, 'openDeploymentEntry', 'UPSTREAM_UNAVAILABLE', { path: '/app.js' })
       for (const path of ['/', '/style.css']) expect(itemsOf(entry, PORTAL.key, 'openDeploymentEntry', { path }), `開けた経路 ${path} が並んでいる`).toEqual([])
-      // 学び側のパスワードでの経路（届かないのは login だけ）
       const route = expectLine(run('ipLoginNoAnswer'), 'パスワードでの経路が届かない')
       expectNamed(route, IP.key, 'probeRetiredPasswordRoute', 'UPSTREAM_UNAVAILABLE', { route: 'login' })
       expect(itemsOf(route, IP.key, 'probeRetiredPasswordRoute', { route: 'register' }), '閉じている経路 register が並んでいる').toEqual([])
@@ -472,7 +428,6 @@ describe('UC-015 本番が生きていることと秘密がそろっているこ
     it('問題が無い入力と、名前を持たない問題だけの入力では、機械向けの行を出さない', () => {
       expect(machineLine(run('pass')), '問題が無いのに機械向けの行を出した').toBeUndefined()
       expect(machineLine(run('unnamedOnly')), '名前を持たない問題だけで機械向けの行を出した').toBeUndefined()
-      // 名前を持たない問題が挙がる入力であること（行を出さないのが、問題を見落としたせいでないこと）
       expect(run('unnamedOnly').out, '名前を持たない問題が人が読む一覧に挙がっていない').not.toEqual(run('pass').out)
     })
   })

@@ -1,13 +1,3 @@
-/** 弱点復習の出題の組み方（間違えた過去問を先に、残りを理解度の低い論点の過去問で埋める）。UC-004
- *
- *  どの過去問を出すかは回答の履歴と理解度の記録の時刻で決まる（BR-049・BR-050）ので、Node 標準の SQLite（node:sqlite）に
- *  `migrations/*.sql` を当てた実体を D1 の口で包んで渡す。叩くのは契約の startSession（POST /api/sessions、kind=review）だけで、
- *  組んだ出題の並びは表の定義の正本 `src/server/db/schema.ts` の session_questions を idx の順に読む。
- *  回答の履歴は時刻を決めて sessions・session_questions に直に置く（演習の回答の時刻は answered_at、模試は締めた finished_at）。
- *  理解度の記録は UC-003 の recordUnderstanding で残し、記録の時刻（progress.updated_at）を置き直す。
- *  学びは資格対策（ip）とロードマップ型（itc）。理解度の低い論点の側は、定着した問題の除外（REQ-052）に掛からないよう、
- *  まだ回答していない過去問で見る。 */
-
 import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
@@ -21,7 +11,6 @@ const MIGRATIONS_DIR = fileURLToPath(new URL('../../migrations/', import.meta.ur
 type Row = Record<string, unknown>
 const toParam = (v: unknown) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v)
 
-/** 実 SQLite を D1 の口で包む。 */
 function d1Of(db: DatabaseSync) {
   const statement = (sql: string, params: unknown[] = []) => ({
     bind: (...bound: unknown[]) => statement(sql, bound.map(toParam)),
@@ -101,7 +90,6 @@ function world(exam: 'ip' | 'itc'): World {
   return { db, env, questions: new Map(), topicOf: new Map(), number: 0, seq: 0, roadmap: exam === 'itc' }
 }
 
-/** 論点を置き、過去問を n 問紐づける（出題頻度＝n）。学ぶ順（sort_order）はロードマップ型だけが持つ。 */
 function topic(w: World, id: number, n: number) {
   w.db.prepare(
     'INSERT INTO topics (id, term, syllabus_item_id, is_new, explanation, detail, question_count, sort_order) VALUES (?, ?, 1, 0, ?, NULL, ?, ?)',
@@ -125,7 +113,6 @@ type Answer = { question: string; correct: boolean; at: number }
 const ok = (question: string, at: number): Answer => ({ question, correct: true, at })
 const ng = (question: string, at: number): Answer => ({ question, correct: false, at })
 
-/** 締めたテストと回答を置く。kind=mock は finishedAt が回答の時刻になる。 */
 function session(w: World, answers: Answer[], opts: { kind?: 'drill' | 'mock'; finishedAt?: number; who?: Who } = {}) {
   w.seq++
   const id = `s-${w.seq}`
@@ -155,14 +142,12 @@ async function headers(who: Who = ME) {
   return { Authorization: `Bearer ${await issueToken(SECRET, who)}`, 'Content-Type': 'application/json' }
 }
 
-/** 理解度の記録を残し（recordUnderstanding）、記録の時刻を at に置き直す。 */
 async function recordAt(w: World, topicId: number, status: number, at: number) {
   const res = await app.request(`/api/topics/${topicId}/progress`, { method: 'PUT', headers: await headers(), body: JSON.stringify({ status }) }, w.env)
   expect(res.status, `論点 ${topicId} に記録できない: ${await res.clone().text()}`).toBe(200)
   w.db.prepare('UPDATE progress SET updated_at = ? WHERE user_id = ? AND topic_id = ?').run(at, ME.id, topicId)
 }
 
-/** 弱点復習を始め（startSession）、組んだ出題の過去問を出題の順に返す。 */
 async function review(w: World, size: number): Promise<string[]> {
   const res = await app.request('/api/sessions', { method: 'POST', headers: await headers(), body: JSON.stringify({ kind: 'review', size }) }, w.env)
   expect(res.status, `弱点復習を始められない: ${await res.clone().text()}`).toBe(201)
@@ -186,7 +171,6 @@ describe('弱点復習の出題（POST /api/sessions。UC-004）', () => {
   it('模試で間違えた過去問の時刻は模試を締めた時刻で、回答した時刻ではない', async () => {
     const w = world('ip')
     for (const id of [111, 112]) topic(w, id, 1)
-    // 模試の誤答は D1 に回答して D3 に締めた。演習の誤答は D2
     session(w, [ng(q(w, 111), D1)], { kind: 'mock', finishedAt: D3 })
     session(w, [ng(q(w, 112), D2)])
     expect(await review(w, 2)).toEqual([q(w, 111), q(w, 112)])
@@ -196,7 +180,6 @@ describe('弱点復習の出題（POST /api/sessions。UC-004）', () => {
   it('同じ時刻に間違えた過去問どうし（同じ模試の誤答）は、出題の順で後に間違えた過去問を先にする', async () => {
     const w = world('ip')
     for (const id of [115, 116, 117]) topic(w, id, 1)
-    // 1 つの模試で 115 → 116 → 117 の順に誤答し、同じ時刻に締めた
     session(w, [ng(q(w, 115), D1), ng(q(w, 116), D1 + 60), ng(q(w, 117), D1 + 120)], { kind: 'mock', finishedAt: D2 })
     expect(await review(w, 3)).toEqual([q(w, 117), q(w, 116), q(w, 115)])
   })
@@ -205,7 +188,6 @@ describe('弱点復習の出題（POST /api/sessions。UC-004）', () => {
   it('同じ模試の誤答どうしは、過去問の ID の順ではなく出題の順で後に間違えた過去問を先にする', async () => {
     const w = world('ip')
     for (const id of [118, 119, 120]) topic(w, id, 1)
-    // 過去問の ID は論点 118・119・120 の順に小さい。模試では ID の大きい方から 120 → 119 → 118 の順に出題して誤答し、同じ時刻に締めた
     session(w, [ng(q(w, 120), D1), ng(q(w, 119), D1 + 60), ng(q(w, 118), D1 + 120)], { kind: 'mock', finishedAt: D2 })
     expect(await review(w, 3)).toEqual([q(w, 118), q(w, 119), q(w, 120)])
   })
@@ -214,7 +196,6 @@ describe('弱点復習の出題（POST /api/sessions。UC-004）', () => {
   it('同じ模試の誤答どうしは、回答した時刻の順ではなく出題の順で後に間違えた過去問を先にする', async () => {
     const w = world('ip')
     for (const id of [125, 126, 127]) topic(w, id, 1)
-    // 出題の順は 126 → 125 → 127。回答した時刻は出題の順と逆（126 が最も遅い）。過去問の ID の順（125・126・127）とも違う
     session(w, [ng(q(w, 126), D1 + 120), ng(q(w, 125), D1 + 60), ng(q(w, 127), D1)], { kind: 'mock', finishedAt: D2 })
     expect(await review(w, 3)).toEqual([q(w, 127), q(w, 125), q(w, 126)])
   })
@@ -226,7 +207,6 @@ describe('弱点復習の出題（POST /api/sessions。UC-004）', () => {
     topic(w, 122, 1)
     topic(w, 123, 1)
     session(w, [ng(q(w, 121), D1)])
-    // 122 は正解した日が 2 日で理解（理解度の側にも入らない）
     session(w, [ok(q(w, 122), D1), ok(q(w, 122), D2)])
     session(w, [ng(q(w, 123), D2)], { who: OTHER })
     expect(await review(w, 10)).toEqual([q(w, 121)])
@@ -257,7 +237,6 @@ describe('弱点復習の出題（POST /api/sessions。UC-004）', () => {
   // @covers REQ-054#weak-by-frequency
   it('埋める側は、出題頻度の高い論点の過去問から取る', async () => {
     const w = world('ip')
-    // 出題頻度は 152(5) > 151(3) > 153(1)。ID の順とも記録した順とも違う
     topic(w, 151, 3)
     topic(w, 152, 5)
     topic(w, 153, 1)
@@ -272,7 +251,6 @@ describe('弱点復習の出題（POST /api/sessions。UC-004）', () => {
   // @covers REQ-054#weak-exam-judged-stage
   it('資格対策では、埋める側に入る論点を回答の履歴からの判定と本人の上書きで求めた段階（未理解・やや理解）で選ぶ', async () => {
     const w = world('ip')
-    // どの論点も 2 問で、0 番目に回答し、1 番目（未回答）が埋める側に入るかを見る
     const cases = [
       { id: 161, label: '判定で未理解（誤答）', weak: true },
       { id: 162, label: '判定でやや理解（正解 1 日）', weak: true },

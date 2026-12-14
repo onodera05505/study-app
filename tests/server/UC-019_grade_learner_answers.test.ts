@@ -5,11 +5,6 @@ import {
   type Json, type Run, type Workspace,
 } from './uc019_fixture'
 
-/** UC-019 学習者役の答えを採点する入口（gradeLearnerAnswers ＝ `python3 scripts/grade_learner.py`）の境界。
- *  周の写し（pack_cycle_<周>.json）は契約の PackSnapshot の形で直に置き、パックを作る入口には頼らない。
- *  観測するのは、標準出力の JSON と終了コード、学びの置き場の eval の下の周の結果（cycle_<周>.json）だけ。 */
-
-/** 手本の答え: t5-1 正解・t5-2 誤答・t2-1 正解・t9-1 未回答。単位 5 は「人に説明できる」、単位 9 は「分からなかった」。 */
 const BASE: Json = {
   answers: { 't5-1': 'イ', 't5-2': 'イ', 't2-1': 'ア' },
   units: [
@@ -18,12 +13,9 @@ const BASE: Json = {
   ],
 }
 const withUnits = (units: Json[], answers: Json = BASE.answers) => ({ answers, units })
-/** 全問正解の答え。 */
 const ALL_CORRECT = { 't5-1': 'イ', 't5-2': 'エ', 't2-1': 'ア', 't9-1': 'ウ' }
-/** 単位の参照（UnitRef）は任意の欄 confusing を持ちうるので、単位の ID と名前だけを比べる。 */
 const refs = (xs: Json[]) => xs.map((x) => ({ topic_id: x.topic_id, term: x.term }))
 
-/** 採点を止めたときの共通の観測: 終了 1・コード・その周の結果が残らない。 */
 function expectStopped(r: Run, ws: Workspace, code: string, cycle = 8, key = 'eng') {
   expect(r.status).toBe(1)
   expect(r.code, r.stdout).toBe(code)
@@ -304,7 +296,6 @@ describe('UC-019 学習者役の答えを採点する（gradeLearnerAnswers）',
   })
 
   describe('自己申告の読めない行（REQ-312）', () => {
-    /** 止まったことと周の結果が無いことを見て、挙がった行を index の順に、条件を並べ替えて返す。 */
     const rejects = (units: Json[], setup?: (ws: Workspace) => void) => {
       const { ws, r } = graded(withUnits(units), setup)
       expectStopped(r, ws, 'INVALID_INPUT')
@@ -401,7 +392,6 @@ describe('UC-019 学習者役の答えを採点する（gradeLearnerAnswers）',
   })
 
   describe('記録のずれの疑い（REQ-313）', () => {
-    /** 5 問の写し（周 9）。正解は ア・イ・ウ・エ・ア。 */
     const SHIFT_SNAPSHOT = {
       cycle: 9,
       units: SNAPSHOT_8.units,
@@ -656,14 +646,12 @@ describe('UC-019 学習者役の答えを採点する（gradeLearnerAnswers）',
   })
 
   describe('引数が契約の形の外（REQ-340）', () => {
-    /** 採点の前提（写し・答え・説明テストの採点）をそろえた作業場所。 */
     const ready = () => {
       const ws = makeWorkspace()
       prepareGrade(ws, BASE)
       ws.write('answers/explain_grade.json', { grades: { 単位五: 2 } })
       return { ws, before: ws.snapshotTree() }
     }
-    /** 断ったうえで、挙げた引数（BR-055 の並び）と、作業場所のファイルが 1 つも変わらないこと。 */
     const expectArgsRefused = (ws: Workspace, before: Record<string, string>, r: Run, names: string[]) => {
       expect(r.status, r.stdout + r.stderr).toBe(1)
       expect(r.code, r.stdout).toBe('INVALID_INPUT')

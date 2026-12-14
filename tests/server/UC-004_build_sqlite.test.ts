@@ -1,10 +1,3 @@
-/** 演習の出題の組み立てのうち、作ったテストの範囲の名前と問題数、定着した問題の除外、同一内容の件数を、
- *  契約 UC-004 の startSession（POST /api/sessions）と getCurrentQuestion（GET /api/sessions/:id/current）の境界で見る。UC-004
- *
- *  D1 は migrations を当てた本物の SQLite（sessions_sqlite_fixture.ts）。回答の履歴は時刻を決めて
- *  表の定義の正本 `src/server/db/schema.ts` の sessions・session_questions に直に置き、組んだ出題の並びは
- *  session_questions を idx の順に読む。定着の連続正解の回数は app_settings に置いた値を使う。 */
-
 import { afterEach, describe, expect, it } from 'vitest'
 import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
@@ -25,7 +18,6 @@ import {
 
 const FIELD = 'テクノロジ系'
 const EXAM = '2024r06'
-/** 定着とみなす連続正解の回数（app_settings.mastered_streak に置く値）。 */
 const STREAK = 2
 
 const jst = (d: number, h = 12) => Date.UTC(2026, 9, d, h - 9) / 1000
@@ -42,7 +34,6 @@ async function world(): Promise<World> {
 }
 
 let seq = 0
-/** 締めた演習を 1 つ置き、回答を並べる（correct が false なら誤答）。 */
 function answered(w: World, answers: { q: string; correct: boolean; at: number }[], user = USER) {
   seq++
   const id = `done-${seq}`
@@ -59,11 +50,9 @@ function answered(w: World, answers: { q: string; correct: boolean; at: number }
       .run(`${id}-${idx}`, id, a.q, idx, JSON.stringify({ text: '本文', choices: { ア: 'a', イ: 'b', ウ: 'c', エ: 'd' }, answer: 'ア', citation: '出典' }), a.correct ? 'ア' : 'イ', a.correct ? 1 : 2, a.at),
   )
 }
-/** 過去問 q を STREAK 回続けて正解し、定着した問題にする。 */
 const master = (w: World, q: string, fromDay = 1) =>
   answered(w, Array.from({ length: STREAK }, (_, i) => ({ q, correct: true, at: jst(fromDay + i) })))
 
-/** 理解度の記録を残し（UC-003 の recordUnderstanding）、記録の時刻を at に置き直す。 */
 async function recordAt(w: World, topicId: number, status: number, at: number) {
   const token = await issueToken(SECRET, { id: USER, name: '検査', role: 'MEMBER' })
   const res = await app.request(
@@ -75,7 +64,6 @@ async function recordAt(w: World, topicId: number, status: number, at: number) {
   w.db.prepare('UPDATE progress SET updated_at = ? WHERE user_id = ? AND topic_id = ?').run(at, USER, topicId)
 }
 
-/** テストを作り、組んだ出題の過去問を出題の順に返す。 */
 async function built(w: World, body: Record<string, unknown>): Promise<string[]> {
   const { id } = await startOk(w, body)
   return (w.db.prepare('SELECT question_id AS q FROM session_questions WHERE session_id = ? ORDER BY idx').all(id) as { q: string }[]).map((r) => r.q)
@@ -94,7 +82,6 @@ describe('演習の開始の範囲の名前と問題数（POST /api/sessions。U
     const topicId = topicOf(w, FIELD)
     const term = nameOf(w, 'SELECT term FROM topics WHERE id = ?', topicId)
     const middle = nameOf(w, 'SELECT middle FROM syllabus_items WHERE field = ?', FIELD)
-    // 弱点復習の範囲が空にならないよう、論点を未理解と記録しておく
     await recordAt(w, topicId, 1, jst(1))
     const cases: { body: Record<string, unknown>; name: RegExp }[] = [
       { body: { kind: 'drill', topicId, size: 10 }, name: new RegExp(term) },
@@ -107,10 +94,8 @@ describe('演習の開始の範囲の名前と問題数（POST /api/sessions。U
       expect(created.kind, JSON.stringify(body)).toBe(body.kind)
       expect(created.scopeLabel, `${JSON.stringify(body)} の範囲の名前`).toMatch(name)
       expect(created.questionCount, `${JSON.stringify(body)} の問題数`).toBe(body.size)
-      // 次の種別を始められるよう、作ったテストを締める
       expect((await (await as(w)).finish(created.id)).status).toBe(200)
     }
-    // 範囲の過去問が頼んだ問題数より少ないときは、実際に組めた数を問題数として返す
     const few = await world()
     seedQuestions(few, EXAM, 7, FIELD)
     expect((await startOk(few, { kind: 'field', field: FIELD, size: 20 })).questionCount).toBe(7)
@@ -120,7 +105,6 @@ describe('演習の開始の範囲の名前と問題数（POST /api/sessions。U
 describe('定着した問題の除外（POST /api/sessions。UC-004）', () => {
   // @covers REQ-052#mastered-excluded
   it('論点ドリル・分野別演習・単元演習・弱点復習・ランダム構成の模試で、定着した問題は出題から外す', async () => {
-    /** 1 つの論点に 3 問。0 番目は誤答（弱点復習の間違えた側）、1 番目は定着、2 番目は未回答。論点は判定で未理解。 */
     async function seeded() {
       const w = await world()
       const qs = seedQuestions(w, EXAM, 3, FIELD)
@@ -149,7 +133,6 @@ describe('定着した問題の除外（POST /api/sessions。UC-004）', () => {
     master(byField, only)
     expect(await built(byField, { kind: 'field', field: FIELD, size: 10 })).toEqual([only])
 
-    /** 間違えた側の w（誤答のあと定着）と、理解度の低い論点の側の k。 */
     async function review(masterK: boolean) {
       const r = await world()
       const [w] = seedQuestions(r, EXAM, 1, FIELD)
@@ -178,7 +161,6 @@ describe('同一内容の件数（GET /api/sessions/:id/current。UC-004）', ()
         .run(id, exam, exam, n, '同じ本文', JSON.stringify({ ア: 'a', イ: 'b', ウ: 'c', エ: 'd' }), 'ア', citation, 'ck-same')
     put('2020r02o-q9', '2020r02o', 9, '出典：令和2年10月 問9')
     put('2016h28h-q1', '2016h28h', 1, '出典：平成28年春 問1')
-    // 範囲に入るのは誤答した新しい回だけ。古い回は論点に紐づかず、範囲に入らない
     w.db.prepare('INSERT INTO topic_questions (topic_id, question_id, is_primary) VALUES (?, ?, 1)').run(topicId, '2020r02o-q9')
     answered(w, [{ q: '2020r02o-q9', correct: false, at: jst(1) }])
     answered(w, [{ q: '2016h28h-q1', correct: false, at: jst(1) }], OTHER)

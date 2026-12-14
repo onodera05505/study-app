@@ -1,10 +1,3 @@
-/** UC-008 模試の、回答の応答・残り時間の秒の丸め・ランダム構成で問題数に届かないときの出題。
- *
- *  叩くのは契約の操作の入口だけ（UC-004 の startSession ＝ POST /api/sessions、getCurrentQuestion ＝
- *  GET /api/sessions/:id/current、answerQuestion ＝ POST /api/sessions/:id/answer。模試も同じ経路）。
- *  D1 は migrations を当てた本物の SQLite（sessions_sqlite_fixture.ts）。学びごとの値（1 回の問題数・
- *  制限時間・分野）は登録簿から引き、テストは値を持たない（BR-005）。 */
-
 import { describe, expect, it } from 'vitest'
 import {
   CORRECT,
@@ -28,7 +21,6 @@ const REG = REGISTRY[LEARNING]
 const LIMIT = REG.mockMinutes * 60
 const EXAM = '2024r06'
 
-/** 回 EXAM に count 問を持つ学びと、その回の模試。 */
 async function mockOf(count: number) {
   const w = await openWorld(LEARNING)
   seedQuestions(w, EXAM, count, REG.fields[0])
@@ -39,7 +31,6 @@ async function mockOf(count: number) {
 describe('模試の回答の応答（POST /api/sessions/:id/answer。UC-008）', () => {
   // @covers REQ-343#no-verdict-in-answer
   it('模試で回答を受け付けた応答には、正解を選んでも誤答を選んでも、正誤・正解・問題解説が入らない', async () => {
-    // 空振り対策: 同じ学びの演習の応答には正誤と正解が入る（この経路が採点の結果を返せる）
     const drill = await openWorld(LEARNING)
     seedQuestions(drill, EXAM, 2, REG.fields[0])
     const d = await startOk(drill, { kind: 'drill', topicId: topicOf(drill, REG.fields[0]) })
@@ -81,7 +72,6 @@ describe('模試の回答の応答（POST /api/sessions/:id/answer。UC-008）',
 describe('制限時間のあるテストの残り時間の秒（GET /api/sessions/:id/current。UC-008）', () => {
   const START = 1_759_276_800
 
-  /** 開始から elapsedMs ミリ秒の「いま」で現在の問題を取る。 */
   async function remainingAt(elapsedMs: number) {
     const { w, created } = await mockOf(3)
     setStartedAt(w, created.id, START)
@@ -114,7 +104,6 @@ describe('制限時間のあるテストの残り時間の秒（GET /api/session
   })
 })
 
-/** 登録簿の分野と分野の付いていない過去問の数を与えた、ランダム構成の模試の学び。入れた過去問の ID を返す。 */
 async function randomPool(perField: number[], unclassified: number): Promise<{ w: World; ids: string[] }> {
   const w = await openWorld(LEARNING)
   const ids: string[] = []

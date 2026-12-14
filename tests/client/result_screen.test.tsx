@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** UC-008 模試（通し受験）の結果の画面（合否の目安と基準・分野別の表・間違えた問題の振り返り・時間切れの案内・同一内容の印）。
- *  出典と「一部改変」は tests/client/screens.test.tsx が見る。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -77,7 +74,6 @@ const DRILL = (over: Record<string, unknown> = {}) =>
     ...over,
   })
 
-/** 1 件のテストの中で応答を替えて描き直すので、毎回根を捨てて作り直す（描き直しで取り直させる）。 */
 async function draw() {
   await act(async () => {
     root.unmount()
@@ -146,7 +142,6 @@ describe('結果の画面', () => {
     await draw()
     expect(text()).toContain('問題文その1')
     expect(text(), 'はじめから正解した問題も出ている').not.toContain('問題文その2')
-    // 自分の解答（イ）と正解（ア）
     expect(text()).toContain('ア')
     expect(text()).toContain('イ')
     expect(els('a').map((a) => a.getAttribute('href')), '論点への導線が無い').toContain('/topics/12')
@@ -171,7 +166,6 @@ describe('結果の画面', () => {
   // @covers REQ-249#sourced-exam-result-no-marks
   it('公開回の通し受験では同一内容の印を出さず、演習では出す', async () => {
     const asked2 = { timesAsked: 2, otherCitations: ['出典：平成28年度 春期 ITパスポート試験 問1'] }
-    // 印に出る他の出典は、先頭の「出典：」を外した形で並ぶ
     const OTHER = '平成28年度 春期 ITパスポート試験 問1'
     stubApi(RESULT({ items: [ITEM(asked2)] }))
     await draw()

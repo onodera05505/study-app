@@ -1,14 +1,6 @@
 // @vitest-environment jsdom
-/** 画面の起動の入口（index.html が読み込む src/client/main.tsx）を通して、ブラウザの場所から画面を出す。
- *  ほかの画面のテストは画面全体の部品を経路の器に入れて描くので、起動の入口そのものは通らない。
- *  ここでは index.html と同じ根（#root）を置き、ブラウザの場所を資格対策だけの画面の場所にしてから入口を読み込む。
- *
- *  対象は読み込み時に決まる（VITE_EXAM）ので、ロードマップ型（itc）にしてから読み込む。
- *  API は fetch の偽物で答える（形は tests/client/app_nav.test.tsx と同じ）。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-/** ロードマップ型の単位（ロードマップの画面が出たことの目印）。 */
 const UNIT_TERM = '1 日目の単位の名前'
 
 function stubApi() {
@@ -25,13 +17,11 @@ function stubApi() {
   })
 }
 
-/** name を持つトークン（画面は中身だけを見る）。 */
 function jwtWith(payload: Record<string, unknown>): string {
   const b64 = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   return `${b64('{"alg":"HS256"}')}.${b64(JSON.stringify(payload))}.sig`
 }
 
-/** 画面に text が出るまで待つ（起動の入口は描く完了を知らせないので、少しずつ待つ）。 */
 async function waitFor(pred: () => boolean, ms = 3000) {
   const end = Date.now() + ms
   while (!pred() && Date.now() < end) await new Promise((r) => setTimeout(r, 20))

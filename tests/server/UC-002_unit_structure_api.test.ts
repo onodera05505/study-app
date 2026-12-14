@@ -1,9 +1,3 @@
-/** 論点の一覧（listTopics ＝ GET /api/topics）と論点の教材（getTopicDetail ＝ GET /api/topics/{id}）の、
- *  単元の構成に沿った並び・まとまり・前提の論点・出題回数の印（UC-002）。
- *
- *  学びの写しは UC-002_sqlite_fixture.ts。学びの種類は資格対策（EXAM=ip）、ロードマップ型は itc。
- *  並びは論点の ID の列で比べる（ID の順・出題頻度の順・小項目の順と、期待する並びが違うように置いてある）。 */
-
 import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PLAN12, PREREQUISITES, envOf, getOk, migrated, seed, termOf, type Json } from './UC-002_sqlite_fixture'
@@ -28,7 +22,6 @@ describe('単元を選んだときの論点の並び（GET /api/topics。UC-002�
     expect(ids(body.topics), '単元の構成の順（まとまり 1 の 430・410・420 → まとまり 2 の 405・440）でない').toEqual([
       430, 410, 420, 405, 440,
     ])
-    // 既定の並べ替えも同じ並び
     const byDefault = await getOk(envOf(db), '/api/topics?middleNo=12')
     expect(ids(byDefault.topics), '並べ替えを省いた求めが単元の構成の順でない').toEqual([430, 410, 420, 405, 440])
   })
@@ -37,7 +30,6 @@ describe('単元を選んだときの論点の並び（GET /api/topics。UC-002�
   it('単元の構成を持たない単元では、小項目の番号の順に、小項目の中は出題頻度の降順、同じ頻度は論点の ID の順に並べる', async () => {
     seed(db)
     const body = await getOk(envOf(db), '/api/topics?middleNo=7&sort=structure')
-    // 小項目 1: 502（4）→ 501（2）→ 503（2。501 と同じ頻度で ID が後）、小項目 2: 499（9）
     expect(ids(body.topics)).toEqual([502, 501, 503, 499])
   })
 })
@@ -45,7 +37,6 @@ describe('単元を選んだときの論点の並び（GET /api/topics。UC-002�
 describe('理解度の絞り込みを選び直したときの並び（GET /api/topics。UC-002）', () => {
   // @covers REQ-021#order-kept
   it('理解度で絞った一覧も、残った論点を単元の構成の順のまま返す', async () => {
-    // 410 を理解（3）と記録する。ほかは未（回答も記録も無い）
     seed(db, { 410: 3 })
     const body = await getOk(envOf(db), '/api/topics?middleNo=12&sort=structure&status=0,1,2')
     expect(ids(body.topics), '理解の 410 を除いた残りが単元の構成の順でない').toEqual([430, 420, 405, 440])
@@ -137,7 +128,6 @@ describe('前提の論点（GET /api/topics/{id}。UC-002）', () => {
       body.prerequisites.map((p: Json) => [p.id, p.term]),
       '前提の論点が単元の構成に書かれた順（430 → 410）でない',
     ).toEqual(PREREQUISITES[420].map((id) => [id, termOf(id)]))
-    // 別の単元の論点を前提に持つ論点
     const other = await getOk(envOf(db), '/api/topics/405')
     expect(other.prerequisites.map((p: Json) => [p.id, p.term])).toEqual([[502, termOf(502)]])
   })
@@ -148,7 +138,6 @@ describe('論点を選んだときの他の論点（GET /api/topics/{id}。UC-00
   it('単元の構成を持つ単元では、同じまとまりの他の論点を学ぶ順に返し、同じ小項目でも別のまとまりの論点は返さない', async () => {
     seed(db)
     const body = await getOk(envOf(db), '/api/topics/410')
-    // 410 はまとまり 1（430・410・420）。440 は 410 と同じ小項目 3 だがまとまり 2
     expect(ids(body.siblings)).toEqual([430, 420])
   })
 
@@ -156,7 +145,6 @@ describe('論点を選んだときの他の論点（GET /api/topics/{id}。UC-00
   it('単元の構成を持たない単元では、同じ小項目の他の論点を出題頻度の降順、同じ頻度は ID の順に返す', async () => {
     seed(db)
     const body = await getOk(envOf(db), '/api/topics/503')
-    // 503 の小項目 1 には 502（4）・501（2）・503（2）。499 は小項目 2
     expect(ids(body.siblings)).toEqual([502, 501])
   })
 })

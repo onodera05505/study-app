@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/** 過去問を出す 3 つの画面（論点の学習・出題・結果）に出典が出て、改変した問題に
- *  「一部改変」が併記されることを見る（BR-027）。
- *
- *  サーバの応答をそのまま出す所なので、fetch を偽物にして本物の React で描く。
- *  出典は API が組み立てた文字列（citation）として来て、改変の印は modified。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -18,12 +12,9 @@ let root: Root
 
 const text = () => container.textContent ?? ''
 
-/** 出典の文字列。年度ラベル「令和6年度」・試験名「ITパスポート試験」・問番号 8。 */
 const CITATION = '出典：令和6年度 ITパスポート試験 問8'
-/** 年度ラベルの内部コード。画面にこれが出たら年度ラベルが素通しになっている。 */
 const EXAM_CODE = '2024r06'
 
-/** path ごとに返す JSON を決める偽の fetch（screens.test.tsx と同じ作法）。 */
 function stubApi(bodyOf: (url: string) => unknown) {
   vi.stubGlobal('fetch', async (url: string) => ({
     ok: true,
@@ -33,7 +24,6 @@ function stubApi(bodyOf: (url: string) => unknown) {
   }))
 }
 
-/** 1 件のテストの中で応答を替えて描き直すので、毎回捨ててから描く（描き直しでは取り直さない）。 */
 async function draw(node: ReactNode, entry: string) {
   await act(async () => {
     root.render(null)
@@ -62,10 +52,6 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-// ---------------------------------------------------------------- 応答の偽物
-
-/** GET /api/topics/:id の応答（契約 getTopicDetail の形。過去問 1 件）。modified は 0/1。
- *  過去問の ID は回の内部コードを含む（画面に内部コードが漏れないことを見る材料）。 */
 const topicDetail = (modified: 0 | 1) => ({
   topic: {
     id: 12,
@@ -109,7 +95,6 @@ const topicDetail = (modified: 0 | 1) => ({
   neighbors: null,
 })
 
-/** 出題中の 1 問（GET /api/sessions/:id/current 相当）。modified は真偽値。 */
 const sessionQuestion = (modified: boolean) => ({
   session: {
     id: 's1',
@@ -135,7 +120,6 @@ const sessionQuestion = (modified: boolean) => ({
   finished: false,
 })
 
-/** 結果（GET /api/sessions/:id 相当）。既定で「間違えた問題だけ」に出る 1 問。 */
 const result = (modified: boolean) => ({
   session: { kind: 'mock', scopeLabel: '令和6年度', questionCount: 1, sourceExam: EXAM_CODE },
   overall: { total: 1, correct: 0, pct: 0 },
@@ -166,7 +150,6 @@ const result = (modified: boolean) => ({
   ],
 })
 
-/** 用語集だけ別に返し、あとは画面が見ている本体を返す（画面ごとに 1 種類しか取りに行かない）。 */
 const only = (body: unknown) => (url: string) =>
   url.includes('/glossary') ? { glossary: [] } : body
 
@@ -180,7 +163,6 @@ describe('論点の学習画面の出典（UC-002）', () => {
   it('紐づく過去問ごとに「出典：<年度ラベル> <試験名> 問N」が出る', async () => {
     await drawTopic(0)
     expect(text()).toContain(CITATION)
-    // 年度ラベルが内部コード（2024r06）のまま出ていない
     expect(text()).not.toContain(EXAM_CODE)
   })
 
