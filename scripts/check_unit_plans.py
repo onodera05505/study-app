@@ -86,7 +86,6 @@ def _load(p: Path):
 
 
 # @implements REQ-579
-# @operation UC-024#readSyllabusUnits
 def read_syllabus_units(*, path: str) -> dict:
     """学びのシラバスの小項目の並び（契約の readSyllabusUnits の response）。無ければ NOT_FOUND、
     JSON でないか小項目が番号・単元の番号・単元の名前を持たなければ INVALID_INPUT。"""
@@ -103,7 +102,6 @@ def read_syllabus_units(*, path: str) -> dict:
 
 
 # @implements REQ-579
-# @operation UC-024#readTopicUnits
 def read_topic_units(*, path: str) -> dict:
     """学びの論点の一覧（契約の readTopicUnits の response）。無ければ NOT_FOUND、
     JSON でないか論点が番号・名前・小項目を持たなければ INVALID_INPUT。"""
@@ -486,7 +484,6 @@ def _plan_files(d: Path) -> list[Path]:
 
 
 # @implements REQ-579, REQ-444
-# @operation UC-024#readUnitPlan
 def read_unit_plan(*, path: str) -> dict:
     """1 単元の単元の構成（契約の readUnitPlan の response。形は UnitPlanFields）。無ければ NOT_FOUND、JSON でないか欄の型か欄の名前が
     契約の UnitPlanFields と合わなければ INVALID_INPUT を渡す。INVALID_INPUT の失敗の findings は、門がそのファイルを
@@ -581,7 +578,6 @@ def tool_error(e: Refused) -> str:
 
 
 # @implements UC-024, REQ-442, REQ-443
-# @operation UC-024#checkUnitPlans
 def main() -> int:
     ap = argparse.ArgumentParser(description="資格対策の学びの単元の構成を教材の門にかける")
     ap.add_argument("--data", required=True, help="学びの置き場（例 data/ip）")

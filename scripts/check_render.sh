@@ -19,7 +19,6 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-# @operation UC-027#checkRender
 # @implements BR-025, REQ-471, REQ-487
 main() {
   local EXAM="${1:-ip}"

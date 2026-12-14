@@ -96,14 +96,12 @@ def _write_new(path: str, body: dict) -> dict:
 
 
 # @implements REQ-464, REQ-579
-# @operation UC-026#writeUnitInput
 def write_unit_input(*, path: str, unit_no: int, unit: str, field: str, major: str, topics: list[dict]) -> dict:
     """1 単元の単元の入力の束を新しいファイルとして書き出す（契約の writeUnitInput）。"""
     return _write_new(path, {"unit_no": unit_no, "unit": unit, "field": field, "major": major, "topics": topics})
 
 
 # @implements REQ-464, REQ-579
-# @operation UC-026#writeRewriteBundle
 def write_rewrite_bundle(*, path: str, bundle: str, unit_no: int, unit: str, overview: str, group: dict,
                          groups_in_unit: list[dict], owners: list[dict], topics: list[dict]) -> dict:
     """1 つのまとまりの書き直しの束を新しいファイルとして書き出す（契約の writeRewriteBundle）。"""
@@ -332,8 +330,6 @@ def _parse_args() -> argparse.Namespace:
 
 
 # @implements UC-026, REQ-461, REQ-462
-# @operation UC-026#buildUnitInputs
-# @operation UC-026#buildRewriteBundles
 def main() -> int:
     args = _parse_args()
     try:

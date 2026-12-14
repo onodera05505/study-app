@@ -48,7 +48,6 @@ refuse() {
 
 # 断るとき（第 2 引数の誤り・登録簿に無い学び・投入が無い）は、門も控えも回さず保存先に何も流さずに終了コード 1 で終える。
 # 第 2 引数は学びより先に見る（契約 seedRemote の errors の順）。
-# @operation UC-032#seedRemote
 # @implements REQ-564, REQ-552
 main() {
   local exam="${1:-}" where="--remote"

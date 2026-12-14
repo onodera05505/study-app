@@ -132,7 +132,6 @@ def _question_values(sql: str) -> list[dict]:
     return _insert_rows(sql, "past_questions")
 
 
-# @operation UC-027#checkSeed
 # @implements REQ-531, REQ-487, BR-032
 def main() -> int:
     ap = argparse.ArgumentParser()

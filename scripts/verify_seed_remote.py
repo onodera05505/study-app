@@ -119,7 +119,6 @@ def _result(code: int) -> int:
     return code
 
 
-# @operation UC-027#verifySeedRemote
 # @implements REQ-487, REQ-489
 def main() -> int:
     ap = argparse.ArgumentParser()

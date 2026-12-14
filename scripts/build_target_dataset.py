@@ -71,7 +71,6 @@ def dataset_refusal(d: Path, registered: set[str]) -> tuple[str, str] | None:
 
 
 # @implements REQ-414, REQ-422, REQ-571
-# @operation UC-030#buildTargetDataset
 def main() -> int:
     ap = argparse.ArgumentParser(); ap.add_argument("--data", default="data/itc", type=Path)
     a = ap.parse_args(); d = a.data; key = d.name

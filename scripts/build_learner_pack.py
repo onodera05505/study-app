@@ -85,7 +85,6 @@ def roadmap_units(d: Path) -> tuple[dict, list[dict]]:
 
 
 # @implements REQ-358, REQ-579
-# @operation UC-019#readDeliveredBody
 def read_delivered_body(*, data: str) -> dict:
     """配る本文（契約の readDeliveredBody）。投入と同じく教材の世代を古い順（material_generations.generation_dirs）に、
     世代の中はファイル名の順に読み、論点ごとに後の物を選んで materials に並べる。契約の教材の世代の形（JSON で、どの行も
@@ -146,7 +145,6 @@ def check_figure_lines(units: list[dict], bodies: dict[int, dict]) -> None:
 
 
 # @implements REQ-320, REQ-579
-# @operation UC-019#readFigure
 def read_figure(*, src: str, root: str | None = None) -> dict:
     """配る本文の図の行が指す画像（契約の readFigure）。画像は置き場の根（root。無ければ作業ディレクトリ）の public の下の
     src と同じパスにあり、そのパスを file で返す。無ければ NOT_FOUND の失敗を渡す。"""
@@ -219,7 +217,6 @@ def draw_figures(out: Path, figures: dict[str, Path], timeout: int) -> tuple[set
 
 
 # @implements REQ-306, REQ-579
-# @operation UC-019#writePackFigure
 def write_pack_figure(*, out: str, file: str, target: str, renderTimeoutSeconds: int) -> dict:
     """図 1 つを PNG に描いてパックの中の target に置く（契約の writePackFigure。元が PNG ならそのまま写す）。
     図が XML として整わないか、待ち時間の上限のうちに描けなければ INTERNAL の失敗を渡す。"""
@@ -271,7 +268,6 @@ def render_svgs(jobs: list[dict], timeout: int = RENDER_TIMEOUT_SECONDS) -> set[
 
 
 # @implements REQ-305, REQ-579
-# @operation UC-019#writePackUnit
 def write_pack_unit(*, out: str, file: str, topic_id: int, term: str, field: str, middle: str,
                     explanation: str, detail: str) -> dict:
     """単位のファイル（契約の writePackUnit）を out の下の file に書く。explanation と detail は図の行がパックの中を指す本文。
@@ -320,7 +316,6 @@ ANSWER_FORMAT = {"answers": {}, "units": [{"topic_id": 1, "minutes": 5, "underst
 
 
 # @implements REQ-304, REQ-579
-# @operation UC-019#writePackRoadmap
 def write_pack_roadmap(*, out: str, units: list[dict], target: str | None = None) -> dict:
     """パックの一覧 roadmap.md（契約の writePackRoadmap）を書く。units は学ぶ順で、各行が回の見出しの語 round と単位のファイル file を持つ。
     target は一覧の題に添える学びの名前（ロードマップの target）で、省略すると題に名前を添えない。出力先が無ければ作る。"""
@@ -339,7 +334,6 @@ def write_pack_roadmap(*, out: str, units: list[dict], target: str | None = None
 
 
 # @implements REQ-304, REQ-579
-# @operation UC-019#writePackQuiz
 def write_pack_quiz(*, out: str, answerFormat: dict, questions: list[dict]) -> dict:
     """確認問題のファイル quiz.md（契約の writePackQuiz）を、答えと自己申告の書き方 answerFormat を先頭に添えて書く。出力先が無ければ作る。"""
     q = ["# 確認問題（各単位を読んだ直後に答える）", "",
@@ -358,7 +352,6 @@ def write_pack_quiz(*, out: str, answerFormat: dict, questions: list[dict]) -> d
 
 
 # @implements REQ-304, REQ-579
-# @operation UC-019#writePackExplain
 def write_pack_explain(*, out: str, terms: list[str]) -> dict:
     """説明テストのファイル explain.md（契約の writePackExplain）を書く。出力先が無ければ作る。"""
     e = ["# 説明テスト（全部読み終えた後、教材を読み返さずに書く）", "",
@@ -382,7 +375,6 @@ def write_roadmap_quiz_explain(out: Path, rm: dict, units: list[dict], spec: dic
 
 
 # @implements REQ-335, REQ-579
-# @operation UC-019#readExplainTerms
 def read_explain_terms(*, data: str) -> dict:
     """説明テストの語の一覧（契約の readExplainTerms。学びの置き場の explain_terms.json の terms）。無ければ NOT_FOUND、
     JSON として読めないか語の行の形を満たさなければ INVALID_INPUT の失敗を渡す。"""
@@ -460,7 +452,6 @@ def discard_pack(out: Path, created: list[Path]) -> None:
 
 
 # @implements REQ-355, REQ-579
-# @operation UC-019#writePackSnapshot
 def write_pack_snapshot(*, data: str, snapshot: dict) -> dict:
     """その周の写し（契約の writePackSnapshot）を排他の作成で書く。その周の写しが既にあれば（作る間にほかの呼び出しが
     書いた物を含む）、写しを書き換えずに CONFLICT の失敗を渡す。"""
@@ -477,7 +468,6 @@ def keep_snapshot(d: Path, snapshot: dict) -> Path:
 
 
 # @implements UC-019, REQ-340
-# @operation UC-019#buildLearnerPack
 def main() -> dict:
     a = contract_args("build_learner_pack.py", {"data": "data", "cycle": "cycle", "out": "text"}, ("data", "cycle", "out"))
     d, key, t = roadmap_learning(a.data)

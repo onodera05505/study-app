@@ -182,7 +182,6 @@ def place_figures(m: dict, spec: dict, spec_name: str, exam: str, public: Path, 
     return ex, det, len(figs)
 
 
-# @operation UC-027#attachMaterialFigures
 # @implements REQ-471, REQ-487
 def main() -> int:
     ap = argparse.ArgumentParser()

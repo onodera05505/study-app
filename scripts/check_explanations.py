@@ -48,7 +48,6 @@ def _read_json(path: str):
         raise Refused(CODE.INVALID_INPUT, f"{path} が JSON として読めない")
 
 
-# @operation UC-022#readLearningKind
 def read_learning_kind(*, learning: str) -> dict:
     """登録簿（src/shared/targets.json）のその学びの種類（exam が資格対策）。登録簿に無ければ NOT_FOUND。"""
     try:
@@ -61,7 +60,6 @@ def read_learning_kind(*, learning: str) -> dict:
     return {"kind": "roadmap" if entry.get("kind") == "roadmap" or entry.get("roadmap") is True else "exam"}
 
 
-# @operation UC-022#readExplanationBundle
 def read_explanation_bundle(*, path: str) -> dict:
     """問題解説の入力の束 1 つ（topics[].questions[] の question_id と content_key）。形として読めなければ INVALID_INPUT。"""
     try:
@@ -79,7 +77,6 @@ def read_explanation_bundle(*, path: str) -> dict:
     return {"topics": topics}
 
 
-# @operation UC-022#readExplanations
 def read_explanations(*, path: str) -> dict:
     """書き手が書いた問題解説のファイル 1 つ。無ければ NOT_FOUND、問題解説の並び（explanations。行は object）として読めなければ
     INVALID_INPUT。行の欄の欠けと空は門が必須の要素として見る。"""
@@ -90,7 +87,6 @@ def read_explanations(*, path: str) -> dict:
     return {"explanations": xs}
 
 
-# @operation UC-022#readAnswerKeys
 def read_answer_keys(*, path: str) -> dict:
     """正解表（回 → 問番号（文字列）→ 正解）。無ければ NOT_FOUND、JSON として読めないか、回の値が object でないか、
     正解が文字列でなければ INVALID_INPUT。"""
@@ -101,7 +97,6 @@ def read_answer_keys(*, path: str) -> dict:
     return {k: v for k, v in doc.items() if not k.startswith("_")}
 
 
-# @operation UC-022#readPastQuestions
 def read_past_questions(*, path: str) -> dict:
     """1 回分の過去問（exam と questions[].number・text・choices）。無ければ NOT_FOUND、形として読めなければ INVALID_INPUT。"""
     doc = _read_json(path)
@@ -112,7 +107,6 @@ def read_past_questions(*, path: str) -> dict:
     return {"exam": doc["exam"], "questions": qs}
 
 
-# @operation UC-022#readTopics
 def read_topics(*, path: str) -> dict:
     """論点の一覧（id・term・aliases）。無ければ NOT_FOUND、形として読めなければ INVALID_INPUT。"""
     doc = _read_json(path)
@@ -122,7 +116,6 @@ def read_topics(*, path: str) -> dict:
     return {"topics": ts}
 
 
-# @operation UC-022#readTopicAliases
 def read_topic_aliases(*, path: str) -> dict:
     """論点の別名の表（別名 → 論点の名前か別名。「_」で始まる鍵と、値が文字列でない行は使わない）。
     無ければ NOT_FOUND（別名を使わない）、形として読めなければ INVALID_INPUT。"""
@@ -132,7 +125,6 @@ def read_topic_aliases(*, path: str) -> dict:
     return {k: v for k, v in doc.items() if not k.startswith("_") and isinstance(v, str)}
 
 
-# @operation UC-022#readMaterialFile
 def read_material_file(*, path: str) -> dict:
     """教材の世代の置き場の 1 つのファイルの教材。無ければ NOT_FOUND、JSON として読めないか論点の ID を持たない教材があれば INVALID_INPUT。"""
     doc = _read_json(path)
@@ -142,7 +134,6 @@ def read_material_file(*, path: str) -> dict:
     return {"materials": ms}
 
 
-# @operation UC-022#readGlossaryOverrides
 def read_glossary_overrides(*, path: str) -> dict:
     """用語の上書き（用語 → 説明。「_」で始まる鍵は使わない）。無ければ NOT_FOUND（上書きを使わない）、形として読めなければ INVALID_INPUT。"""
     doc = _read_json(path)
@@ -178,7 +169,6 @@ def refuse(code: str, reason: str) -> int:
     return 2
 
 
-# @operation UC-022#checkExplanations
 def main() -> int:
     ap = RefusingArgumentParser(allow_abbrev=False)
     ap.add_argument("--data", default="data/ip")

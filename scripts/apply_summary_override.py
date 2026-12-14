@@ -16,7 +16,6 @@ from tool_refusal import CODE, tool_error_line  # noqa: E402
 
 
 # @implements REQ-435, REQ-571
-# @operation UC-030#applySummaryOverride
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True); ap.add_argument("--id", required=True, action="append", type=int, dest="ids")

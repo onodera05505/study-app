@@ -120,7 +120,6 @@ def check_empty_lists(client: Path, errors: list[str]) -> int:
     return n
 
 
-# @operation UC-032#checkSource
 # @implements REQ-549, REQ-571
 def main() -> int:
     root = Path(__file__).resolve().parent.parent

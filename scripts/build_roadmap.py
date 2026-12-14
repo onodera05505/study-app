@@ -245,7 +245,6 @@ def candidates_missing(d: Path) -> str | None:
 
 
 # @implements REQ-430, REQ-434, REQ-437, REQ-571
-# @operation UC-030#buildRoadmap
 def main() -> int:
     ap = argparse.ArgumentParser(); ap.add_argument("--data", required=True); ap.add_argument("--max", type=int, default=40); ap.add_argument("--per-day", type=int, default=3); ap.add_argument("--min-per-goal", type=int, default=4)
     ap.add_argument("--out", default=None, help="roadmap.json と material_bundles/ の書き先（既定は --data）")

@@ -1,89 +1,108 @@
-/**
- * 道具の中の読み書きの操作（契約の `transport: local-store`・`direction: outbound` の `read…`・`write…`）を、
- * Python の関数として呼ぶ橋。入口の規則は CLAUDE.md の「操作 → 入口」の「道具の中の読み書き」の行と ADR-0013。
- *
- * 使い方（受け持ち `handlers/UC-nnn.io.ts` から）:
- * ```ts
- * import { callOperation, pyAnswer } from '../kit/py'
- * readUnitPlan: async (line) =>
- *   inShadow(async (shadow) => {
- *     await writePlan(shadow, 'ip', ...)                       // 前提のファイルを影の根に置く
- *     return pyAnswer(await callOperation(line.uc, line.operation, line.request, { cwd: shadow.root }))
- *   }),
- * ```
- * - callOperation(uc, operation, request, { cwd, env?, timeoutMs? }):
- *   `scripts/` の中で `@operation <uc>#<operation>` の注釈の行を持つファイルを引き（1 操作に 1 か所。0 か 2 か所以上なら
- *   Unanswerable を投げる）、そのファイルの最上位の関数（操作名を snake_case にした名前）を、request の項目をその名前のまま
- *   キーワード引数にして呼ぶ。Python は cwd を作業ディレクトリにして子プロセスで起こす（契約のパスは相対なら作業ディレクトリが起点）。
- *   環境変数は既定で親のものをそのまま引き継ぐ。子プロセスは kit/tool.ts の runTool で回すので、受け持ちは `parallel: true` にする。
- *   返すのは `{ value }`（関数の返り値）か `{ code }`（投げられた値の `code`。ADR-0012 の鍵）。
- *   名前を持たない失敗（`code` が文字列でない例外・SystemExit・関数が無い・返り値が JSON にできない）は Unanswerable を投げる。
- * - pyAnswer(result): `{ value }` がオブジェクトならそのまま `{ response }`、`{ code }` なら `{ error }`。値を作らない・寄せない。
- * - pythonEntry(uc, operation): 呼ぶファイルと関数の名前だけを引く（注釈の表はプロセスに 1 回だけ読む）。
- * - 関数が標準出力に書いた物は標準エラーへ回し、答えは別の行で受け取るので、関数の出力と混ざらない。
- */
-
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { Unanswerable, type Answer } from './protocol'
 import { REPO_ROOT, runTool } from './tool'
 
-/** 関数を呼んだ結果。 */
 export type PyResult = { value: unknown } | { code: string }
 
-/** 呼ぶ先（リポジトリの根からの相対のファイルと関数の名前）。 */
 export type PyEntry = { file: string; func: string }
 
-const SCRIPTS = join(REPO_ROOT, 'scripts')
-const ANNOTATION = /@operation\s+(UC-\d+#[A-Za-z][A-Za-z0-9]*)/g
+const GOALS = join(REPO_ROOT, 'docs', 'goals')
+const LIB = 'scripts/lib'
+const ENTRY_NAMES = join(REPO_ROOT, 'scripts', 'entry_names.json')
+const TOOL_SUFFIXES = ['.py', '.sh', '.ts']
 
-let table: Map<string, string[]> | null = null
-
-/** scripts/ の Python の `@operation` の注釈を読み、`UC-nnn#操作名` → ファイルの表を作る（scripts/contract_adapter は見ない）。 */
-function annotations(): Map<string, string[]> {
-  if (table) return table
-  const found = new Map<string, string[]>()
-  const walk = (dir: string) => {
-    for (const name of readdirSync(dir)) {
-      const path = join(dir, name)
-      if (statSync(path).isDirectory()) {
-        if (name !== 'contract_adapter' && name !== '__pycache__' && name !== 'node_modules') walk(path)
-      } else if (name.endsWith('.py')) {
-        for (const m of readFileSync(path, 'utf8').matchAll(ANNOTATION)) {
-          const rel = relative(REPO_ROOT, path)
-          const files = found.get(m[1]) ?? []
-          if (!files.includes(rel)) files.push(rel)
-          found.set(m[1], files)
-        }
-      }
-    }
-  }
-  walk(SCRIPTS)
-  table = found
-  return found
-}
-
-/**
- * 操作名を snake_case にする（readUnitPlan → read_unit_plan）。
- * @implements REQ-579
- */
 export function snakeCase(operation: string): string {
   return operation.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/([A-Z])([A-Z][a-z])/g, '$1_$2').toLowerCase()
 }
 
-/**
- * 操作の入口の関数を引く。注釈が 0 か 2 か所以上なら Unanswerable を投げる。
- * @implements REQ-567, REQ-579
- */
-export function pythonEntry(uc: string, operation: string): PyEntry {
-  const files = annotations().get(`${uc}#${operation}`) ?? []
-  if (files.length !== 1) {
-    throw new Unanswerable(`${uc}#${operation} の @operation を持つ Python のファイルが ${files.length} 個（1 個であること）: ${files.join(', ')}`)
+function contractPath(uc: string): string {
+  for (const goal of readdirSync(GOALS)) {
+    const dir = join(GOALS, goal)
+    if (!goal.startsWith('GOAL-')) continue
+    for (const name of readdirSync(dir)) {
+      if (name === uc || name.startsWith(`${uc}-`)) {
+        const path = join(dir, name, 'contract.yaml')
+        if (existsSync(path)) return path
+      }
+    }
   }
-  return { file: files[0], func: snakeCase(operation) }
+  throw new Unanswerable(`${uc} の契約（docs/goals/*/${uc}-*/contract.yaml）が無い`)
 }
 
-/** 子の Python。argv: ファイル・関数の名前・答えを書く印。標準入力: request の JSON。 */
+function inboundOperations(uc: string): string[] {
+  const lines = readFileSync(contractPath(uc), 'utf8').split('\n')
+  const found: string[] = []
+  let inOperations = false
+  let current: string | null = null
+  for (const line of lines) {
+    if (/^\S/.test(line)) {
+      inOperations = /^operations:\s*$/.test(line)
+      current = null
+      continue
+    }
+    if (!inOperations) continue
+    const op = /^ {2}([A-Za-z][A-Za-z0-9]*):\s*$/.exec(line)
+    if (op) {
+      current = op[1]
+      continue
+    }
+    if (current && /^ {4}direction:\s*inbound\s*$/.test(line)) found.push(current)
+  }
+  return found
+}
+
+let entryNames: Map<string, string> | null = null
+
+function entryFileOf(operation: string): string | null {
+  if (!entryNames) {
+    entryNames = new Map()
+    const table = JSON.parse(readFileSync(ENTRY_NAMES, 'utf8')) as Record<string, string[]>
+    for (const [file, operations] of Object.entries(table)) for (const name of operations) entryNames.set(name, `scripts/${file}`)
+  }
+  const named = entryNames.get(operation)
+  if (named) return named
+  for (const suffix of TOOL_SUFFIXES) {
+    const file = `scripts/${snakeCase(operation)}${suffix}`
+    if (existsSync(join(REPO_ROOT, file))) return file
+  }
+  return null
+}
+
+function definesTopLevel(file: string, func: string): boolean {
+  return new RegExp(`^(?:async\\s+)?def\\s+${func}\\s*\\(`, 'm').test(readFileSync(join(REPO_ROOT, file), 'utf8'))
+}
+
+const entries = new Map<string, PyEntry>()
+
+export function pythonEntry(uc: string, operation: string): PyEntry {
+  const key = `${uc}#${operation}`
+  const known = entries.get(key)
+  if (known) return known
+  const func = snakeCase(operation)
+  const toolFiles = [...new Set(inboundOperations(uc).map(entryFileOf).filter((f): f is string => f !== null && f.endsWith('.py')))].sort()
+  let places = toolFiles
+  let hits = toolFiles.filter((file) => definesTopLevel(file, func))
+  if (hits.length === 0) {
+    places = readdirSync(join(REPO_ROOT, LIB))
+      .filter((name) => name.endsWith('.py'))
+      .sort()
+      .map((name) => `${LIB}/${name}`)
+    hits = places.filter((file) => definesTopLevel(file, func))
+    if (hits.length === 0) {
+      throw new Unanswerable(
+        `${key} の関数 ${func} が、${uc} の道具のファイル（${toolFiles.join(', ') || '無し'}）にも ${LIB}/ の Python のファイルにも最上位に無い`,
+      )
+    }
+  }
+  if (hits.length !== 1) {
+    throw new Unanswerable(`${key} の関数 ${func} が、探した置き場（${places.join(', ')}）の ${hits.length} 個のファイルの最上位にある（1 個であること）: ${hits.join(', ')}`)
+  }
+  const entry = { file: hits[0], func }
+  entries.set(key, entry)
+  return entry
+}
+
 const DRIVER = String.raw`
 import importlib.util, json, os, sys, traceback
 path, name, mark = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -126,10 +145,6 @@ except (TypeError, ValueError) as e:
 
 let marks = 0
 
-/**
- * 契約の操作の入口の関数を呼ぶ。返り値か、投げられた値の名前（code）を返す。
- * @implements REQ-567, REQ-570, REQ-579
- */
 export async function callOperation(
   uc: string,
   operation: string,
@@ -155,10 +170,6 @@ export async function callOperation(
   throw new Unanswerable(`${uc}#${operation}（${entry.file} の ${entry.func}）: ${out.bridge ?? '答えの形が違う'}`)
 }
 
-/**
- * 呼んだ結果を答えに読む。返り値がオブジェクトでなければ Unanswerable を投げる（契約の response はオブジェクト）。
- * @implements REQ-567, REQ-579
- */
 export function pyAnswer(result: PyResult): Answer {
   if ('code' in result) return { error: result.code }
   const value = result.value
