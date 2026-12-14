@@ -1,9 +1,3 @@
-/** 教材の図を描く道具（`python3 scripts/render_material_figures.py --data data/<学び> --out <出力先>`）が、図の説明文（caption）を
- *  図の画像の中に持たせないこと（REQ-428）と、説明文が無いか空の図があれば描かずに止めてその図を示すこと（REQ-433）。UC-001
- *
- *  仕込みは一時の作業場の data/zz/material_figures/ にテスト自身が書く（入力の形の正本は scripts/prompts/material_figures_spec.md）。
- *  実データは読まない。道具は作業場を cwd にしてコマンドとして呼び、観測するのは終了コード・標準出力と標準エラー・出力先の SVG だけ。 */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -20,10 +14,8 @@ const OUT = 'out'
 
 type Json = Record<string, any>
 
-/** 図の中の文字（ラベル）と 1 字も重ならない語だけで書いた説明文。 */
 const CAPTION = '朱色の目印をたどって北の端から順に読みます。濃い枠が肝心な所です。'
 
-/** 4 つの型の図（説明文は呼ぶ側で差す）。blocks は図の仕様書の決まり（箱は名前＋一言の 2 行、線に label）に従う。 */
 const FIGURES: Record<string, Json> = {
   blocks: {
     type: 'blocks',
@@ -78,7 +70,6 @@ afterEach(() => {
   ws = ''
 })
 
-/** 作業場を作り、論点ごとの図の仕様 JSON を書く。 */
 function workspace(files: { topicId: number; term: string; figures: Json[] }[]) {
   if (ws) fs.rmSync(ws, { recursive: true, force: true })
   ws = fs.mkdtempSync(path.join(tmpdir(), 'uc001-caption-'))
@@ -101,7 +92,6 @@ function render() {
 
 const svgPath = (topicId: number, figId: number) => path.join(ws, OUT, `${topicId}-${figId}.svg`)
 
-/** 説明文の 4 字の切れ端（句読点を含む）。どれか 1 つでも現れれば、説明文の一部を持っている。 */
 const fragments = (() => {
   const s = CAPTION.replace(/\s/g, '')
   return Array.from({ length: s.length - 3 }, (_, i) => s.slice(i, i + 4))
@@ -111,7 +101,6 @@ const leaked = (text: string) => {
   return fragments.filter((f) => t.includes(f))
 }
 
-/** 図として見える文字: title と desc を除いた要素の中身の文字（タグと属性を落とした残り）。 */
 function visibleText(svg: string) {
   return svg
     .replace(/<title[\s\S]*?<\/title>/g, '')
@@ -120,7 +109,6 @@ function visibleText(svg: string) {
     .replace(/<[^>]*>/g, ' ')
 }
 
-/** 読み上げに届く文字: title・desc の中身と、すべての属性の値（aria-label など）。 */
 function accessibleText(svg: string) {
   const parts: string[] = []
   for (const m of svg.matchAll(/<(title|desc)\b[^>]*>([\s\S]*?)<\/\1>/g)) parts.push(m[2])
@@ -173,7 +161,6 @@ describe('図の説明文を図の画像に持たせない（UC-001）', () => {
   })
 })
 
-/** 説明文の欠けた図だけを id 58 として持つ論点と、説明文を持つ図の論点を並べて描く。 */
 const BAD_TOPIC = 947
 const BAD_FIG = 58
 function drawWithBadCaption(bad: Json) {

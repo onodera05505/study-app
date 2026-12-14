@@ -15,22 +15,15 @@ import {
   runPortableChecks,
 } from './UC-044_fixture.local'
 
-/** UC-044 手元に依らない検査を回す道具の境界（runPortableChecks ＝ `scripts/run_portable_checks.*`。入口の引き方は UC-044_fixture.local.ts）。
- *  影の根の小さな作業ツリー（手元に依らないテスト 1 つ・手元だけのテスト 1 つ・手元に依らない UC と手元だけの UC の受け持ち 1 つずつ）で回し、
- *  終了の状態・出力・影の根に残った跡（テストの印と、テスト以外の検査の記録係の記録）を見る。 */
-
 vi.setConfig({ testTimeout: 600_000 })
 
 afterAll(async () => {
   await removeTemps()
 })
 
-/** 原本 harness の呼び出しのうち、argv に words をすべて持つ物。 */
 const harnessWith = (s: Shadow44, ...words: string[]) => calls(s).filter((c) => c.tool === 'harness' && words.every((w) => c.argv.includes(w)))
 const UC_ID = /\bUC-\d{3}\b/
 
-/** 単独で回す組（組 alone。名前の形の正本は vitest.config.ts）の名前の形に当たり、手元だけの名前を持たないテストのファイル。
- *  手元の物の土台は読み込まない。 */
 const ALONE_SHAPED = 'tests/scenario/UC-033-run-contract-examples-against-implementation.test.tsx'
 
 const failedWith = (r: Run) => {

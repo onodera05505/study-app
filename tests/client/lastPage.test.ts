@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** 「直前に開いていた画面」（src/client/lib/lastPage.ts、sessionStorage）と
- *  「最後に開いた論点」（src/client/lib/api.ts の LastTopic、localStorage）。 */
-
 import { beforeEach, describe, expect, it } from 'vitest'
 import { annotateLastPage, getLastPage, setLastPage } from '../../src/client/lib/lastPage'
 import { clearToken, getLastTopic, setLastTopic, setToken } from '../../src/client/lib/api'
@@ -36,7 +33,6 @@ describe('添え先（UC-010）', () => {
   // @covers REQ-148#annotate-without-record
   it('まだ何も開いていなければ null（添えるものが無い）', () => {
     expect(getLastPage()).toBeNull()
-    // 記録が無いのに annotate が呼ばれても、行き先の無い記録を作らない
     annotateLastPage({ topicId: 12 })
     expect(getLastPage()).toBeNull()
   })

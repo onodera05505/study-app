@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/** UC-013 端末の記憶が使えないときのトークン（REQ-574・REQ-575・REQ-576）。
- *
- *  画面は本物の React で描き、学び側サーバは偽の fetch が受け持つ。端末の記憶が使えないことは
- *  Storage の読み書きが例外を投げることで作り、鍵の名前には頼らない。
- *  ログイン画面の印は、まなびばへの導線（契約 startSso の経路 `/sso/start?app=<key>`）。
- *  まなびばへ戻る導線の行き先は登録簿のまなびばの場所（src/shared/exam の portal）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -15,12 +8,9 @@ import { SsoCallback } from '../../src/client/pages/SsoCallback'
 import { api, clearToken, getToken, setToken } from '../../src/client/lib/api'
 import { portal } from '../../src/shared/exam'
 
-/** 契約 getAuthConfig の examples（まなびばの場所がある配備）。 */
 const SSO_CONFIG = { sso: true, portal: 'https://manabiba.example', app: 'ip' }
 const PORTAL_LINK = `a[href="${SSO_CONFIG.portal}/sso/start?app=${SSO_CONFIG.app}"]`
-/** 学びの場所。ホーム・一覧・テスト・履歴。 */
 const ROUTES = ['/', '/topics', '/exams', '/history']
-/** 契約 signInWithCode の examples の使い捨てコード。 */
 const CODE = '3f1c9a52-7b0e-4a1d-9c3e-2f5b8d6a1e40'
 const JAPANESE = /[ぁ-んァ-ヶ一-龥]/
 
@@ -35,7 +25,6 @@ const AFTER_NAME = '後の本人'
 const BEFORE_TOKEN = jwtWith({ sub: 'u-before', name: BEFORE_NAME, role: 'MEMBER', exp: FUTURE })
 const AFTER_TOKEN = jwtWith({ sub: 'u-after', name: AFTER_NAME, role: 'MEMBER', exp: FUTURE })
 
-/** ホームが読む /api/me の応答。 */
 const ME = {
   user: { id: 'u-1', name: 'サーバの名前', role: 'MEMBER' },
   topics: { total: 0, understood: 0, partly: 0 },
@@ -47,7 +36,6 @@ const EMPTY = { fields: [], categories: [], topics: [], exams: [], sessions: [],
 
 type Call = { url: string; init?: RequestInit }
 
-/** 呼ばれた (url, init) を集める偽の fetch。 */
 function stubApi(replyOf: (url: string) => { status?: number; body: unknown }) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -67,7 +55,6 @@ const replyOk = (url: string) => ({
         ? ME
         : EMPTY,
 })
-/** 交換は契約 signInWithCode の ok の形で通し、ほかは replyOk。 */
 const replyExchanged = (url: string) =>
   url.includes('/api/auth/sso') ? { body: { token: AFTER_TOKEN, user: { id: 'u-after', name: AFTER_NAME, role: 'MEMBER' } } } : replyOk(url)
 const contentCalls = (calls: Call[]) => calls.filter((c) => c.url.includes('/api/') && !c.url.includes('/auth/config'))
@@ -76,15 +63,12 @@ const domError = (message: string, name: string) => () => {
   throw new DOMException(message, name)
 }
 
-/** 端末の記憶に書けない（書く・消す・空にするが例外）。 */
 const blockWrites = (message = '端末の記憶が使えない', name = 'QuotaExceededError') => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(domError(message, name))
   vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(domError(message, name))
   vi.spyOn(Storage.prototype, 'clear').mockImplementation(domError(message, name))
 }
-/** 端末の記憶が読めない。 */
 const blockReads = () => vi.spyOn(Storage.prototype, 'getItem').mockImplementation(domError('端末の記憶が使えない', 'SecurityError'))
-/** 端末の記憶からトークンを捨てられない（消す・空にするが例外。書くことはできる）。 */
 const blockRemoval = () => {
   vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(domError('端末の記憶が使えない', 'SecurityError'))
   vi.spyOn(Storage.prototype, 'clear').mockImplementation(domError('端末の記憶が使えない', 'SecurityError'))
@@ -108,7 +92,6 @@ async function clear() {
   })
 }
 
-/** 見出し（h1〜h6）と導線（a・button）の外にある、日本語を含む文字の塊（画面が示す文の候補）。 */
 function bodySentences(): string[] {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
   const out: string[] = []
@@ -121,7 +104,6 @@ function bodySentences(): string[] {
   return out
 }
 
-/** /sso/callback を、交換が済んだ合図（onDone）でホームへ移る App と同じ配線で描く。 */
 async function drawCallback(entry: string) {
   const done = vi.fn()
   const Callback = () => {
@@ -171,7 +153,6 @@ describe('UC-013 端末の記憶が使えないときのトークン', () => {
         blockWrites(message, name)
         await drawCallback(`/sso/callback?code=${CODE}`)
         expect(text(), `${name}: ログインできなかった旨が無い`).toMatch(/ログイン[^。]*でき|失敗/)
-        // 見出しと導線の外に示される文が、日本語の 1 文としてちょうど 1 つある
         const sentences = bodySentences()
         expect(sentences, `${name}: 見出しのほかに示す 1 文が無い、または 2 つ以上ある: ${JSON.stringify(sentences)}`).toHaveLength(1)
         const [sentence] = sentences
@@ -241,7 +222,6 @@ describe('UC-013 端末の記憶が使えないときのトークン', () => {
       const controls = () => [...container.querySelectorAll<HTMLElement>('a, button')]
       const nameOf = (el: HTMLElement) => `${el.textContent ?? ''} ${el.getAttribute('aria-label') ?? ''} ${el.getAttribute('title') ?? ''}`
       const findLogout = () => controls().find((el) => nameOf(el).includes('ログアウト'))
-      // ログアウトの導線が本人の名前の奥にあるときは、名前を選んで出す
       const me = controls().find((el) => nameOf(el).includes(BEFORE_NAME))
       if (!findLogout() && me) {
         await act(async () => {

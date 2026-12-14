@@ -1,11 +1,3 @@
-/** UC-030 のテストの足場。作り手の手元を一時の作業場に置き、契約の入口（buildRoadmap・applySummaryOverride・buildTargetDataset）を
- *  作業場を cwd にしたコマンドとして呼ぶ。リポジトリの data/ は読むだけで書き換えない。
- *
- *  - 組み立て直しの仕込みは、論点の候補（topics_candidates.json）とロードマップの設定（roadmap_config.json）をテスト自身が書く
- *  - 投入データの組み立ての仕込みは、学びの置き場（data/<学び>）と教材の図を作業場へ写してから、写しの上で変える
- *  - 登録簿（src/shared/targets.json）は値の正本として読むだけ
- *  観測するのは終了コード・標準出力・標準エラーと、作業場に書き出されたファイルだけ。 */
-
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -20,20 +12,17 @@ export const BUILD_ROADMAP = path.join(ROOT, 'scripts', 'build_roadmap.py')
 export const APPLY_SUMMARY = path.join(ROOT, 'scripts', 'apply_summary_override.py')
 export const BUILD_DATASET = path.join(ROOT, 'scripts', 'build_target_dataset.py')
 
-/** 登録簿のその学びの値。 */
 export function registry(key: string): Json {
   const all = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'shared', 'targets.json'), 'utf8'))
   if (!all[key]) throw new Error(`登録簿に学び ${key} が無い（仕込みを作れない）`)
   return all[key]
 }
 
-/** 登録簿のその学びの印の段（level の並び）。 */
 export function tierLevels(key: string): number[] {
   const tiers = (registry(key).roadmapSpec?.tiers ?? []) as Json[]
   return tiers.map((t) => t.level as number)
 }
 
-/** 登録簿のその学びの分野のうち、補足の分野を除いたもの。 */
 export function roadmapFields(key: string): string[] {
   const r = registry(key)
   return (r.fields as string[]).filter((f) => f !== r.roadmapSpec?.extraField)
@@ -41,7 +30,6 @@ export function roadmapFields(key: string): string[] {
 
 const dirs: string[] = []
 
-/** 一時の作業場を作る（後始末は cleanup がまとめて行う）。 */
 export function workspace(prefix: string): string {
   const ws = fs.mkdtempSync(path.join(tmpdir(), `${prefix}-`))
   dirs.push(ws)
@@ -54,7 +42,6 @@ export function cleanup() {
 
 export type Run = { status: number | null; stdout: string; out: string }
 
-/** 作業場を cwd にして python3 の入口を呼ぶ。 */
 export function run(ws: string, script: string, args: string[]): Run {
   const r = spawnSync('python3', [script, ...args], { cwd: ws, encoding: 'utf8', timeout: 120_000 })
   return { status: r.status, stdout: r.stdout ?? '', out: `${r.stdout ?? ''}\n${r.stderr ?? ''}` }
@@ -69,7 +56,6 @@ export function writeJson(file: string, v: unknown) {
   fs.writeFileSync(file, JSON.stringify(v, null, 2))
 }
 
-/** 置き場の下の全ファイルの相対パスと中身の要約。組み立ての前後で状態が変わっていないことを見るのに使う。 */
 export function snapshot(dir: string): Record<string, string> {
   const out: Record<string, string> = {}
   if (!fs.existsSync(dir)) return out
@@ -84,16 +70,11 @@ export function snapshot(dir: string): Record<string, string> {
   return out
 }
 
-// ---------------------------------------------------------------- 組み立て直し（buildRoadmap）
-
 export type Candidate = Json & { id: number; term: string; prereq: number[]; goals?: number[] }
 
-/** 候補の論点の ID（ID は名前とも学ぶ順とも別の値）。 */
 export const ID = (n: number) => 300 + n
-/** 候補の名前（数字を含まない、互いに含み合わない名前）。 */
 export const TERM = (n: number) => `仕込みの単位${String.fromCharCode(0x30a2 + (n - 1) * 2)}`
 
-/** 日で束ねる学び（itc）の候補。ID の順に重み（source_count）が下がり、到達基準はどれも 1。 */
 export function dayCandidates(count: number): Candidate[] {
   const fields = roadmapFields('itc')
   return Array.from({ length: count }, (_, i) => ({
@@ -111,10 +92,8 @@ export function dayCandidates(count: number): Candidate[] {
   }))
 }
 
-/** 章の名前。 */
 export const CHAPTER = (n: number) => `仕込みの章${n}`
 
-/** 章で束ねる学び（eng）の候補。章の名前は 2 つ、印は登録簿の段を順に使う。 */
 export function chapterCandidates(count: number): Candidate[] {
   const fields = roadmapFields('eng')
   const levels = tierLevels('eng')
@@ -134,7 +113,6 @@ export function chapterCandidates(count: number): Candidate[] {
   }))
 }
 
-/** ロードマップの設定。over に書いた値で上書きする。 */
 export function roadmapConfig(over: Json = {}): Json {
   return {
     max: 6,
@@ -150,7 +128,6 @@ export function roadmapConfig(over: Json = {}): Json {
   }
 }
 
-/** 章で束ねる設定（全候補を載せる上限）。 */
 export function chapterConfig(count: number, over: Json = {}): Json {
   const { per_day: _p, ...rest } = roadmapConfig({ group_by: 'chapter', max: count, ...over })
   return rest
@@ -164,7 +141,6 @@ export type Built = Run & {
   after: Record<string, string>
 }
 
-/** 作業場の data/<学び> に候補と設定（null なら設定のファイルを置かない）と追加のファイルを書き、組み立て直す。 */
 export function buildRoadmap(
   key: string,
   cands: Candidate[] | null,
@@ -174,7 +150,6 @@ export function buildRoadmap(
   const ws = workspace('uc030-roadmap')
   let data = `data/${key}`
   if (opts.fixture) {
-    // 契約の例が指す fixture を、同じ相対パスのまま作業場へ写して呼ぶ
     data = opts.fixture
     fs.cpSync(path.join(ROOT, opts.fixture), path.join(ws, opts.fixture), { recursive: true })
   }
@@ -193,13 +168,10 @@ export function buildRoadmap(
 export const unitsOf = (b: Built): Json[] => (b.roadmap?.units ?? []) as Json[]
 export const unitIds = (b: Built): number[] => unitsOf(b).map((u) => u.topic_id as number)
 
-/** ロードマップのデータのうち、単位の並び（units）の外にある部分の文字列。 */
 export function outsideUnits(b: Built): string {
   const { units: _u, ...rest } = b.roadmap ?? {}
   return JSON.stringify(rest)
 }
-
-// ---------------------------------------------------------------- 投入データの組み立て（buildTargetDataset）
 
 export type DatasetWs = {
   ws: string
@@ -211,7 +183,6 @@ export type DatasetWs = {
   write: (rel: string, v: unknown) => void
 }
 
-/** 学びの置き場と教材の図を写した作業場。 */
 export function datasetWorkspace(key: string): DatasetWs {
   const ws = workspace(`uc030-dataset-${key}`)
   fs.cpSync(path.join(ROOT, 'data', key), path.join(ws, 'data', key), { recursive: true })
@@ -229,7 +200,6 @@ export function datasetWorkspace(key: string): DatasetWs {
   }
 }
 
-/** 置き場の下の、その名前のディレクトリの JSON ファイル（名前の順）。 */
 export function jsonFiles(d: DatasetWs, sub: string): string[] {
   const p = d.path(sub)
   if (!fs.existsSync(p)) return []
@@ -240,7 +210,6 @@ export function jsonFiles(d: DatasetWs, sub: string): string[] {
     .map((n) => `${sub}/${n}`)
 }
 
-/** 置き場の下のディレクトリにある束のファイルの、その欄の行を論点の ID の条件で書き換える。 */
 export function editBundles(d: DatasetWs, sub: string, list: string, edit: (rows: Json[]) => Json[]) {
   for (const rel of jsonFiles(d, sub)) {
     const body = d.read(rel)
@@ -249,14 +218,12 @@ export function editBundles(d: DatasetWs, sub: string, list: string, edit: (rows
   }
 }
 
-/** 束のファイルにあるその欄の全行。 */
 export function bundleRows(d: DatasetWs, sub: string, list: string): Json[] {
   return jsonFiles(d, sub).flatMap((rel) => d.read(rel)[list] as Json[])
 }
 
 export type DatasetRun = Run & { before: Record<string, string>; after: Record<string, string> }
 
-/** 作業場で投入データを組み立てる。 */
 export function buildDataset(d: DatasetWs): DatasetRun {
   const before = snapshot(d.dir)
   const r = run(d.ws, BUILD_DATASET, ['--data', d.data])

@@ -3,16 +3,6 @@ import app from '../../portal/src/index'
 import { hashPassword } from '../../src/server/lib/auth'
 import { portalD1, sqliteOf, type DatabaseSync } from './repay_UC-014_sqlite_d1'
 
-/**
- * UC-011 最後の管理者を外さない（REQ-404）と、書き込みの途中で保存に失敗したら何も残さない（REQ-405）。
- *
- * まなびばの migrations を当てた共通の偽の D1 を、境界（D1 の口）でだけ包む。
- * - 重なり: 書き込みの文（INSERT・UPDATE・DELETE・REPLACE）を最初に出した求めを、もう 1 つの求めも書き込みの文に
- *   達するまで待たせ、両方が書き込みの前の検査を通ったあとに書き込む状態を作る（UC.md の並行性の行）。
- * - 保存の失敗: 対象の求めが出す k 番目の書き込みの文を失敗させ、k を 1 から書き込みが尽きるまで動かす。
- * 観測は境界（listAccounts・signIn・getMe）と、権限とセッションの表の行の数。
- */
-
 const ADMIN = { id: '8a0f1d62-3c47-4b10-9f85-d2e6a1c70b33', email: 'yudai@example.com', name: '山田 太郎', password: 'harunokaze8', role: 'ADMIN', createdAt: 1758000000, grants: ['ap', 'ip'] }
 const ADMIN2 = { id: '3e9a7c21-5b84-4f06-a1d3-7c2b9e4f8a10', email: 'jiro@example.com', name: '佐藤 次郎', password: 'akinokoe10', role: 'ADMIN', createdAt: 1758300000, grants: ['ip'] }
 const ADMIN3 = { id: '5e2b9c71-0d4a-4f36-a8c2-7b1e6f0d9a88', email: 'saburo@example.com', name: '高橋 三郎', password: 'fuyunoyuki7', role: 'ADMIN', createdAt: 1758400000, grants: [] as string[] }
@@ -26,17 +16,10 @@ const assets = { fetch: async () => new Response('') }
 const JAPANESE = /[ぁ-んァ-ヶ一-龥]/
 const WRITE = /^\s*(insert|update|delete|replace)\b/i
 
-/** 包んだ文が持つ元の文と SQL。batch はこれを取り出して元の D1 に渡す。 */
 const ORIGINAL = Symbol('original')
 type Wrapped = { [ORIGINAL]: { statement: D1PreparedStatement; sql: string } }
 
-/**
- * D1 の口を包み、書き込みの文の前に差し込みを置けるようにする。
- * batch は 1 つのトランザクションなので、差し込みは batch の中の書き込みの文ごとに batch を流す前に呼ぶ
- * （待たせてもトランザクションを開いたまま他の求めを走らせない）。
- */
 class Hooked {
-  /** 書き込みの文が実行される直前に呼ばれる。投げればその文（batch ならその batch 全体）は失敗する。 */
   beforeWrite: ((sql: string) => Promise<void> | void) | null = null
 
   constructor(readonly inner: D1Database) {}
@@ -73,7 +56,6 @@ class Hooked {
     return this.wrap(this.inner.prepare(sql), sql)
   }
 
-  /** 本物の D1 は batch を 1 つずつ流す。偽の D1 の batch は途中で待つので、ここで 1 本ずつに並べる。 */
   private queue: Promise<unknown> = Promise.resolve()
 
   async batch(statements: D1PreparedStatement[]) {
@@ -145,7 +127,6 @@ const remove = (env: Env, cookie: string, id: string) => app.request(`/api/admin
 const create = (env: Env, cookie: string, body: unknown) => app.request('/api/admin/accounts', json('POST', body, cookie), env)
 const reset = (env: Env, cookie: string, id: string, body: unknown) => app.request(`/api/admin/accounts/${id}/password`, json('POST', body, cookie), env)
 
-/** 表の中のアカウントと権限とセッション（D1 の中身そのもの）。 */
 const tables = (db: DatabaseSync) => ({
   accounts: db.prepare('SELECT id, email, name, role, password_hash FROM accounts ORDER BY id').all(),
   grants: db.prepare('SELECT account_id, learning FROM grants ORDER BY account_id, learning').all(),
@@ -154,10 +135,6 @@ const tables = (db: DatabaseSync) => ({
 
 const adminCount = (db: DatabaseSync) => Number((db.prepare(`SELECT COUNT(*) AS n FROM accounts WHERE role = 'ADMIN'`).get() as { n: number }).n)
 
-/**
- * 2 つの求めを重ねる。どちらかが最初の書き込みの文に達したら、もう一方も達するか（または一定の時間が過ぎるまで）
- * 待たせてから両方を進める。両方とも書き込みの前の検査を通ったあとに書き込む状態になる。
- */
 async function overlap(hooked: Hooked, first: () => Promise<Response> | Response, second: () => Promise<Response> | Response) {
   let arrived = 0
   let release: () => void = () => {}
@@ -178,7 +155,6 @@ async function overlap(hooked: Hooked, first: () => Promise<Response> | Response
   }
 }
 
-/** 断られた求めの応答: 409 と、最後の管理者は外せないことの日本語の理由。 */
 async function expectLastAdminRefusal(res: Response, label: string) {
   expect(res.status, `${label}: 最後の管理者を外す求めが 409 で断られない`).toBe(409)
   const body = (await res.json()) as Record<string, unknown>
@@ -186,7 +162,6 @@ async function expectLastAdminRefusal(res: Response, label: string) {
   expect(String(body.error), `${label}: 理由が日本語で示されない`).toMatch(JAPANESE)
 }
 
-/** 2 つの応答のうち、通った側と断られた側を分ける（どちらが先に書き込むかは決めない）。 */
 const split = (results: Response[]) => {
   const passed = results.filter((r) => r.status === 200)
   const refused = results.filter((r) => r.status !== 200)
@@ -209,7 +184,6 @@ describe('UC-011 最後の管理者は外せない（REQ-404）', () => {
     const { refused, refusedIndex } = split(results)
     await expectLastAdminRefusal(refused, '互いの降格')
     expect(adminCount(db), '管理者が 0 人になった').toBe(1)
-    // 断られた求めの相手（＝管理者のまま残った人）は、名前も権限も送られる前のまま
     const survivor = refusedIndex === 0 ? ADMIN2 : ADMIN
     const rows = await list(env, await login(env, survivor))
     expect(rows.find((r) => r.id === survivor.id)).toMatchObject({ role: 'ADMIN', name: survivor.name, grants: survivor.grants })
@@ -277,10 +251,6 @@ describe('UC-011 最後の管理者は外せない（REQ-404）', () => {
   })
 })
 
-/**
- * 対象の求めが出す k 番目の書き込みの文を失敗させ、k を 1 から書き込みが尽きるまで動かす。
- * どの k でも、求めは成功を返さず、表の中身は求めの前と同じ。
- */
 async function expectNothingLeftOnFailure(
   label: string,
   prepare: () => Promise<{ db: DatabaseSync; hooked: Hooked; act: () => Promise<Response> | Response; extra?: () => Promise<void> }>,
@@ -297,7 +267,6 @@ async function expectNothingLeftOnFailure(
     const res = await act()
     hooked.beforeWrite = null
     if (writes < k) {
-      // k 番目の書き込みが無かった＝失敗を差し込めなかったので、ここで尽きた
       expect(failedAt, `${label}: 書き込みの文が 1 つも無い（失敗を差し込めない）`).toBeGreaterThan(0)
       return
     }

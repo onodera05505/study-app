@@ -5,18 +5,8 @@ import { issueToken } from '../../src/server/lib/auth'
 import type { Bindings } from '../../src/server/lib/db'
 import { learningD1, portalD1, sqliteOf } from './repay_UC-014_sqlite_d1'
 
-/**
- * UC-014 自分のパスワードを変える（まなびば。REQ-209〜212）。
- *
- * 契約 `changeOwnPassword`（POST /api/me/password、auth: session）を境界から叩き、
- * 入れ替わったかどうかは契約 `signIn`（POST /api/login）の可否と `getMe`（GET /api/me）の通り方で観測する。
- * D1 はメモリの SQLite（repay_UC-014_sqlite_d1）で、アカウントは管理者の `createAccount` で作る
- * （利用者が自分で作ることはできない。UC の事前条件）。
- */
-
 type PortalEnv = Parameters<typeof portal.request>[2]
 
-/** 契約 UC-013 signIn / UC-014 changeOwnPassword / UC-011 createAccount の examples の値。 */
 const YUDAI = { email: 'yudai@example.com', name: '山田 太郎', password: 'harunokaze8' }
 const HANAKO = { email: 'hanako@example.com', name: '鈴木 花子', password: 'fuyunoyuki7' }
 const NEXT = 'natsunoame9'
@@ -26,9 +16,7 @@ const MIN_LENGTH = 8
 const MAX_LENGTH = 200
 const SESSION_COOKIE = 'mb_session'
 
-/** 管理者の行とそのセッションを DDL の表に直接置く（管理者の作り方はこの UC の外）。 */
 const ADMIN = { id: 'acc-admin', email: 'admin@example.com', name: '管理者', sessionId: 'sess-admin' }
-/** 秒でもミリ秒でも 2100 年ごろの先（期限の単位に依らず、まだ切れていない）。 */
 const FAR_FUTURE = 4_100_000_000_000
 
 const assets = { fetch: async () => new Response('') }
@@ -39,14 +27,12 @@ const jsonInit = (method: string, body: unknown, cookie?: string): RequestInit =
   body: typeof body === 'string' ? body : JSON.stringify(body),
 })
 
-/** Set-Cookie からセッションの Cookie の値を取り出す。 */
 const sessionCookieOf = (res: Response): string => {
   const header = res.headers.getSetCookie().find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`))
   expect(header, `応答に ${SESSION_COOKIE} の Set-Cookie が無い`).toBeDefined()
   return header!.split(';')[0].slice(SESSION_COOKIE.length + 1)
 }
 
-/** 失敗の本文は契約の ErrorBody（`{ error, code }` だけ）。文言は照合しない。 */
 const expectError = async (res: Response, status: number, label: string) => {
   expect(res.status, label).toBe(status)
   const body = (await res.json()) as Record<string, unknown>
@@ -54,7 +40,6 @@ const expectError = async (res: Response, status: number, label: string) => {
   expect(typeof body.error, `${label}: error が文字列でない`).toBe('string')
 }
 
-/** 1 件の検査が使うまなびば（空の D1 に管理者と 2 つのアカウントを置いたもの）。 */
 class Portal {
   readonly env: PortalEnv
 
@@ -76,30 +61,25 @@ class Portal {
     return portal.request(path, init, this.env)
   }
 
-  /** 管理者がアカウントを作る（契約 UC-011 createAccount）。 */
   async createAccount(account: { email: string; name: string; password: string }) {
     const res = await this.request('/api/admin/accounts', jsonInit('POST', account, ADMIN.sessionId))
     expect(res.status, `仕込み: ${account.email} のアカウントを作れない`).toBe(201)
   }
 
-  /** メールとパスワードでログインする（契約 UC-013 signIn）。 */
   login(email: string, password: string) {
     return this.request('/api/login', jsonInit('POST', { email, password }))
   }
 
-  /** ログインしてセッションの Cookie を得る。 */
   async session(email: string, password: string): Promise<string> {
     const res = await this.login(email, password)
     expect(res.status, `仕込み: ${email} でログインできない`).toBe(200)
     return sessionCookieOf(res)
   }
 
-  /** 契約 changeOwnPassword。本文は JSON にする値か、そのまま送る文字列。 */
   changePassword(cookie: string, body: unknown) {
     return this.request('/api/me/password', jsonInit('POST', body, cookie))
   }
 
-  /** セッションで本人を引く（契約 UC-013 getMe）。 */
   me(cookie: string) {
     return this.request('/api/me', { headers: { Cookie: `${SESSION_COOKIE}=${cookie}` } })
   }
@@ -306,7 +286,6 @@ describe('UC-014 自分のパスワードを変える（まなびば）', () => 
       const secret = 'test-secret'
       const learningDb = await learningD1()
       const learningEnv = { EXAM: 'ip', JWT_SECRET: secret, DB: learningDb } as unknown as Bindings
-      // トークンの本人は学び側の users にもいる（学び側はまなびばから換えた本人を自分の users に持つ。UC-013）
       sqliteOf(learningDb)
         .prepare('insert into users (id, email, name, password_hash, role) values (?, ?, ?, ?, ?)')
         .run('acc-yudai', YUDAI.email, YUDAI.name, 'not-used-for-login', 'MEMBER')

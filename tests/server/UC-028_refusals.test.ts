@@ -8,40 +8,30 @@ import {
   type Run, type Snap, type TopicFixture, type Ws,
 } from './UC-028_fixture'
 
-/** UC-028 単元の読み物を作る入口（buildUnitReading）が断る・止める境界。
- *  観測するのは、終了コード、標準出力の ToolError（code・reason と、その失敗が挙げる欄）、出力先と置き場の写しが前と変わらないことだけ。
- *  契約の errors の並びは判定の順なので、隣り合う 2 つの条件を同時に満たす入力では前の方の失敗になることも見る。 */
-
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 })
 
 const OUT = 'readings/ip_21'
 
 afterAll(() => cleanWorkspaces())
 
-/** 書き直した世代の作り物を作り、学ぶ順の位置で論点を引けるようにする。 */
 function prepared(name: string) {
   const ws = makeWorkspace(name)
   const unit = setupRewritten(ws)
   return { ws, unit, T: (i: number) => unit.at(i) }
 }
-/** 最も新しい前の世代。 */
 const newestPrevious = (ws: Ws) => generations(ws).filter((g) => !isRewritten(g)).slice(-1)[0]
-/** 論点の配る本文を、書き直した世代から前の世代へ移す。 */
 function toPrevious(ws: Ws, t: TopicFixture) {
   dropEntry(ws, REWRITTEN, t.id)
   setEntry(ws, newestPrevious(ws), t.id, { term: t.term, explanation: plainExplanation(t), detail: plainDetail(t) })
 }
-/** 論点の配る本文を、どの世代からも消す。 */
 function dropEverywhere(ws: Ws, t: TopicFixture) {
   for (const g of generations(ws)) dropEntry(ws, g, t.id)
 }
-/** 単元の構成の前提を 1 つ書き換える。 */
 function setPrerequisite(ws: Ws, unit: string, key: number, value: number[]) {
   const plan = ws.readJson(planFile(ws, unit))
   plan.prerequisites = { ...(plan.prerequisites ?? {}), [String(key)]: value }
   ws.writeJson(planFile(ws, unit), plan)
 }
-/** 論点 B の配る本文に、論点 A の 1 番目の図と拡張子だけ違う png を指す図の行を足す（同じ PNG の名前になる 2 つの図）。 */
 function addCollision(ws: Ws, A: TopicFixture, B: TopicFixture) {
   setEntry(ws, REWRITTEN, B.id, { term: B.term, explanation: plainExplanation(B), detail: `${plainDetail(B)}\n\n![衝突する図の説明文です。](${figureRef(`${A.id}-1.png`)})` })
   ws.write(figureFile(ws, `${A.id}-1.png`), solidPng(40, 20, [255, 255, 255]))
@@ -56,7 +46,6 @@ describe('UC-028 入口の引数・学び・出力先・単元で断る（buildU
     ws.write('docs/memo.txt', '既にある中身')
     ws.write(`${ws.root}/data/ap/.keep`, '')
   })
-  /** ToolError の arguments を、返された並びのまま引く（BR-055 の並びを見るため）。 */
   const argumentsOf = (r: Run) => ((toolError(r.json)?.arguments ?? []) as string[]).slice()
 
   describe('契約の引数の形の外（REQ-501）', () => {
@@ -557,7 +546,6 @@ describe('UC-028 図が同じ PNG の名前になるか、PNG に描けない（
     ['xmlns の無い SVG', '<svg width="240" height="60"><rect width="240" height="60" fill="#ffffff"/></svg>'],
     ['XML として整うが図でない', '<?xml version="1.0" encoding="UTF-8"?>\n<note>これは図ではない</note>\n'],
   ]
-  /** 論点 D の図を描けない物にして作り、INTERNAL で止まって論点と図を挙げることを確かめる。 */
   function expectNotDrawn(name: string, svg: string, out = OUT, before: Snap | null = null) {
     const { ws, T } = prepared(name)
     const D = T(3)

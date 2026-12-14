@@ -1,13 +1,3 @@
-/** UC-039 の本番の SSO の一巡（check_sso_prod_smoke.py）が向かう「本番のまなびばと学び」の代わりの相手。
- *
- *  まなびばと学び側の本物の app（portal/src/index.ts の createApp・src/server/index.ts の既定の app）を、手元（127.0.0.1）の HTTPS の口で受ける
- *  （まなびばの Cookie は Secure なので HTTPS で受ける）。証明書はその場で作る手元だけの認証局が署名した物で、道具の Python には起動の前置き
- *  （Counterparts.env の PYTHONPATH と UC039_TEST_CA）でその認証局を信じさせる。
- *  学び側の app がまなびばへ送る交換の要求は、この口を通さずにまなびばの app へ直に渡す（テストのプロセスの fetch を差し替える）。
- *  保存先は影の根の偽の配備の道具が向ける SQLite のファイル（UC-039_fixture.local.ts の dbFile の本番の側）と同じ物で、道具が wrangler で作った
- *  一時のアカウントを、代わりの相手がそのまま読む。影の根の配備先の一覧（scripts/pages_projects.json）のまなびばと学びの場所を、
- *  この口に書き換える（本物の一覧の値は読まない・出さない）。道具は OS の囲いの中で、手元のほかへは届かない。 */
-
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage, Server } from 'node:http'
@@ -36,7 +26,6 @@ async function toRequest(req: IncomingMessage, base: string): Promise<Request> {
   return new Request(new URL(req.url ?? '/', base), { method: req.method, headers, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body })
 }
 
-/** その場で作る証明書（手元だけの認証局と、それが署名した 127.0.0.1 の証明書）と、道具の Python にその認証局を信じさせる前置き。 */
 function makeCert(): { dir: string; key: string; cert: string; ca: string } {
   const dir = mkdtempSync(join(tmpdir(), 'uc039-cert-'))
   const at = (n: string) => join(dir, n)
@@ -49,7 +38,6 @@ function makeCert(): { dir: string; key: string; cert: string; ca: string } {
   run(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'ca.key', '-out', 'ca.pem', '-days', '1', '-config', 'ca.cnf'])
   run(['req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'k.pem', '-out', 's.csr', '-subj', '/CN=127.0.0.1'])
   run(['x509', '-req', '-in', 's.csr', '-CA', 'ca.pem', '-CAkey', 'ca.key', '-CAcreateserial', '-out', 'c.pem', '-days', '1', '-extfile', 'ext'])
-  // Python の ssl は SSL_CERT_FILE を既定の確かめに使わないことがあるので、起動の前置き（sitecustomize）で手元の認証局を足す
   writeFileSync(
     at('sitecustomize.py'),
     [
@@ -78,7 +66,6 @@ function listen(tls: { key: string; cert: string }, handle: (r: Request) => Prom
         const request = await toRequest(req, base)
         if (process.env.UC039_DEBUG) requests.push(`  ← ${JSON.stringify(Object.fromEntries(request.headers))} ${await request.clone().text()}`)
         const response = await handle(request)
-        // ヘッダの名前は、よくある書き方（語の頭を大文字）で返す
         const title = (k: string) => k.replace(/(^|-)([a-z])/g, (_m, d: string, c: string) => d + c.toUpperCase())
         const out: Record<string, string | string[]> = {}
         response.headers.forEach((v, k) => {
@@ -101,7 +88,6 @@ function listen(tls: { key: string; cert: string }, handle: (r: Request) => Prom
   })
 }
 
-/** 影の根の配備先の一覧の、key の項の場所を書き換える（値は表示しない）。null で場所を外す。 */
 export function setLocation(s: Shadow39, key: string, url: string | null): void {
   const file = s.path('scripts/pages_projects.json')
   const p = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Record<string, unknown>>
@@ -110,7 +96,6 @@ export function setLocation(s: Shadow39, key: string, url: string | null): void 
   writeFileSync(file, JSON.stringify(p, null, 2))
 }
 
-/** まなびばと学び key の代わりの相手を立て、影の根の配備先の一覧をそこへ向ける。 */
 export async function startCounterparts(s: Shadow39, key: string): Promise<Counterparts> {
   const requests: string[] = []
   const portalDbFile = portalDb(s, 'remote')
@@ -125,7 +110,6 @@ export async function startCounterparts(s: Shadow39, key: string): Promise<Count
   )
   const portalHono = createApp(learnings as never)
   const portalFetch = async (r: Request): Promise<Response> => portalHono.fetch(r, { DB: open(portalDbFile), ASSETS: assets, SSO_SECRET: SECRET } as never)
-  // 学び側の app がまなびばへ送る要求は、まなびばの app へ直に渡す
   const realFetch = globalThis.fetch
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = new Request(input, init)

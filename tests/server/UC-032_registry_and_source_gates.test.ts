@@ -1,13 +1,3 @@
-/** UC-032 配備と投入の前に門を回す。契約の入口のうち、登録簿の門（checkRoadmapRegistry）とソースの門（checkSource）をコマンドとして呼ぶ。
- *
- *  入口の呼び方は契約の先頭のコメントの決まり（request の各欄は同じ名前の引数、learning だけは第 1 引数）から作る:
- *  checkRoadmapRegistry は `python3 scripts/check_roadmap_registry.py <学び>`、checkSource は `python3 scripts/check_source.py [--auth <ファイル>] [--client <置き場>]`。
- *  結果は終了コード（0 は通した、1 は止めた。断ったときは 0 でない）と、標準出力・標準エラーの行で見る。
- *
- *  登録簿の門は登録簿の置き場を引数で受けないので、欠けた登録簿は、入口（scripts/）と登録簿（src/shared/）と学びの置き場（data/<学び>）をプロジェクトと同じ並びで
- *  一時の置き場に写し、写しの登録簿を崩して写しの入口をその置き場を cwd にして呼ぶ。リポジトリの登録簿は読むだけで書き換えない。
- *  ソースの門は、パスワードの記録を作るコードと画面のコードの置き場を一時の置き場に作って引数で渡す。 */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -39,7 +29,6 @@ function run(cwd: string, script: string, args: string[]): Out {
   return { status: r.status, out: `${r.stdout ?? ''}\n${r.stderr ?? ''}` }
 }
 
-/** 空でない行（前後の空白を除く）。 */
 const linesOf = (s: string) =>
   s
     .split('\n')
@@ -48,7 +37,6 @@ const linesOf = (s: string) =>
 
 const readRegistry = (root: string): Registry => JSON.parse(fs.readFileSync(path.join(root, REGISTRY_REL), 'utf8'))
 
-/** ロードマップ型の学びを、束ね方（1 日の論点数を持つか）で選ぶ。 */
 function roadmapLearnings(reg: Registry) {
   const keys = Object.keys(reg).filter((k) => !k.startsWith('_'))
   const roadmap = keys.filter((k) => reg[k].roadmap === true && reg[k].roadmapSpec)
@@ -59,9 +47,6 @@ function roadmapLearnings(reg: Registry) {
   return { day, chapter, qualification }
 }
 
-/* ---------- 登録簿の門 ---------- */
-
-/** checkRoadmapRegistry をリポジトリの入口と登録簿で呼ぶ。 */
 const registryGate = (args: string[]) => run(ROOT, path.join(ROOT, 'scripts', 'check_roadmap_registry.py'), args)
 
 describe('登録簿の門は、そろった学びを通す（UC-032）', () => {
@@ -96,7 +81,6 @@ describe('登録簿の門は、ロードマップ型の学びの欠けをすべ�
   let chapter = ''
   const clean: Record<string, Out> = {}
 
-  /** 写しの登録簿を崩して、写しの入口で門を回す。回したあと写しの登録簿を元に戻す。 */
   function gateWith(learning: string, mutate: (reg: Registry) => void): Out {
     const reg = structuredClone(original)
     mutate(reg)
@@ -109,7 +93,6 @@ describe('登録簿の門は、ロードマップ型の学びの欠けをすべ�
     }
   }
 
-  /** 崩す前は通る学びが、崩すと終了 1 で止まり、学びの key と、崩す前の出力に無い行を挙げる。挙げた行を返す。 */
   function expectStops(learning: string, mutate: (reg: Registry) => void, label: string): string[] {
     expect(clean[learning].status, `仕込み: 崩す前の ${learning} が通らない:\n${clean[learning].out}`).toBe(0)
     const r = gateWith(learning, mutate)
@@ -132,7 +115,6 @@ describe('登録簿の門は、ロードマップ型の学びの欠けをすべ�
     fs.cpSync(path.join(ROOT, 'src', 'shared'), path.join(proj, 'src', 'shared'), { recursive: true })
     original = readRegistry(proj)
     ;({ day, chapter } = roadmapLearnings(original))
-    // 束ね方は登録簿の外（学びの置き場）でも決まりうるので、選んだ 2 つの学びの置き場も写す。
     for (const k of [day, chapter]) fs.cpSync(path.join(ROOT, 'data', k), path.join(proj, 'data', k), { recursive: true })
     for (const k of [day, chapter]) clean[k] = run(proj, path.join(proj, 'scripts', 'check_roadmap_registry.py'), [k])
   })
@@ -264,15 +246,10 @@ describe('登録簿の門は、学びを 1 つでなく渡すか登録簿に無�
   })
 })
 
-/* ---------- ソースの門 ---------- */
-
-/** checkSource をリポジトリの入口で呼ぶ。 */
 const sourceGate = (args: string[]) => run(ROOT, path.join(ROOT, 'scripts', 'check_source.py'), args)
 
-/** パスワードの記録を作るコード（BR-039 が名指しする 1 か所）。門の入力として写すだけで、中身はテストが決めない。 */
 const AUTH_SRC = path.join(ROOT, 'src', 'server', 'lib', 'auth.ts')
 
-/** 取得する一覧を取得前を表す値で始め、一覧でない値を空で始める画面。止める箇所が無い。 */
 const CLEAN_SCREEN = `import { useEffect, useState } from 'react'
 
 type Topic = { id: number; name: string }
@@ -295,7 +272,6 @@ export function TopicList() {
 }
 `
 
-/** 書き込んだ行の番号（1 始まり）を、目印の文字列で引く。 */
 function lineOf(text: string, needle: string): number {
   const i = text.split('\n').findIndex((l) => l.includes(needle))
   if (i < 0) throw new Error(`仕込み: ${needle} が書き込んだ画面に無い`)
@@ -307,7 +283,6 @@ describe('ソースの門（UC-032）', () => {
   let iterations = 0
   let iterationsRe: RegExp
 
-  /** 画面のコードの置き場を作る。files は置き場からの相対パスと中身。 */
   function clientDir(files: Record<string, string>): string {
     const d = tempDir('uc032-client-')
     for (const [rel, body] of Object.entries(files)) {
@@ -317,7 +292,6 @@ describe('ソースの門（UC-032）', () => {
     return d
   }
 
-  /** パスワードの記録を作るコードの写しを書く。 */
   function authFile(name: string, body: string): string {
     const d = tempDir('uc032-auth-')
     const f = path.join(d, name)
@@ -329,7 +303,6 @@ describe('ソースの門（UC-032）', () => {
     const stored = await hashPassword('correct horse 8')
     iterations = Number(stored.split(':')[0])
     if (!Number.isInteger(iterations) || iterations <= 0) throw new Error(`仕込み: 記録の計算量の欄を読めない: ${stored.split(':')[0]}`)
-    // 数字の間に _ を許す（100_000 の書き方）。前後が数字・_ でないこと。
     const digits = String(iterations).split('').join('_?')
     iterationsRe = new RegExp(`(?<![\\d_])${digits}(?![\\d_])`, 'g')
     auth = authFile('auth.ts', fs.readFileSync(AUTH_SRC, 'utf8'))
@@ -407,7 +380,6 @@ export function Filters() {
   })
 
   describe('ソースの門は、状態を空の一覧で始める箇所をすべて挙げて止める（UC-032）', () => {
-    /** 終了 1 で止め、各箇所（ファイルの名前と行の番号）を同じ行にそろえて挙げる。 */
     function expectSitesListed(files: Record<string, string>, sites: [string, string][], label: string) {
       const r = sourceGate(['--auth', auth, '--client', clientDir(files)])
       expect(r.status, `${label}: 終了 1 で止めない:\n${r.out}`).toBe(1)
@@ -528,7 +500,6 @@ export function useTopics(): Topic[] {
       expectSitesListed({ 'TagPicker.tsx': body }, [['TagPicker.tsx', 'useState<string[]>([])']], '手元の一覧の箇所')
     })
 
-    /** 手元の一覧の画面と同じ形で、状態を作る行だけを差し替えた画面。header は import の行。 */
     const pickerWith = (stateLines: string, header = "import { useState } from 'react'") => `${header}
 
 export function TagPicker() {

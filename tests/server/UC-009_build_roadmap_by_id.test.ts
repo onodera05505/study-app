@@ -1,12 +1,3 @@
-/** ロードマップを組み立て直す道具（`python3 scripts/build_roadmap.py --data data/itc --out <出力先>`）が、
- *  論点の候補の名前と副題を分けたままロードマップのデータに移し（REQ-429）、ロードマップの設定と候補の前提が単位を指す所を
- *  すべて論点の ID として読み（REQ-430）、どの候補にも当たらない ID があれば書き出さずに止めてその ID を示す（REQ-434）こと。UC-009
- *
- *  仕込みは一時の作業場の data/itc/ にテスト自身が書く（topics_candidates.json と roadmap_config.json だけ。実データは読まない）。
- *  学びの鍵 itc は登録簿にある日で束ねる学びとして借り、分野の名前はその学びの分野を使う。
- *  候補の重み（source_count）を ID の順に下げてあるので、設定が何も効かなければ学ぶ順は ID の順に並び、上位 MAX 件だけが載る。
- *  観測するのは終了コード・標準出力と標準エラー・出力先の roadmap.json の units（topic_id・term・subtitle・summary・order）だけ。 */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -25,15 +16,11 @@ const FIELDS = ['業界と仕事', 'ITと業務の基礎知識', '選考と自�
 type Json = Record<string, any>
 type Candidate = Json & { id: number; term: string; prereq: number[] }
 
-/** 候補の数と、ロードマップに載せる上限。 */
 const COUNT = 12
 const MAX = 6
-/** 候補の ID（ID は名前とも学ぶ順とも別の値にしてある）。 */
 const ID = (n: number) => 300 + n
-/** どの候補にも当たらない ID。 */
 const UNKNOWN = 9876
 
-/** 設定が何も効かない候補の一覧（ID の順に重みが下がる）。 */
 function candidates(): Candidate[] {
   return Array.from({ length: COUNT }, (_, i) => ({
     id: ID(i + 1),
@@ -77,7 +64,6 @@ type Built = {
   units: Json[]
 }
 
-/** 作業場に候補と設定を書いて組み立てる。 */
 function build(cands: Candidate[], cfg: Json): Built {
   const ws = fs.mkdtempSync(path.join(tmpdir(), 'uc009-roadmap-'))
   dirs.push(ws)
@@ -217,7 +203,6 @@ describe('設定と候補の前提を論点の ID で当てる（UC-009）', () 
     })
     const plain = candidates()
     plain[3].prereq = [ID(8)]
-    // 名前を 1 つずらした候補の ID の文字にする: 名前で当てると、設定は別の単位に当たる
     const renamed = plain.map((c, i) => ({
       ...c,
       term: String(plain[(i + 1) % plain.length].id),
@@ -230,7 +215,6 @@ describe('設定と候補の前提を論点の ID で当てる（UC-009）', () 
   })
 })
 
-/** 設定の形ごとの、当たらない ID の置き方。 */
 const UNKNOWN_KEY: [string, Json][] = [
   ['前提を足す設定', { prereq_add: { [String(UNKNOWN)]: [ID(1)] } }],
   ['前提を置き換える設定', { prereq_replace: { [String(UNKNOWN)]: [ID(1)] } }],

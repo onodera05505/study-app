@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-/** 回答が数える回答に加わったあとの、分野・単元の集計の取り直し（UC-003）。
- *  単元の一覧が覚える集計（apiCached）を先に取り、出題の画面で回答を送る／模試を締めたあとに
- *  同じ集計を求めて、取り直したかを fetch の回数と返る値で見る。fetch を偽物にして本物の React で描く。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -35,7 +31,6 @@ async function click(el: HTMLElement | undefined, what: string) {
 type Reply = { status?: number; body?: unknown }
 type Call = { url: string; method: string }
 
-/** 「<メソッド> <path>」ごとに応答を決める偽の fetch。集計は求められた回ごとに理解の数を 1 つずつ増やして返す。 */
 function stubApi(base: Record<string, Reply>) {
   const calls: Call[] = []
   let aggregateServed = 0

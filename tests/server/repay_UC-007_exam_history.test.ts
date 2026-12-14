@@ -1,11 +1,3 @@
-/** 受験履歴（UC-007）の境界。叩くのは契約の操作の入口だけ
- *  （listExamHistory ＝ GET /api/sessions。破棄は UC-006 の discardCurrentSession ＝ DELETE /api/sessions/current）。
- *
- *  偽の D1 は列名で持った行を返し、where・order by・limit を当て、update／delete を行に当てる
- *  （tests/server/repay_UC-004_sessions.test.ts の作法）。並びと件数の上限を SQL で決めても
- *  取り出したあとで決めても、同じ応答になるようにするため。
- *  一覧の上限の値は契約（contract.yaml の listExamHistory の maxItems）から読む（R-102）。 */
-
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import app from '../../src/server/index'
@@ -15,21 +7,17 @@ import { issueToken } from '../../src/server/lib/auth'
 const SECRET = 'test-secret'
 
 type Row = Record<string, unknown>
-/** 行の束。`name` は from／update／delete の表の名前、`match` は SQL の目印（名前より優先）。 */
 type Table = { name?: string; match?: RegExp; rows: Row[] }
 type Executed = { sql: string; params: unknown[] }
 
 const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
 const camel = (s: string) => s.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())
 
-/** 行が持つ鍵のうち、列名（別名の camelCase でも DB の snake_case でも）に当たるもの。 */
 function keyOf(row: Row, name: string): string | undefined {
   for (const k of [name, snake(name), camel(name)]) if (k in row) return k
   return undefined
 }
 
-/** SQL の select の並び（別名があれば別名、無ければ最後の識別子）。
- *  drizzle は値を位置で読むので、行を列名から並べ直すのに使う。 */
 function selectNames(sql: string): string[] {
   const head = /\bselect\b([\s\S]*?)\bfrom\b/i.exec(sql)
   if (!head) return []
@@ -58,8 +46,6 @@ function selectNames(sql: string): string[] {
 
 type Cond = { column: string; op: string; value: unknown }
 
-/** where 句の条件（`列 = ?`・`列 <> ?`・`列 = 0`・`列 is null` …）を、束ねた値と組にして取り出す。
- *  `?` の番号は SQL 全体の並びで数える（update の set 句の分だけずれるため）。 */
 function whereOf(sql: string, params: unknown[]): Cond[] {
   const m = /\bwhere\b([\s\S]*?)(?=\border\s+by\b|\blimit\b|\bgroup\s+by\b|\breturning\b|$)/i.exec(sql)
   if (!m) return []
@@ -111,7 +97,6 @@ function passes(row: Row, c: Cond): boolean {
   }
 }
 
-/** where・order by（複数の鍵）・limit を当てた行。 */
 function select(rows: Row[], sql: string, params: unknown[]): Row[] {
   const conds = whereOf(sql, params)
   let out = rows.filter((row) => conds.every((c) => passes(row, c)))
@@ -141,7 +126,6 @@ function select(rows: Row[], sql: string, params: unknown[]): Row[] {
   return out
 }
 
-/** `update <表> set 列 = ?, … where …` を store の行に当てる。 */
 function applyUpdate(stores: Record<string, Row[]>, sql: string, params: unknown[]) {
   const up = /^\s*update\s+"?(\w+)"?\s+set\s+([\s\S]*?)(\bwhere\b[\s\S]*)?$/i.exec(sql)
   if (!up) return
@@ -164,7 +148,6 @@ function applyUpdate(stores: Record<string, Row[]>, sql: string, params: unknown
   }
 }
 
-/** `delete from <表> where …` を store の行に当てる（当たった行を取り除く）。 */
 function applyDelete(stores: Record<string, Row[]>, sql: string, params: unknown[]) {
   const del = /^\s*delete\s+from\s+"?(\w+)"?/i.exec(sql)
   if (!del) return
@@ -176,7 +159,6 @@ function applyDelete(stores: Record<string, Row[]>, sql: string, params: unknown
   }
 }
 
-/** 列名で持った行を返し、UPDATE／DELETE を行に当てる偽の D1（prepare → bind → raw/all/first/run）。 */
 function fakeD1(tables: Table[], executed: Executed[]) {
   const stores: Record<string, Row[]> = {}
   for (const t of tables) if (t.name) stores[t.name] = t.rows
@@ -191,7 +173,6 @@ function fakeD1(tables: Table[], executed: Executed[]) {
     }
     return rows
   }
-  /** select の並びに合わせて鍵を別名に付け替えた行（all／first は別名の物で返るため）。 */
   const named = (sql: string, row: Row): Row => {
     const out: Row = { ...row }
     for (const name of selectNames(sql)) {
@@ -237,8 +218,6 @@ function fakeD1(tables: Table[], executed: Executed[]) {
   }
 }
 
-/* ---------- 世界と要求 ---------- */
-
 const USER = 'u-1'
 const OTHER = 'u-2'
 const STARTED = 1759276800
@@ -260,7 +239,6 @@ async function call(w: World, method: 'GET' | 'DELETE', path: string, user = USE
 
 type Listed = { id: string; finishedAt: number | null }
 
-/** 受験履歴を開く（listExamHistory）。200 であることと、応答の形（sessions の配列）を確かめて返す。 */
 async function history(w: World, user = USER): Promise<Listed[]> {
   const res = await call(w, 'GET', '/api/sessions', user)
   expect(res.status, '受験履歴が開けない').toBe(200)
@@ -270,8 +248,6 @@ async function history(w: World, user = USER): Promise<Listed[]> {
 }
 const ids = (list: Listed[]) => list.map((s) => s.id)
 
-/** 本人の締めたテストの行。`n` で ID と締めた時刻をずらす（n が大きいほど新しい）。
- *  始めた時刻は全部同じにして、並びが締めた時刻で決まることを見分けられるようにする。 */
 const finished = (n: number, over: Row = {}): Row => ({
   id: `done-${String(n).padStart(3, '0')}`,
   user_id: USER,
@@ -287,7 +263,6 @@ const finished = (n: number, over: Row = {}): Row => ({
   ...over,
 })
 
-/** 本人の進行中のテストの行（締めていない）。 */
 const inProgress = (id: string, over: Row = {}): Row => ({
   id,
   user_id: USER,
@@ -303,7 +278,6 @@ const inProgress = (id: string, over: Row = {}): Row => ({
   ...over,
 })
 
-/** 一覧の上限（契約の listExamHistory の応答の sessions.maxItems）。 */
 function maxItemsFromContract(): number {
   const yaml = readFileSync(
     new URL('../../docs/goals/GOAL-02-mock-exam/UC-007-review-exam-history/contract.yaml', import.meta.url),
@@ -317,7 +291,6 @@ function maxItemsFromContract(): number {
 describe('受験履歴（GET /api/sessions。UC-007）', () => {
   // @covers REQ-095#newest-first
   it('締めた時刻の違う締めたテストが複数あるとき、表に入れた順でも始めた順でもなく、締めた時刻の新しい順に返す', async () => {
-    // 表には古い→新しい→中間の順で入れ、始めた時刻は締めた順と逆にする
     const rows = [
       finished(1, { started_at: STARTED + 300 }),
       finished(3, { started_at: STARTED + 100 }),
@@ -325,7 +298,6 @@ describe('受験履歴（GET /api/sessions。UC-007）', () => {
     ]
     const list = await history(world(rows))
     expect(ids(list)).toEqual(['done-003', 'done-002', 'done-001'])
-    // 応答の finishedAt 自体も新しい順に並んでいる（ID の並びだけが偶然合っている可能性を外す）
     const times = list.map((s) => Number(s.finishedAt))
     expect(times).toEqual([...times].sort((a, b) => b - a))
   })
@@ -345,7 +317,6 @@ describe('受験履歴（GET /api/sessions。UC-007）', () => {
   it('締めたテストが上限＋1 件以上あるとき、上限の件数だけを返し、超える古いものを出さない', async () => {
     const limit = maxItemsFromContract()
     for (const count of [limit + 1, limit + 25]) {
-      // 古い順に並べて入れる（表の順に先頭から切っても緑にならないよう、新しい方を後ろに置く）
       const rows = Array.from({ length: count }, (_, i) => finished(i + 1))
       const list = await history(world(rows))
       expect(list, `${count} 件のとき上限を超えて返している`).toHaveLength(limit)
@@ -363,17 +334,14 @@ describe('受験履歴（GET /api/sessions。UC-007）', () => {
     ]
     const w = world([...theirs, ...mine])
     expect(new Set(ids(await history(w, USER)))).toEqual(new Set(['done-001', 'done-002']))
-    // 相手から見れば相手の分だけ（持ち主の軸が ID の固定ではなく要求した本人で決まる）
     expect(new Set(ids(await history(w, OTHER)))).toEqual(new Set(['other-003', 'other-004']))
   })
 
   // @covers REQ-097#excludes-unfinished
   it('進行中のテストと破棄したテストは一覧に出ず、締めたテストだけが出る', async () => {
-    // 進行中（締めていない）が混ざっていても出ない
     const w = world([finished(1), inProgress('cur-1')])
     expect(ids(await history(w))).toEqual(['done-001'])
 
-    // 進行中を破棄（UC-006 discardCurrentSession）したあとも、その回は出ない
     const discarded = await call(w, 'DELETE', '/api/sessions/current')
     expect(discarded.status, '進行中の破棄が通らない（この検査は空振りになる）').toBe(200)
     expect(ids(await history(w))).toEqual(['done-001'])

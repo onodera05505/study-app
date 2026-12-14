@@ -1,10 +1,3 @@
-/** UC-008 模試（通し受験）の、断る回答と 2 回目の締めの境界
- *  （UC-004 の契約 answerQuestion ＝ POST /api/sessions/:id/answer、finishSession ＝ POST /api/sessions/:id/finish。模試も同じ経路）。
- *
- *  偽の D1 は列名で持った行を返し、UPDATE をその行に当てる（状態を持つ。repay_UC-004_sessions.test.ts の作法）。
- *  走らせた SQL と束ねた値を `executed` に残し、断られた要求が何も書いていないことを見る。
- *  模試の行は制限時間を持ち、始めた時刻は「いま」から数えるので、時間切れでない模試は実時間で時間切れにならない。 */
-
 import { describe, expect, it } from 'vitest'
 import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
@@ -14,22 +7,17 @@ const SECRET = 'test-secret'
 const JAPANESE = /[ぁ-んァ-ヶ一-龥]/
 
 type Row = Record<string, unknown>
-/** 行の束。`name` は from／update の表の名前、`match` は SQL の目印（名前より優先）。
- *  `count` の表は、絞った行の件数だけを返す。 */
 type Table = { name?: string; match?: RegExp; rows: Row[]; count?: boolean }
 type Executed = { sql: string; params: unknown[] }
 
 const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
 const camel = (s: string) => s.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())
 
-/** 行が持つ鍵のうち、列名（別名の camelCase でも DB の snake_case でも）に当たるもの。 */
 function keyOf(row: Row, name: string): string | undefined {
   for (const k of [name, snake(name), camel(name)]) if (k in row) return k
   return undefined
 }
 
-/** SQL の select の並び（別名があれば別名、無ければ最後の識別子）。
- *  drizzle は値を位置で読むので、行を列名から並べ直すのに使う。 */
 function selectNames(sql: string): string[] {
   const head = /\bselect\b([\s\S]*?)\bfrom\b/i.exec(sql)
   if (!head) return []
@@ -58,8 +46,6 @@ function selectNames(sql: string): string[] {
 
 type Cond = { column: string; op: string; value: unknown }
 
-/** where 句の条件（`列 = ?`・`列 <> ?`・`列 = 0`・`列 is null` …）を、束ねた値と組にして取り出す。
- *  `?` の番号は SQL 全体の並びで数える（update の set 句の分だけずれるため）。 */
 function whereOf(sql: string, params: unknown[]): Cond[] {
   const m = /\bwhere\b([\s\S]*?)(?=\border\s+by\b|\blimit\b|\bgroup\s+by\b|\breturning\b|$)/i.exec(sql)
   if (!m) return []
@@ -111,7 +97,6 @@ function passes(row: Row, c: Cond): boolean {
   }
 }
 
-/** where・order by・limit を当てた行。 */
 function select(rows: Row[], sql: string, params: unknown[]): Row[] {
   const conds = whereOf(sql, params)
   let out = rows.filter((row) => conds.every((c) => passes(row, c)))
@@ -135,7 +120,6 @@ function select(rows: Row[], sql: string, params: unknown[]): Row[] {
   return out
 }
 
-/** `update <表> set 列 = ?, … where …` を store の行に当てる。 */
 function applyUpdate(stores: Record<string, Row[]>, sql: string, params: unknown[]) {
   const up = /^\s*update\s+"?(\w+)"?\s+set\s+([\s\S]*?)(\bwhere\b[\s\S]*)?$/i.exec(sql)
   if (!up) return
@@ -170,8 +154,6 @@ function applyUpdate(stores: Record<string, Row[]>, sql: string, params: unknown
   }
 }
 
-/** 集計の select（`COUNT(*)`・`SUM(CASE WHEN 列 = 値 THEN 1 ELSE 0 END)`）を、絞った行から数えた 1 行。
- *  件数以外の項目は null。 */
 function aggregate(rows: Row[], sql: string): Row {
   const head = /\bselect\b([\s\S]*?)\bfrom\b/i.exec(sql)?.[1] ?? ''
   const out: Row = { n: rows.length, count: rows.length }
@@ -200,7 +182,6 @@ function aggregate(rows: Row[], sql: string): Row {
   return out
 }
 
-/** 列名で持った行を返し、UPDATE を行に当てる偽の D1（prepare → bind → raw/all/first/run、batch）。 */
 function fakeD1(tables: Table[], executed: Executed[]) {
   const stores: Record<string, Row[]> = {}
   for (const t of tables) if (t.name && !t.count) stores[t.name] = t.rows
@@ -216,7 +197,6 @@ function fakeD1(tables: Table[], executed: Executed[]) {
     if (table.count || isCount) return [aggregate(rows, sql)]
     return rows
   }
-  /** select の並びに合わせて鍵を別名に付け替えた行（all／first は別名の物で返るため）。 */
   const named = (sql: string, row: Row): Row => {
     const out: Row = { ...row }
     for (const name of selectNames(sql)) {
@@ -255,8 +235,6 @@ function fakeD1(tables: Table[], executed: Executed[]) {
     }
     return stmt
   }
-  /** D1 の batch（1 つのトランザクション）。渡された文を順に、run と同じく記録して当てる。
-   *  読み出しの文は all と同じ行を返す。 */
   const batch = async (stmts: { sql: string; run: () => Promise<unknown>; all: () => Promise<unknown> }[]) => {
     const out: unknown[] = []
     for (const s of stmts) out.push(/^\s*(select|with)\b/i.test(s.sql) ? await s.all() : await s.run())
@@ -269,9 +247,7 @@ function fakeD1(tables: Table[], executed: Executed[]) {
 const USER = 'u-1'
 const SID = '3f2a7c1e-5b84-4d6a-9e10-2c7b8a4f0d55'
 const TIME_LIMIT = 7200
-/** 時間切れでない模試の始めた時刻（いまから 10 分前）。 */
 const RECENT = () => Math.floor(Date.now() / 1000) - 600
-/** 時間切れの模試の始めた時刻（制限時間より 1 時間前）。 */
 const LONG_AGO = () => Math.floor(Date.now() / 1000) - TIME_LIMIT - 3600
 const FINISHED = 1759283500
 
@@ -297,7 +273,6 @@ const writes = (w: World, table: RegExp) =>
 const sessionWrites = (w: World) => writes(w, /"?sessions"?\b/i)
 const answerWrites = (w: World) => writes(w, /"?session_questions"?\b/i)
 
-/** 契約の ErrorBody（鍵は error と code だけで、日本語の 1 文）。 */
 async function errorBody(res: Response) {
   const body = (await res.json()) as Record<string, unknown>
   expect(Object.keys(body).sort()).toEqual(['code', 'error'])
@@ -305,7 +280,6 @@ async function errorBody(res: Response) {
   return body
 }
 
-/** 過去問 1 問ぶんの行（今の過去問データ。正解は出題時の控えと違う「エ」）。 */
 const question = (n: number): Row => ({
   id: `q-${n}`,
   exam: '2024r06',
@@ -323,7 +297,6 @@ const question = (n: number): Row => ({
   field: 'テクノロジ系',
 })
 
-/** 模試の sessions の行（列名は schema のまま。UC-004 の契約 getSessionResult の例 ok の値）。 */
 const mockSession = (over: Row): Row => ({
   id: SID,
   user_id: USER,
@@ -339,7 +312,6 @@ const mockSession = (over: Row): Row => ({
   ...over,
 })
 
-/** 出題時スナップショット。控えの正解はどの問題も「ア」。 */
 const snapshot = (idx: number) => ({
   idx,
   text: `模試の問題文その${idx}`,
@@ -354,7 +326,6 @@ const snapshot = (idx: number) => ({
   otherCitations: [] as string[],
 })
 
-/** session_questions の行。result は 0 未回答／1 正答／2 誤答。 */
 const sq = (idx: number, result: 0 | 1 | 2, userAnswer: string | null = null): Row => ({
   id: `sq-${idx}`,
   session_id: SID,
@@ -367,7 +338,6 @@ const sq = (idx: number, result: 0 | 1 | 2, userAnswer: string | null = null): R
   answered_at: result === 0 ? null : RECENT() + idx,
 })
 
-/** 10 問の模試。先頭 `correct` 問が正答、続く `wrong` 問が誤答、残りが未回答。 */
 function tenQuestions(correct: number, wrong: number): Row[] {
   return Array.from({ length: 10 }, (_, idx) =>
     idx < correct ? sq(idx, 1, 'ア') : idx < correct + wrong ? sq(idx, 2, 'イ') : sq(idx, 0),
@@ -383,7 +353,6 @@ function mockWorld(over: Row, rows: Row[]): World {
   ])
 }
 
-/** 進行中・制限時間内で 8 問回答済み（5 正答・3 誤答）。現在の問題は位置 8。 */
 const inProgress = () => mockWorld({}, tenQuestions(5, 3))
 const CURRENT = 8
 
@@ -399,7 +368,6 @@ type Finished = { ok: boolean; correct: number; total: number }
 describe('模試への回答を断る（POST /api/sessions/:id/answer。UC-008）', () => {
   // @covers REQ-250#stale-idx-not-scored
   it('送られた位置が現在の問題の位置と違う回答は、前でも先でも、採点も記録もせず 409 の {error} で断る', async () => {
-    // 空振り対策: 同じ世界で現在の位置なら受け付けられる
     const ok = await answer(inProgress(), CURRENT, 'ア')
     expect(ok.status, '現在の位置の回答が通らない（この検査は空振りになる）').toBe(200)
 
@@ -419,7 +387,6 @@ describe('模試への回答を断る（POST /api/sessions/:id/answer。UC-008�
 describe('締めた模試・未回答の無い模試への回答（POST /api/sessions/:id/answer。UC-008）', () => {
   // @covers REQ-253#answer-to-finished
   it('締めた模試への回答は、未回答の行が残っていて制限時間内でも、採点も記録もせず 409 の {error} で理由を示す', async () => {
-    // 空振り対策: 同じ行の並びで進行中なら受け付けられる
     const ok = await answer(inProgress(), CURRENT, 'ア')
     expect(ok.status, '進行中なら通る回答が通らない（この検査は空振りになる）').toBe(200)
 
@@ -452,7 +419,6 @@ describe('締めた模試・未回答の無い模試への回答（POST /api/ses
 describe('完了した模試をもう一度締める（POST /api/sessions/:id/finish。UC-008）', () => {
   // @covers REQ-254#second-finish-returns-first-result
   it('完了した模試を再び締めても、正答数と締めた時刻は最初に確定した値のまま返る（記録から数え直さない）', async () => {
-    // 記録から数え直すと 5 になる行の並びで、最初の締めは 7 で確定している
     for (const [label, startedAt] of [
       ['制限時間内に締めた模試', RECENT()],
       ['制限時間を過ぎて自動で締まった模試', LONG_AGO()],
@@ -480,7 +446,6 @@ describe('完了した模試をもう一度締める（POST /api/sessions/:id/fi
     expect(firstBody, '1 回目の締め（この検査の前提）').toEqual({ ok: true, correct: 5, total: 10 })
     const confirmedAt = sessionRow(w).finished_at
     expect(confirmedAt, '1 回目の締めで締めた時刻が残っていない（この検査の前提）').not.toBeNull()
-    // 1 回目のあとに記録が増えても、2 回目は数え直さない
     row(w, CURRENT).result = 1
     row(w, CURRENT).user_answer = 'ア'
     const writesAfterFirst = sessionWrites(w).length

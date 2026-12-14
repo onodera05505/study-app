@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/** 学習の画面（分野 → 単元 → 論点）。src/client/pages/Topics.tsx を本物の React で描く。
- *
- *  サーバの応答は fetch を偽物にして与える（形は scripts/check_api.py の
- *  FIELDS・CATEGORIES・TOPICS と同じ）。論点の一覧はサーバが middleNo で絞った物を
- *  そのまま出すので、偽の fetch も middleNo で返す配列を分ける。
- *  学びの種類は資格対策。理解度は 0=未・1=未理解・2=やや理解・3=理解（契約の status）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -48,7 +41,6 @@ const topic = (over: Record<string, unknown>) => ({
   ...over,
 })
 
-/** サーバが単元で絞って返す論点。 */
 const BY_MIDDLE: Record<string, ReturnType<typeof topic>[]> = {
   企業活動: [
     topic({ id: 11, term: '損益分岐点', questionCount: 9, frequencyTier: 3, status: 3, statusSource: 'override', itemName: '会計と財務' }),
@@ -76,7 +68,6 @@ let calls: string[]
 const text = () => container.textContent ?? ''
 const countOf = (part: string) => calls.filter((u) => u.includes(part)).length
 
-/** path ごとに応答を決める偽の fetch。呼ばれた URL は calls に溜める。 */
 function stubApi(fail: Set<string> = new Set()) {
   calls = []
   vi.stubGlobal('fetch', async (raw: string) => {
@@ -91,10 +82,8 @@ function stubApi(fail: Set<string> = new Set()) {
         }
       }
     }
-    // 分野は「ストラテジ」でも「ストラテジ系」でも同じ分野として扱う
     const field = url.searchParams.get('field')
     const sameField = (f: string) => !field || f.startsWith(field) || field.startsWith(f)
-    // 論点の一覧は単元の番号（middleNo）で絞って返す
     const middleNo = url.searchParams.get('middleNo')
     let body: unknown = {}
     if (url.pathname.endsWith('/fields')) body = FIELDS
@@ -123,7 +112,6 @@ async function draw(node: ReactNode, entry = '/topics') {
   })
 }
 
-/** 要件が決めている文字で操作を探して押す。 */
 async function choose(label: string) {
   const cand = [...container.querySelectorAll<HTMLElement>('button, a, [role="button"]')]
   const exact = cand.filter((el) => (el.textContent ?? '').trim() === label)
@@ -135,10 +123,8 @@ async function choose(label: string) {
   })
 }
 
-/** 理解度の段階の名前（用語集。資格対策は未を含む）。 */
 const STAGES = ['未', '未理解', 'やや理解', '理解']
 
-/** 読み上げに届く名前（aria-label、結び付いたラベル、無ければ見える文字）。 */
 const nameOf = (el: Element) => {
   const aria = el.getAttribute('aria-label')
   if (aria) return aria.replace(/\s+/g, ' ').trim()
@@ -147,7 +133,6 @@ const nameOf = (el: Element) => {
   return (el.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
-/** 名前に現れる理解度の段階の名前（ちょうど 1 つのときだけ返す）。長い名前から先に当てる。 */
 function stageIn(t: string): string | null {
   let rest = t.replace(/理解度/g, '')
   const found: string[] = []
@@ -162,13 +147,11 @@ const TERMS = Object.values(BY_MIDDLE)
   .flat()
   .map((t) => t.term)
 
-/** 理解度の絞り込みの選択肢（名前が段階の名前だけを指し、論点の名前を含まない押せる物）。 */
 const statusChips = () =>
   [...container.querySelectorAll<HTMLElement>('button, [role="button"], [role="checkbox"], input[type="checkbox"]')].filter(
     (el) => stageIn(nameOf(el)) !== null && !TERMS.some((t) => nameOf(el).includes(t)),
   )
 
-/** 選ばれている状態か（押しボタンの aria-pressed・チェックの checked・aria-checked）。 */
 const isOn = (el: HTMLElement) =>
   el.getAttribute('aria-pressed') === 'true' ||
   el.getAttribute('aria-checked') === 'true' ||
@@ -183,7 +166,6 @@ beforeAll(() => {
 
 beforeEach(() => {
   localStorage.clear()
-  // 集計は画面を開いている間覚えられるので、テストごとに捨てる
   invalidateCached()
 })
 
@@ -199,14 +181,11 @@ describe('単元の一覧（UC-002）', () => {
   it('大項目ごとに、単元の論点数・過去問数と 理解した数／論点数 を出す', async () => {
     stubApi()
     await draw(<Topics />)
-    // 大項目の見出し
     expect(text()).toContain('企業と法務')
     expect(text()).toContain('技術要素')
-    // 単元と、その過去問数
     expect(text()).toContain('企業活動')
     expect(text()).toContain('24')
     expect(text()).toContain('20')
-    // 理解した数／論点数
     expect(text()).toContain('2/4')
     expect(text()).toContain('1/4')
   })
@@ -239,7 +218,6 @@ describe('論点の一覧（UC-002）', () => {
         chip.click()
       })
       if (i === labels.length - 1) {
-        // 1 つも選ばれていない状態では取りに行かない
         expect(countOf('/topics?'), '理解度が 0 個でも取りに行っている').toBe(before)
       }
     }
@@ -255,7 +233,6 @@ describe('集計が取れないとき（UC-002）', () => {
     await draw(<Topics />)
     expect(text()).toContain('集計を取得できませんでした')
     expect(text()).not.toContain('読み込み中')
-    // 取り直す手段（押すともう一度取りに行く）
     const before = countOf('/fields') + countOf('/categories')
     let again = before
     for (const b of container.querySelectorAll<HTMLElement>('button')) {

@@ -24,23 +24,15 @@ import {
   toolsOf,
 } from './UC-034_fixture'
 
-/** UC-034 入口の一覧を出す道具（listEntries ＝ `npx tsx scripts/list_entries.ts`）の境界。
- *
- *  今のリポジトリの実物に当てるクラスは、期待を確定した契約の wire と道具の置き場の中身（と名前の表）から導く。
- *  小さい状態に当てるクラスは、影の根（UC-034_fixture.ts）で app・道具の置き場の直下・名前の表を差し替える。
- *  経路だけを見る影の根は、道具の置き場の直下を道具の写しだけにし、名前の表を置かない（道具の入口は listEntries だけになる）。 */
-
 vi.setConfig({ testTimeout: 180_000 })
 
 afterAll(async () => {
   await removeTemps()
 })
 
-/** 経路だけを見る影の根（道具の置き場は道具の写しだけ、名前の表なし）。 */
 const appsOnly = (learning: string[], portal: string[] = []) =>
   runShadow({ learningApp: honoApp(learning), portalApp: honoApp(portal), scripts: {}, table: null })
 
-/** 道具だけを見る影の根（app はどちらも経路を 1 つだけ持つ小さい物）。 */
 const toolsOnly = (scripts: Record<string, string>, table: string | Json | null, nested: Record<string, string> = {}) =>
   runShadow({
     learningApp: honoApp([`app.get('/api/health', (c) => c.json({ ok: true }))`]),

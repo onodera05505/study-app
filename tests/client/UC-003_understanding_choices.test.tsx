@@ -1,13 +1,4 @@
 // @vitest-environment jsdom
-/** 論点の画面（src/client/pages/TopicDetail.tsx）の理解度の操作の、選択肢の名前と選ばれている形。UC-003
- *
- *  学びの種類によらない決まりなので、資格対策（ip）とロードマップ型（itc）の両方で描く。対象は読み込み時に決まる
- *  （VITE_EXAM）ので、描くたびに差し替えて読み込み直す。段階の名前は src/client/lib/api.ts の STATUS_LABEL が正本（BR-045）。
- *  選択肢は押せる・選べる要素（button・input・role="radio" など）のうち、読み上げで得られる名前に段階の名前を持つもの。
- *  選ばれている形は aria-pressed・aria-checked・aria-selected・aria-current・checked のどれか。
- *  選ばれている選択肢は、ロードマップ型では今記録されている段階（記録が無ければ未理解。BR-029）、
- *  資格対策では今示している理解度の段階（回答の履歴からの判定か本人の上書き。未のときはどれでもない。BR-050）。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STATUS_LABEL } from '../../src/client/lib/api'
 
@@ -97,7 +88,6 @@ async function drawTopic(target: Target) {
   }
 }
 
-/** 読み上げで得られる文字（aria-hidden の部分木を読まず、aria-label はその値で読む）。 */
 function spoken(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
   if (!(node instanceof Element)) return ''
@@ -107,7 +97,6 @@ function spoken(node: Node): string {
   return [...node.childNodes].map(spoken).join('')
 }
 
-/** 操作の名前（aria-label・aria-labelledby・結びついた label・中身の順）。 */
 function nameOf(el: HTMLElement): string {
   const label = el.getAttribute('aria-label')
   if (label) return label
@@ -125,7 +114,6 @@ function nameOf(el: HTMLElement): string {
   return spoken(el)
 }
 
-/** その段階の名前を持ち、自分の名前の一部でないほかの段階の名前を持たない名前か。 */
 const namesStage = (name: string, status: number) => {
   const mine = stageName(status)
   if (!name.includes(mine)) return false
@@ -136,7 +124,6 @@ const namesStage = (name: string, status: number) => {
 
 const CONTROLS = 'button, input, [role="radio"], [role="button"], [role="option"], [role="menuitemradio"], [role="tab"]'
 
-/** 段階ごとの選択肢（段階の名前を持つ操作）。 */
 function choicesOf(host: HTMLElement) {
   const ctrls = [...host.querySelectorAll<HTMLElement>(CONTROLS)]
   return STAGES.map((s) => ({ status: s, els: ctrls.filter((el) => namesStage(nameOf(el), s)) }))
@@ -149,7 +136,6 @@ const isSelected = (el: HTMLElement) =>
   (el.hasAttribute('aria-current') && el.getAttribute('aria-current') !== 'false') ||
   (el instanceof HTMLInputElement && el.checked)
 
-/** 理解度が status のとき、選ばれている段階が expected だけ（null ならどれも選ばれていない）であることを見る。 */
 async function expectMarked(target: Target, status: number | null, expected: number | null, statusSource?: Source) {
   stubApi(target, status, statusSource)
   const v = await drawTopic(target)

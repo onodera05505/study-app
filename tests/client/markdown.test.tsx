@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/** 本文の記法（src/client/components/Markdown.tsx）と用語の説明（TermPop.tsx）。
- *
- *  用語集は API から来るので fetch を偽物に差し替える。描くのは本物の React
- *  （react-dom/client）で、押したときの振る舞いまで見る。 */
-
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -12,9 +7,6 @@ import { Markdown } from '../../src/client/components/Markdown'
 import { shortTerm } from '../../src/client/components/TermPop'
 import { ensureGlossary } from '../../src/client/lib/glossary'
 
-/** 用語集。論点に結び付いた語（topicId あり）と、そうでない語を 1 つずつ。
- *  あわせて、末尾の括弧書きを落とすと他の語と同じ表記になる語の組（REQ-341）と、
- *  括弧書きを落としても何とも重ならない語を置く。 */
 const GLOSSARY = [
   { term: 'LTV', brief: '1 人の顧客が生涯で払う金額。', topicId: 231 },
   { term: 'CSRF', brief: '他人の権限で操作させる攻撃。', topicId: null },
@@ -25,13 +17,11 @@ const GLOSSARY = [
   { term: '公開鍵（RSA）', brief: '誰に配ってもよい鍵。', topicId: null },
 ]
 
-/** 本文に描かれた押せる語の文字（出た順）。 */
 const pressableTexts = () => [...container.querySelectorAll('button.term-btn')].map((b) => b.textContent ?? '')
 
 let container: HTMLElement
 let root: Root
 
-/** 今どのパスにいるか。押しても画面が移らないことを見るために添える。 */
 function Probe() {
   return h('span', { id: 'path' }, useLocation().pathname)
 }
@@ -56,14 +46,10 @@ beforeAll(async () => {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  // 用語集を取ってから描く（未取得の間は色を付けない仕様なので、先に取る）
   await act(async () => {
     ensureGlossary()
   })
 })
-
-// 開いたポップは body に出るが、次に描き直した時点で React が片付ける
-// （自分で消すと React の片付けとぶつかる）。
 
 describe('用語の説明（UC-001）', () => {
   // @covers REQ-003#term-notation
@@ -103,7 +89,6 @@ describe('用語の説明（UC-001）', () => {
     const card = document.querySelector('.term-card')
     expect(card?.textContent).toContain('1 人の顧客が生涯で払う金額。')
     expect(card?.querySelector('a.term-link')?.getAttribute('href')).toBe('/topics/231')
-    // ポップが出ただけで、読んでいた画面から移っていない
     expect(path()).toBe('/topics/1')
   })
 
@@ -133,10 +118,8 @@ describe('用語の説明（UC-001）', () => {
 
   // @covers REQ-008#display-name-drops-paren
   it('本文に出す表示名は、末尾に括弧書き（読み・英字表記）があれば落とす', () => {
-    // 末尾に括弧書きが無い語はそのまま
     expect(shortTerm('LTV')).toBe('LTV')
     expect(shortTerm('リスク対応（リスク回避，リスク共有，リスク保有）')).toBe('リスク対応')
-    // 短い語でも、末尾の括弧書き（英字表記）は落とす
     expect(shortTerm('公開鍵（RSA）')).toBe('公開鍵')
   })
 })
@@ -204,7 +187,6 @@ describe('本文の記法（UC-001）', () => {
     expect(text()).toContain('[リンク](https://example.com)')
     expect(text()).toContain('`コード`')
     expect(text()).toContain('> 引用')
-    // 閉じていない ** は消さずに文字として残す（本文が消えないほうが大事）
     expect(text()).toContain('**閉じていない強調')
   })
 
@@ -213,7 +195,6 @@ describe('本文の記法（UC-001）', () => {
     await draw(h(Markdown, { source: '![LTV の図](/figures/materials/mkt/231-1.svg)' }))
     const img = container.querySelector('img')
     expect(img?.getAttribute('src')).toBe('/figures/materials/mkt/231-1.svg')
-    // 説明文の出し方（画像に持たせず、図に結び付けた文字として 1 回）は REQ-427 が持つ
   })
 
   // @covers REQ-004#other-path
@@ -223,7 +204,6 @@ describe('本文の記法（UC-001）', () => {
     expect(text()).toContain('![外部](https://example.com/zu.png)')
   })
 
-  /** 置き場所を指す画像の記法が図として出て、記法の文字（`![` と `](指す先)`）が本文に残っていないこと。 */
   const expectFigureOnly = (src: string) => {
     const imgs = [...container.querySelectorAll('img')]
     expect(imgs.map((i) => i.getAttribute('src')), '置き場所を指す画像の記法が図になっていない').toEqual([src])
@@ -265,9 +245,6 @@ describe('本文の記法（UC-001）', () => {
   })
 })
 
-/* ---------- 図の説明文（REQ-427） ---------- */
-
-/** 観測できる形で見えないか（hidden・インラインの display / visibility）。aria-hidden は見た目を隠さない。 */
 function visuallyHidden(el: Element): boolean {
   for (let e: Element | null = el; e && e !== container.parentElement; e = e.parentElement) {
     if (e.hasAttribute('hidden')) return true
@@ -277,7 +254,6 @@ function visuallyHidden(el: Element): boolean {
   return false
 }
 
-/** 読み上げから外れているか（見えない形か、aria-hidden か inert）。 */
 function unannounced(el: Element): boolean {
   if (visuallyHidden(el)) return true
   for (let e: Element | null = el; e && e !== container.parentElement; e = e.parentElement) {
@@ -286,10 +262,8 @@ function unannounced(el: Element): boolean {
   return false
 }
 
-/** s の中に word が何回現れるか。 */
 const occurrences = (s: string, word: string) => s.split(word).length - 1
 
-/** 本文の中の文字の節（text node）を、その親の要素と一緒に集める。 */
 function textNodes(): { text: string; parent: Element }[] {
   const out: { text: string; parent: Element }[] = []
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
@@ -299,7 +273,6 @@ function textNodes(): { text: string; parent: Element }[] {
   return out
 }
 
-/** id の並び（空白区切り）が指す要素の文字。 */
 const referencedText = (ids: string | null) =>
   (ids ?? '')
     .split(/\s+/)
@@ -307,7 +280,6 @@ const referencedText = (ids: string | null) =>
     .map((id) => document.getElementById(id)?.textContent ?? '')
     .join(' ')
 
-/** 画像そのものが持つ文字（代替文・title・aria-label・aria-labelledby / aria-describedby が指す文字）。 */
 const imageCarried = (img: Element) =>
   [
     img.getAttribute('alt') ?? '',
@@ -317,7 +289,6 @@ const imageCarried = (img: Element) =>
     referencedText(img.getAttribute('aria-describedby')),
   ].join(' ')
 
-/** 見た目に現れる回数（見えている文字の節と、見えている要素の title の吹き出し）。 */
 function visibleCount(caption: string): number {
   let n = 0
   for (const t of textNodes()) if (!visuallyHidden(t.parent)) n += occurrences(t.text, caption)
@@ -326,8 +297,6 @@ function visibleCount(caption: string): number {
   return n
 }
 
-/** 読み上げに届く回数（読み上げから外れていない文字の節と、外れていない要素の代替文・aria-label・title、
- *  画像が aria-labelledby / aria-describedby で指す文字）。 */
 function announcedCount(caption: string): number {
   let n = 0
   for (const t of textNodes()) if (!unannounced(t.parent)) n += occurrences(t.text, caption)
@@ -344,8 +313,6 @@ function announcedCount(caption: string): number {
   return n
 }
 
-/** 説明文が、その画像の図（figure か role="figure"）に結び付いた画面の文字か。
- *  結び付きは、同じ図の中の figcaption にあるか、図が aria-labelledby / aria-describedby で指す要素にあること。 */
 function linkedTo(img: Element, caption: string): boolean {
   const fig = img.closest('figure, [role="figure"]')
   if (!fig) return false
@@ -362,7 +329,6 @@ function linkedTo(img: Element, caption: string): boolean {
   )
 }
 
-/** 1 枚の図について、説明文の出し方を確かめる。 */
 function expectCaptionOnce(src: string, caption: string) {
   const img = container.querySelector(`img[src="${src}"]`)
   expect(img, `${src} の図が画像として出ていない`).toBeTruthy()

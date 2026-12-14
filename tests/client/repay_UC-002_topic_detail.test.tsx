@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/** 論点の画面（src/client/pages/TopicDetail.tsx）の、UC-002 の未返済の分割クラス。
- *  本物の React で描く。
- *
- *  サーバの応答は fetch を偽物にして与える（形は contract.yaml の getTopicDetail の response）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -79,7 +74,6 @@ const text = () => container.textContent ?? ''
 const hrefs = () => [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
 const buttons = () => [...container.querySelectorAll<HTMLElement>('button, summary, [role="button"]')]
 
-/** 要素の文字と、読み上げ用の属性（aria-label・title）を合わせた文字。 */
 function blockText(el: Element): string {
   const labels = [el, ...el.querySelectorAll('[aria-label], [title]')]
     .map((e) => `${e.getAttribute('aria-label') ?? ''} ${e.getAttribute('title') ?? ''}`)
@@ -89,7 +83,6 @@ function blockText(el: Element): string {
 
 const allElements = () => [...container.querySelectorAll<HTMLElement>('*')]
 
-/** 取り直す手段（押せる要素で、取り直すことを言う文字か読み上げ用の名前を持つ物）。 */
 const retryControl = () =>
   [...container.querySelectorAll<HTMLElement>('button, a, [role="button"]')].find((el) =>
     /再読み込み|もう一度|取り直|再試行|やり直|再取得/.test(blockText(el)),
@@ -97,18 +90,13 @@ const retryControl = () =>
 
 type StubOpts = {
   body?: Over
-  /** 論点の教材の取得を 500 で失敗させる。 */
   fail?: string
-  /** fail を最初の何回だけ返すか（省くと毎回）。 */
   failTimes?: number
-  /** 論点の教材の取得を 404（契約の NOT_FOUND）で断る。値は断りの本文。 */
   notFound?: string
 }
 
-/** 論点の教材を取りに来た回数。 */
 let detailFetches = 0
 
-/** 応答を決める偽の fetch。 */
 function stubApi(opts: StubOpts = {}) {
   detailFetches = 0
   vi.stubGlobal('fetch', async (raw: string) => {
@@ -127,7 +115,6 @@ function stubApi(opts: StubOpts = {}) {
   })
 }
 
-/** 1 件のテストの中で応答を替えて描き直すこともあるので、毎回捨ててから描く。 */
 async function draw(node: ReactNode = <TopicDetail />, entry = '/topics/231') {
   await act(async () => {
     root.render(null)
@@ -145,7 +132,6 @@ async function draw(node: ReactNode = <TopicDetail />, entry = '/topics/231') {
   })
 }
 
-/** 示したいことを述べている要素（部品の名前と「無い」旨が同じ要素の文字に収まる）。 */
 function noticeOf(part: RegExp): HTMLElement | undefined {
   return allElements()
     .filter((el) => {
@@ -181,7 +167,6 @@ describe('論点の解説（UC-002）', () => {
     stubApi({ body: { topic: { explanation: null, detail: null }, questions: manyQuestions(1) } })
     await draw()
     expect(text()).toContain('LTV')
-    // 過去問は示される（教材が無いだけ）
     expect(text()).toContain('過去問 1 の本文です。')
     const notice = noticeOf(/教材|解説|説明/)
     expect(notice, '教材がまだ無いことを示す文字が無い（教材の場所が空）').toBeTruthy()
@@ -192,7 +177,6 @@ describe('論点の解説（UC-002）', () => {
   it('紐づく過去問が無い論点では、過去問の場所を空にせず、過去問が無いことを示す', async () => {
     stubApi({ body: { questions: [] } })
     await draw()
-    // 教材は示される（過去問が無いだけ）
     expect(text()).toContain('短い説明の本文です。')
     const notice = noticeOf(/過去問|問題/)
     expect(notice, '紐づく過去問が無いことを示す文字が無い（過去問の場所が空）').toBeTruthy()
@@ -253,7 +237,6 @@ describe('紐づく過去問（UC-002）', () => {
     await draw()
     for (const c of others) expect(text(), `他の出典「${c}」が出ていない`).toContain(c)
     expect(text().indexOf(others[0])).toBeLessThan(text().indexOf(others[1]))
-    // 件数（3）は、その過去問の本文と同じ場所に添える
     const block = allElements()
       .filter((el) => {
         const t = blockText(el)
@@ -262,7 +245,6 @@ describe('紐づく過去問（UC-002）', () => {
       .sort((a, b) => blockText(a).length - blockText(b).length)
       .find((el) => /3\s*(回|件|問|度)/.test(blockText(el)))
     expect(block, '同一内容の件数（3）が過去問に添えられていない').toBeTruthy()
-    // 同一内容でない過去問には他の出典も件数も添えない
     const single = allElements()
       .filter((el) => {
         const t = blockText(el)
@@ -274,7 +256,6 @@ describe('紐づく過去問（UC-002）', () => {
 
   // @covers REQ-023#siblings-shown
   it('同じまとまりの他の論点を、名前と行き先つきで、渡された並びのまま示す', async () => {
-    // 渡された並び（BR-031 の並び）は、ID の順とも出題頻度の順とも違う
     const siblings = [
       { id: 238, term: 'きょうだい論点その一', questionCount: 1, frequencyTier: 1 },
       { id: 232, term: 'きょうだい論点その二', questionCount: 5, frequencyTier: 3 },
@@ -320,14 +301,12 @@ describe('紐づく過去問（UC-002）', () => {
     expect(text()).toContain('前置きの文です。')
     expect(text()).toContain('閉じない囲みの中の文字')
     expect(text()).toContain('囲みの後の文字')
-    // 示すことを中断していない（後ろの過去問も出る）
     expect(text()).toContain('過去問 1 の本文です。')
     expect(text()).toContain('過去問 2 の本文です。')
   })
 
   // @covers REQ-032#fewer-than-limit
   it('決めた件数以下しか紐づかない論点では全部を最初から示し、残りを開く手段を出さない', async () => {
-    // 決めた件数は、多い入力で最初に示された数として観測する
     const many = manyQuestions(8)
     stubApi({ body: { questions: many } })
     await draw()
@@ -338,7 +317,6 @@ describe('紐づく過去問（UC-002）', () => {
     const restPattern = new RegExp(
       (rest!.textContent ?? '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\d+/g, '\\d+'),
     )
-    // 境界: ちょうど決めた件数
     for (const count of [limit, 1]) {
       const few = manyQuestions(count)
       stubApi({ body: { questions: few } })

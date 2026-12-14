@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** ホーム（UC-006）の、進行中のテストの有無が取れていないときの案内の落とし方。
- *  fetch を偽物にして本物の React で描く（tests/client/home.test.tsx の作法）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -23,7 +20,6 @@ let root: Root
 const text = () => container.textContent ?? ''
 const hrefs = () => [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
 
-/** 進行中のテストの有無だけが取れない（他の応答は成功）偽の fetch。 */
 function stubApiCurrentFails() {
   vi.stubGlobal('fetch', async (raw: string) => {
     const url = new URL(String(raw), 'http://localhost')

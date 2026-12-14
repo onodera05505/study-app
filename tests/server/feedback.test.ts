@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { JAPANESE, post } from './feedback_sqlite_fixture'
 
-/** フィードバックの受け口（契約 submitFeedback）の入力検証を、migrations を当てた本物の SQLite に向けて見る。
- *  本文のクラスは、種類（kind）を契約の許す値で添えた送信で見る。種類が欠けると本文の理由に関わらず
- *  断られるので、本文の断りを観測できない。 */
 describe('フィードバックの受け口の入力検証（UC-010・UC-017）', () => {
   // @covers REQ-255#mutating-route-refused
   it('ログインしていない送信は 401', async () => {
@@ -23,7 +20,6 @@ describe('フィードバックの受け口の入力検証（UC-010・UC-017）'
       expect(JAPANESE.test(data.error ?? ''), `理由が日本語でない: ${data.error}`).toBe(true)
       expect(stored, `${JSON.stringify(payload)} なのにフィードバックが残っている`).toEqual([])
     }
-    // 同じ種類で本文がある送信は通る（断りが本文の空によることの対照）
     const { res } = await post({ body: '分かりにくかった', kind: 'improve' })
     expect(res.status).toBe(201)
   })
@@ -35,7 +31,6 @@ describe('フィードバックの受け口の入力検証（UC-010・UC-017）'
     expect(JAPANESE.test(((await over.res.json()) as { error?: string }).error ?? '')).toBe(true)
     expect(over.stored).toEqual([])
 
-    // 上限ちょうどは受け付けて残す（止めていたら「2,000 字以内」が送れない）
     const ok = await post({ body: 'あ'.repeat(2000), kind: 'improve' })
     expect(ok.res.status, '2,000 字が入力検証で拒まれている').toBe(201)
     expect(ok.stored.map((row) => row.body)).toEqual(['あ'.repeat(2000)])

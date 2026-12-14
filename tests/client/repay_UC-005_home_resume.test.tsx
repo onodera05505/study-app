@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-/** ホームの前回の続きの導線（UC-005）。覚えた論点がもう無いとき・導線を選んだとき・端末の記憶が使えないとき。
- *  fetch を偽物にして本物の React で描く（tests/client/home.test.tsx の作法）。
- *  端末に置く値は鍵の名前に頼らずに見る（鍵の名前は仕様ではない）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -18,7 +14,6 @@ const ME = {
   visits: { today: '2026-09-29', streak: 7, longest: 9, total: 42 },
 }
 
-/** 端末に覚えさせる前回の続き（契約 LastTopic の 4 項目）。id は次に学ぶの候補（231）とぶつけない。 */
 const REMEMBERED = { id: 777, term: '前回開いた論点', middle: '事業の指標', middleNo: 4 }
 
 let container: HTMLElement
@@ -28,7 +23,6 @@ const text = () => container.textContent ?? ''
 const anchors = () => [...container.querySelectorAll('a')]
 const hrefs = () => anchors().map((a) => a.getAttribute('href') ?? '')
 
-/** 端末の中で needle を含む値を持つ鍵（鍵の名前を仕様にしないための探し方）。 */
 function keyHolding(s: Storage, needle: string): string | null {
   for (let i = 0; i < s.length; i++) {
     const k = s.key(i)!
@@ -37,7 +31,6 @@ function keyHolding(s: Storage, needle: string): string | null {
   return null
 }
 
-/** 覚えた論点が今もあるときの、その論点の教材（契約 getTopicDetail の response）。 */
 const REMEMBERED_DETAIL = {
   topic: {
     id: REMEMBERED.id,
@@ -60,8 +53,6 @@ const REMEMBERED_DETAIL = {
   neighbors: null,
 }
 
-/** 偽の fetch。`goneTopicId` を渡すと、その論点の取得だけは無い（404）と応える。
- *  渡さなければ、覚えた論点は今もあり、その教材を返す。 */
 function stubApi(opts: { goneTopicId?: number } = {}) {
   vi.stubGlobal('fetch', async (raw: string) => {
     const url = new URL(String(raw), 'http://localhost')
@@ -78,7 +69,6 @@ function stubApi(opts: { goneTopicId?: number } = {}) {
   })
 }
 
-/** 論点の画面の代わり。どの論点が開いたかを id で見分けられるようにする。 */
 const TopicStub = () => <div>論点の画面 id={useParams().id}</div>
 
 async function draw() {

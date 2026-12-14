@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
 
-/** 配備のデータの保存先と死活確認（UC-017 の表「配備のデータの保存先」）。学びの key は登録簿にある ip。 */
 const deployment = (over: Partial<Bindings> = {}) => ({ EXAM: 'ip', JWT_SECRET: 'test-secret', ...over }) as Bindings
 
 describe('データの保存先（D1）が応答しない配備（UC-017）', () => {

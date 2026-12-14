@@ -1,16 +1,4 @@
 // @vitest-environment jsdom
-/** App の外枠（UC-010 と UC-016）。
- *
- *  - 画面を移るたびに「直前に開いていた画面」を記録する（フィードバックの画面自身は記録しない）
- *  - 上部メニューの「フィードバック」からフィードバックの画面へ行ける
- *  - 画面を移るたびに版の印を見比べ、違えば帯と「更新」を出す。押したときだけ読み直す
- *
- *  版の印は「最初の印を 1 回だけ取って覚える」ので、前の件が覚えた印を持ち越すと
- *  「開いた時点では見比べない」を見られない。1 件ごとに resetModules して App と lib を
- *  読み直す（tests/client/version.test.ts と同じ立ち上げ方）。
- *
- *  fetch は偽物。version.json は呼ばれた順に印を返し、API は path ごとの本文を返す。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -19,14 +7,12 @@ import { MemoryRouter } from 'react-router-dom'
 let container: HTMLElement | null = null
 let root: Root | null = null
 
-/** 1 件ごとに読み直す（module が覚えている最初の印とトークンを持ち越さない）。 */
 let appMod!: typeof import('../../src/client/App')
 let lastPageMod!: typeof import('../../src/client/lib/lastPage')
 
 const text = () => container?.textContent ?? ''
 
 type Stamp = { build: string; at: string }
-/** 最初に取れる印と、配信後の印。 */
 const A: Stamp = { build: 'abc1234', at: '2026-09-28T00:00:00Z' }
 const B: Stamp = { build: 'def5678', at: '2026-09-28T09:00:00Z' }
 
@@ -39,7 +25,6 @@ const ME = {
   visits: { today: '2026-09-29', streak: 1, longest: 1, total: 1 },
 }
 
-/** 画面が取りに行く一覧は空で返す（中身はこの検査の対象ではない）。 */
 function apiBody(url: string): unknown {
   if (url.includes('/auth/config')) return SSO_CONFIG
   if (url.includes('/me')) return ME
@@ -53,7 +38,6 @@ function apiBody(url: string): unknown {
   return {}
 }
 
-/** version.json は stamps の順（尽きたら最後の値）、それ以外は apiBody。 */
 function stubFetch(stamps: Stamp[]) {
   const urls: string[] = []
   let i = 0
@@ -66,15 +50,12 @@ function stubFetch(stamps: Stamp[]) {
   return { versionCalls: () => urls.filter((u) => u.includes('version.json')).length }
 }
 
-/** name を持つトークン（署名は読まない）。 */
 function jwtWith(payload: Record<string, unknown>): string {
   const b64 = (s: string) =>
     btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   return `${b64('{"alg":"HS256"}')}.${b64(JSON.stringify(payload))}.sig`
 }
 
-/** 1 件ごとの立ち上げ。偽の fetch を置き、module を作り直して App と lib を読み直し、
- *  ログイン済みのトークンを入れる。返り値で version.json の取得回数を数える。 */
 async function start(stamps: Stamp[]) {
   const stub = stubFetch(stamps)
   vi.resetModules()
@@ -85,7 +66,6 @@ async function start(stamps: Stamp[]) {
   return stub
 }
 
-/** 描いたものを片付ける。 */
 async function teardown() {
   if (root) {
     const r = root
@@ -98,7 +78,6 @@ async function teardown() {
   container = null
 }
 
-/** 画面を開く（MemoryRouter は初期の場所しか見ないので、根ごと作り直して描く）。 */
 async function open(entry: string) {
   await teardown()
   container = document.createElement('div')
@@ -109,14 +88,12 @@ async function open(entry: string) {
   })
 }
 
-/** 文字でリンクを探す。 */
 function link(re: RegExp): HTMLAnchorElement | null {
   return ([...(container?.querySelectorAll('a') ?? [])].find((a) =>
     re.test(a.textContent ?? ''),
   ) ?? null) as HTMLAnchorElement | null
 }
 
-/** 文字でボタンを探す。 */
 function button(re: RegExp): HTMLButtonElement | null {
   return ([...(container?.querySelectorAll('button') ?? [])].find((b) =>
     re.test(b.textContent ?? ''),
@@ -129,7 +106,6 @@ async function click(el: Element) {
   })
 }
 
-/** 読み直し（location.reload）を数える。差し替え方は環境によるので通る手を順に試す。 */
 function countReloads(): { n: number } {
   const state = { n: 0 }
   const reload = () => {
@@ -153,7 +129,6 @@ function countReloads(): { n: number } {
     try {
       vi.spyOn(window.location, 'reload').mockImplementation(reload)
     } catch {
-      /* どちらも差し替えられない環境では、押しても数えられない */
     }
   }
   return state
@@ -182,7 +157,6 @@ describe('直前に開いていた画面の記録（UC-010）', () => {
     expect(lastPageMod.getLastPage()?.path).toBe('/topics')
 
     await open('/feedback')
-    // フィードバックの画面は記録しないので、記録は前の画面のまま
     expect(lastPageMod.getLastPage()?.path).toBe('/topics')
   })
 })
@@ -197,7 +171,6 @@ describe('上部メニューのフィードバック（UC-010）', () => {
     expect(nav!.getAttribute('href')).toBe('/feedback')
 
     await click(nav!)
-    // 行き先はフィードバックの画面（本文を書く欄がある）
     expect(container!.querySelector('textarea'), 'フィードバックの画面が描かれていない').not.toBeNull()
     expect(text()).toContain('フィードバック')
   })
@@ -206,7 +179,6 @@ describe('上部メニューのフィードバック（UC-010）', () => {
 describe('新しい版の帯（UC-016）', () => {
   // @covers REQ-228#no-compare-on-open
   it('開いた時点では見比べず、画面を移るたびに見比べる', async () => {
-    // 2 つ目の印は違う版。開いた時点で見比べていれば取得が 2 回になり、帯も出てしまう
     const { versionCalls } = await start([A, B])
     await open('/')
     expect(versionCalls(), '開いた時点で版の印を見比べている（最初の印の 1 回だけのはず）').toBe(1)
@@ -249,7 +221,6 @@ describe('新しい版の帯（UC-016）', () => {
     await click(nav!)
     const btn = button(/^更新$/)
     expect(btn, '帯の「更新」が出ていない').not.toBeNull()
-    // 帯が出ただけでは読み直さない
     expect(reloads.n).toBe(0)
 
     await click(btn!)

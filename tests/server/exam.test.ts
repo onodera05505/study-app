@@ -5,28 +5,15 @@ import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
 import { issueToken } from '../../src/server/lib/auth'
 
-/**
- * 配備に与えられた学びの key の解決（UC-017 の表「配備に与えられた学びの key」）。
- *
- * 登録簿 src/shared/targets.json が学びの値の正本で、ここでは値を書き写さずに登録簿から読む。
- * 学び側の配備は env の EXAM に学びの key を受ける。解決できない配備の断りは、契約の errorCodes の
- * NOT_CONFIGURED（配備に設定が無いことに当たる 503 と _shared の ErrorBody）で見る。文言そのものは照合しない。
- */
-
 type Entry = Record<string, unknown>
 const REGISTRY = targets as unknown as Record<string, Entry>
 const REGISTERED = Object.keys(REGISTRY).filter((k) => !k.startsWith('_'))
 
-/**
- * REQ-353 が挙げる、学びとして応えるのに使う値（名前・種類・1 回の問題数・制限時間・合否の目安・分野比率）の登録簿の項目。
- * 名前は学びの名前（brand・title）で、出典に添える試験の名前（examName）は REQ-353 の名前に数えない。
- */
 const RESOLVED_FIELDS = ['brand', 'title', 'kind', 'mockSize', 'mockMinutes', 'passRule', 'fieldRatio'] as const
 
 const SECRET = 'test-secret'
 const JAPANESE = /[ぁ-んァ-ヶ一-龥]/
 
-/** 学びの key を解決できない配備（key を与えない／登録簿に無い key）。署名の秘密の有無は over で決める。 */
 const missingKey = (over: Partial<Bindings> = {}) => ({ JWT_SECRET: SECRET, ...over }) as Bindings
 const unknownKey = (over: Partial<Bindings> = {}) => ({ EXAM: 'no-such-target', JWT_SECRET: SECRET, ...over }) as Bindings
 const UNRESOLVED: Array<[string, (over?: Partial<Bindings>) => Bindings]> = [
@@ -34,7 +21,6 @@ const UNRESOLVED: Array<[string, (over?: Partial<Bindings>) => Bindings]> = [
   ['key が登録簿に無い', unknownKey],
 ]
 
-/** 何を聞かれても空を返す偽の D1（保存先が応答する配備）。 */
 const passiveStore = (): D1Database => {
   const stmt: any = {
     bind: () => stmt,
@@ -46,7 +32,6 @@ const passiveStore = (): D1Database => {
   return { prepare: () => stmt, batch: async () => [], exec: async () => ({ count: 0, duration: 0 }) } as unknown as D1Database
 }
 
-/** どのメソッドでも例外を投げる偽の D1（壊れている保存先）。 */
 const brokenStore = (): D1Database => {
   const boom = () => {
     throw new Error('boom')
@@ -62,7 +47,6 @@ const request = (method: string, body?: unknown, token?: string): RequestInit =>
   ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
 })
 
-/** 配備に設定が無いことに当たる断り（503 と {error, code} だけ・日本語の 1 文）。 */
 const expectNotConfigured = async (res: Response, label: string) => {
   expect(res.status, label).toBe(503)
   const body = (await res.json()) as Record<string, unknown>
@@ -71,7 +55,6 @@ const expectNotConfigured = async (res: Response, label: string) => {
   expect(String(body.error).trim().split('\n'), label).toHaveLength(1)
 }
 
-/** 受け持つ /api の経路の代表（認証を要する取得・認証を要する変更・本人の記録）。契約の request を満たす本文を添える。 */
 const OWNED_AUTH_REQUIRED: Array<[string, string, unknown]> = [
   ['GET', '/api/fields', undefined],
   ['GET', '/api/me', undefined],
@@ -153,14 +136,11 @@ describe('学びの key の解決（UC-017）', () => {
     it('トークンが無く・本文も形を満たさず・署名の秘密も無い要求でも、認証や本文の断りではなくこの断りが立つ', async () => {
       const token = await memberToken()
       for (const [label, deployment] of UNRESOLVED) {
-        // 3 つ全部が重なる入力
         await expectNotConfigured(
           await app.request('/api/sessions', request('POST', { kind: 'zzz' }), deployment({ JWT_SECRET: undefined })),
           `${label}・トークン無し・本文の形違い・署名の秘密無し`,
         )
-        // 認証の断り（401）より先
         await expectNotConfigured(await app.request('/api/sessions', request('POST', { kind: 'review' }), deployment()), `${label}・トークン無し`)
-        // 本文の断り（400）より先
         await expectNotConfigured(
           await app.request('/api/sessions', request('POST', 'not json', token), deployment({ DB: passiveStore() })),
           `${label}・本文が JSON でない`,

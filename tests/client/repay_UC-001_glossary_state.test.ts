@@ -1,17 +1,10 @@
 // @vitest-environment jsdom
-/** 用語集の取得の状態（src/client/lib/glossary.ts の ensureGlossary と、その状態で描く Markdown）の、
- *  UC-001 の未返済の分割クラス。
- *
- *  用語集はモジュールの中に覚えられるので、テストごとに読み直す。読み直した側の
- *  React で描かないと hook がずれるため、react も動的に読み込む。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const GLOSSARY = [{ term: 'LTV', brief: '1 人の顧客が生涯で払う金額。', topicId: 231 }]
 
 let container: HTMLElement
 
-/** モジュールを読み直して、描く道具と検査の対象をまとめて返す。 */
 async function load() {
   vi.resetModules()
   const React = await import('react')
@@ -25,7 +18,6 @@ async function load() {
       root.render(React.createElement(MemoryRouter, { initialEntries: ['/topics/1'] }, node as never))
     })
   }
-  /** useGlossary の結果を文字にして出す（未取得は「未取得」）。 */
   const Probe = () => {
     const g = useGlossary()
     return React.createElement('span', { id: 'probe' }, g === null ? '未取得' : `件数 ${g.size}`)
@@ -64,14 +56,12 @@ describe('用語集の取得の状態（UC-001）', () => {
     await m.settle()
     expect(calls.filter((u) => u.includes('/glossary'))).toHaveLength(1)
 
-    // 失敗が確定したあとに、何度か求め直す
     m.ensureGlossary()
     m.ensureGlossary()
     await m.settle()
     await m.draw(m.React.createElement(m.Probe))
     await m.settle()
     expect(calls.filter((u) => u.includes('/glossary')), '失敗のあとに取り直している').toHaveLength(1)
-    // 取り直さないまま、空の用語集として扱われている
     expect(probe()).toBe('件数 0')
     await m.React.act(async () => m.root.unmount())
   })
@@ -102,7 +92,6 @@ describe('用語集の取得の状態（UC-001）', () => {
     expect(text()).not.toContain('[[')
     expect(text()).not.toContain(']]')
 
-    // 取得が済めば、同じ本文の用語が押せる語になる（未取得の間だけの振る舞いであること）
     open()
     await m.settle()
     expect(probe()).toBe('件数 1')

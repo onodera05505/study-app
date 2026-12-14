@@ -15,17 +15,8 @@ import {
   locationOf,
 } from './repay_UC-013_portal_fixture'
 
-/**
- * UC-013 まなびばから権限のある学びに入る — まなびばのセッションと学びを開くところ（REQ-181〜189）。
- *
- * 契約 signIn / getMe / signOut / listLearnings / startSso を境界から叩く。
- * 一覧の「見える・開ける・促す」は、画面の正本が静的な HTML で単体の組には無いので、
- * 画面がそれを組み立てる材料（listLearnings の応答・getMe の可否と grants・startSso の戻し先）で観測する。
- */
-
 const PASSWORD_MAX = 200
 
-/** 契約 AccountWithGrants の形（grants は learning の昇順）。 */
 type AccountWithGrants = { account: { id: string; email: string; name: string; role: string }; grants: string[] }
 
 describe('UC-013 まなびばのセッションと学びを開く', () => {

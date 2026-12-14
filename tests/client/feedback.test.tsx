@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/** フィードバックの画面（UC-010 の主シナリオ #4・#6）。本文と、添え先を送ることと、
- *  送ったあとに受付文だけが出ることを見る。
- *
- *  送信先（サーバ）は偽物にして、呼ばれた URL と送信の本体を読む。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -16,11 +11,9 @@ let root: Root
 
 const text = () => container.textContent ?? ''
 
-/** 受付文（要件の文言そのまま）。 */
 const THANKS = 'フィードバックありがとうございます。改善に活かします。'
 const TYPED = 'この論点の説明が分かりにくいです。'
 
-/** 呼ばれた (url, init) を集める偽の fetch。 */
 function stubApiCalls(replyOf: (url: string) => { status?: number; body: unknown }) {
   const calls: Array<{ url: string; init?: RequestInit }> = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -37,14 +30,12 @@ async function draw(node: ReactNode, entry: string) {
   })
 }
 
-/** 見えているボタンを文字で探す（「送信」「送る」など言い回しに幅があるので部分一致）。 */
 function button(re: RegExp): HTMLButtonElement | null {
   return (
     [...container.querySelectorAll('button')].find((b) => re.test(b.textContent ?? '')) ?? null
   ) as HTMLButtonElement | null
 }
 
-/** 本文の入力欄（textarea か 1 行の入力欄）。 */
 function input(): HTMLTextAreaElement | HTMLInputElement | null {
   return (
     container.querySelector('textarea') ??
@@ -52,8 +43,6 @@ function input(): HTMLTextAreaElement | HTMLInputElement | null {
   )
 }
 
-/** React の制御された入力欄に文字を入れる（React は value を差し替えているので
- *  prototype の setter で入れてから input を投げる）。 */
 async function type(value: string) {
   const el = input()
   expect(el, '本文の入力欄が無い').not.toBeNull()
@@ -66,7 +55,6 @@ async function type(value: string) {
   })
 }
 
-/** 種類の選択がある作りでは 1 つ選ばないと送れないので、あれば先頭を選ぶ。 */
 async function chooseKindIfAny() {
   const radio = container.querySelector<HTMLInputElement>('input[type="radio"]')
   if (!radio) return
@@ -117,7 +105,6 @@ describe('フィードバックの送信（UC-010）', () => {
     const call = calls.find((c) => c.url.includes('/feedback') && c.init?.method === 'POST')
     expect(call, 'POST /api/feedback が呼ばれていない').toBeTruthy()
     const raw = String(call!.init?.body)
-    // 本文（どの鍵名で送るかは契約側の決め。文字が本体に入っていることを見る）
     expect(raw).toContain(TYPED)
     const sent = JSON.parse(raw) as Record<string, unknown>
     expect(sent.page).toBe('/topics/12')
@@ -149,7 +136,6 @@ describe('フィードバックの送信（UC-010）', () => {
     await send()
 
     expect(text()).toContain(THANKS)
-    // 入力欄が残っていても本文は空。画面にも書いた文が残らない
     expect(input()?.value ?? '').toBe('')
     expect(text()).not.toContain(TYPED)
   })

@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/** 画面を実際に描いて、出典・一部改変（結果画面）と SSO のログイン・コード受け取り・ヘッダーの名前を見る。
- *
- *  純粋な関数に切り出せない振る舞い（サーバの応答をそのまま出す所）なので、
- *  fetch を偽物にして本物の React で描く。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -22,7 +17,6 @@ const text = () => container.textContent ?? ''
 
 const SSO_CONFIG = { sso: true, portal: 'https://manabiba.example', app: 'ip' }
 
-/** path ごとに返す JSON を決める偽の fetch。 */
 function stubApi(bodyOf: (url: string) => unknown) {
   vi.stubGlobal('fetch', async (url: string) => ({
     ok: true,
@@ -31,7 +25,6 @@ function stubApi(bodyOf: (url: string) => unknown) {
   }))
 }
 
-/** 呼ばれた (url, init) を集める偽の fetch。status を返せば失敗も作れる。 */
 function stubApiCalls(replyOf: (url: string) => { status?: number; body: unknown }) {
   const calls: Array<{ url: string; init?: RequestInit }> = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -42,13 +35,11 @@ function stubApiCalls(replyOf: (url: string) => { status?: number; body: unknown
   return calls
 }
 
-/** name を持つトークン（署名は読まない。画面は中身だけを見る）。 */
 function jwtWith(payload: Record<string, unknown>): string {
   const b64 = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   return `${b64('{"alg":"HS256"}')}.${b64(JSON.stringify(payload))}.sig`
 }
 
-/** 期限切れの印は「トークン付きの 401」でしか立たない（鍵の名前に頼らずに立てる）。 */
 async function markSessionExpired() {
   stubApiCalls(() => ({ status: 401, body: { error: '認証が必要です' } }))
   setToken('expired-token')
@@ -81,7 +72,6 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-/** 結果画面が受け取る応答。1 問だけ、間違えた問題（既定の「間違えた問題だけ」に出る）。 */
 const RESULT = {
   session: { kind: 'mock', scopeLabel: '令和6年度', questionCount: 1, sourceExam: '2024r06' },
   overall: { total: 1, correct: 0, pct: 0 },
@@ -121,7 +111,6 @@ describe('結果画面の出典（UC-008）', () => {
       '/sessions/s1/result',
     )
     expect(text()).toContain('出典：令和6年度 ITパスポート試験 問8')
-    // 年度ラベルが内部コード（2024r06）のまま出ていない
     expect(text()).not.toContain('2024r06')
   })
 
@@ -165,7 +154,6 @@ describe('ログイン画面（UC-013）', () => {
   ])('%s でも、ログイン画面にパスワードと登録の入力の欄を出さない', async (_label, config) => {
     stubApi(() => config)
     await draw(h(Login, { onDone: () => {} }))
-    // ログイン画面はまなびばへの導線だけを置く画面（用語集）なので、入力の欄は 1 つも無い
     expect(container.querySelectorAll('input').length, `${_label}: 入力の欄がある`).toBe(0)
     expect(container.querySelector('form'), `${_label}: 送信の形の欄がある`).toBeNull()
   })
@@ -187,7 +175,6 @@ describe('ログイン画面（UC-013）', () => {
 })
 
 describe('まなびばから戻ってくる画面（/sso/callback。UC-013）', () => {
-  /** 交換が済んだ合図（onDone）を受けてホームへ移る所は親の担当なので、App と同じ配線で包んで描く。 */
   async function drawCallback(entry: string) {
     const done = vi.fn()
     window.history.replaceState({}, '', entry)
@@ -207,7 +194,6 @@ describe('まなびばから戻ってくる画面（/sso/callback。UC-013）', 
     return done
   }
 
-  /** 失敗の画面に要るもの: ログインできなかった旨・理由・まなびばへ戻る導線（登録簿の portal.url へ）。 */
   function expectFailureScreen(reason: string) {
     expect(text(), 'ログインできなかった旨が無い').toMatch(/ログイン[^。]*でき|失敗/)
     expect(text(), '理由が出ていない').toContain(reason)
@@ -256,7 +242,6 @@ describe('まなびばから戻ってくる画面（/sso/callback。UC-013）', 
 })
 
 describe('ヘッダーの本人の名前（UC-013）', () => {
-  /** ホームが読む /api/me の応答。名前はトークンから出す決まりなので、ここには別の名前を入れておく。 */
   const ME = {
     user: { id: 'u-1', name: 'サーバの名前', role: 'MEMBER' },
     topics: { total: 10, understood: 3, partly: 2 },
@@ -287,8 +272,6 @@ describe('ヘッダーの本人の名前（UC-013）', () => {
 
   // @covers REQ-199#name-without-reload
   it('トークンを保存した時点から名前が出る（画面の読み直しを待たない）', async () => {
-    // トークンを保存する操作は主シナリオの 8〜9（戻ってきたコードを換え、返ったトークンを端末に保存する）。
-    // 保存のあとページを読み直していない、この描画のまま名前を見る。
     const TOKEN = jwtWith({ sub: 'u-1', name: '寺田テスト', role: 'MEMBER' })
     stubApi((url) =>
       url.includes('/api/auth/sso')

@@ -1,16 +1,8 @@
 // @vitest-environment jsdom
-/** ロードマップ型の論点の画面（src/client/pages/TopicDetail.tsx）の、UC-009 の未返済の分割クラス。
- *  日で束ねる学び（itc）で描く。対象は読み込み時に決まる（VITE_EXAM）ので、描くたびに読み込み直す。
- *  ロードマップ型ではロードマップが `/topics` に載る。
- *
- *  サーバの応答は fetch を偽物にして与える（形は UC-002 の契約 getTopicDetail の response）。
- *  確認問題は自前に作った問題で、過去問ではない（用語集）。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Over = Record<string, unknown>
 
-/** 確認問題。citation は契約上の必須の文字列なので、画面に出れば読める値を入れておく。 */
 const CITATION = 'どこかの回 問1'
 
 const question = (n: number, over: Over = {}) => ({
@@ -63,7 +55,6 @@ const detail = (over: Over = {}) => ({
   ...over,
 })
 
-/** 応答を決める偽の fetch。 */
 function stubApi(body: Over = {}) {
   vi.stubGlobal('fetch', async (raw: string, init?: RequestInit) => {
     const url = new URL(String(raw), 'http://localhost')
@@ -77,7 +68,6 @@ function stubApi(body: Over = {}) {
   })
 }
 
-/** VITE_EXAM をロードマップ型の対象（itc）にしてから読み込み、論点の画面を描く。 */
 async function drawTopic() {
   vi.stubEnv('VITE_EXAM', 'itc')
   vi.resetModules()
@@ -86,7 +76,6 @@ async function drawTopic() {
   const { MemoryRouter, Route, Routes, useLocation } = await import('react-router-dom')
   const { TopicDetail } = await import('../../src/client/pages/TopicDetail')
   const h = React.createElement
-  // 今いる場所を読むための印。画面の作りには触らない
   const Where = () => h('span', null, `PATH:${useLocation().pathname}|`)
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -168,10 +157,8 @@ describe('学ぶ順の前後の導線（UC-009）', () => {
     stubApi({ neighbors: { prev: null, next: null } })
     const v = await drawTopic()
     expect(v.text(), '描けていない（この検査は空振りになる）').toContain('短い説明の本文です。')
-    // 導線そのものは消さない
     expect(v.text(), '前の向きの導線が消えている').toContain('前の単位')
     expect(v.text(), '次の向きの導線が消えている').toContain('次の単位')
-    // どちらも押せる要素になっていない
     expect(v.links().some((a) => /前の単位|次の単位/.test(a.textContent ?? '')), '相手が無い向きが押せる形で残っている').toBe(
       false,
     )

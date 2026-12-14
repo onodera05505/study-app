@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-/** UC-008 模試（通し受験）の入口の画面（公開回の一覧・ランダム構成の入口・受験前の確認）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -14,7 +12,6 @@ let root: Root
 const text = () => container.textContent ?? ''
 const els = (sel: string) => Array.from(container.querySelectorAll(sel)) as HTMLElement[]
 
-/** label を含み other を含まない、いちばん外側のかたまり（＝その回の行）。 */
 function rowOf(label: string, other: string): string {
   const cands = els('*').filter((e) => (e.textContent ?? '').includes(label) && !(e.textContent ?? '').includes(other))
   return cands.sort((a, b) => (b.textContent ?? '').length - (a.textContent ?? '').length)[0]?.textContent ?? ''
@@ -68,12 +65,10 @@ function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   return (key) => base[key] ?? { body: EMPTY }
 }
 
-/** 一覧は [] ・進行中は null。どの一覧を引かれても「空」で返す。 */
 const EMPTY = { fields: [], categories: [], topics: [], exams: [], sessions: [], glossary: [], items: [], session: null }
 
 const Where = () => h('div', null, `PATH:${useLocation().pathname}`)
 
-/** 1 件のテストの中で応答を替えて描き直すので、毎回根を捨てて作り直す（描き直しで取り直させる）。 */
 async function draw() {
   await act(async () => {
     root.unmount()
@@ -167,7 +162,6 @@ describe('模擬試験の画面', () => {
       replies({
         'POST /api/sessions': {
           status: 409,
-          // 断りの本文は契約の ErrorBody だけ（進行中のテストの行は載らない）
           body: { error: '進行中のテストがあります' },
         },
       }),
@@ -176,7 +170,6 @@ describe('模擬試験の画面', () => {
     await click(els('button')[0], '受験の開始')
     expect(text(), '進行中の案内が出ない').toMatch(/練習テスト/)
 
-    // 別の理由で作れなかったときは、進行中の案内にしない
     stubApi(replies({ 'POST /api/sessions': { status: 404, body: { error: '出題できる過去問がありません' } } }))
     await draw()
     await click(els('button')[0], '受験の開始')

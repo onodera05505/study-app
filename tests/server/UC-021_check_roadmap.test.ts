@@ -8,10 +8,6 @@ import {
   CHOICES, wrongOf,
 } from './UC-021_fixture'
 
-/** UC-021 ロードマップ型の学び全体を教材の門にかける入口（checkRoadmap ＝ `python3 scripts/check_roadmap.py --data <学びの置き場> [--solutions ...]`）の境界。
- *  仕込みは一時の作業場の学び（UC-021_fixture.ts）。観測するのは終了の状態と、標準出力の最後の行の機械向けの 1 行だけ。
- *  同じ仕込みで確かめられるクラスは、1 回の実行の結果を使い回す（once）。 */
-
 vi.setConfig({ testTimeout: 60_000 })
 afterAll(cleanupWorkspaces)
 
@@ -34,7 +30,6 @@ const CLUED_L = once(() => cluedEng(10, true))
 const CLUED = once(() => runGate(CLUED_L()))
 const FEW = once(() => runGate(cluedEng(9, false)))
 
-/** 独立解答を添えた学び（eng 10 単位、20 問）。 */
 const SOLVED_L = once(() => learning('eng', 10))
 const SOLVED_WITHIN = once(() => runGate(SOLVED_L(), { 'solve_perfect.json': { answers: perfectAnswers(SOLVED_L()) }, 'solve_four.json': answersWith(SOLVED_L(), 4) }))
 const SOLVED_OVER = once(() =>
@@ -52,14 +47,12 @@ const SOLVED_SUPPLEMENT = once(() => {
   return { s, r: runGate(l, { 'solve_supp.json': a }) }
 })
 
-/** 通した応答（終了の状態 0、機械向けの 1 行の exitCode 0、止める理由 0 件）。 */
 function expectPassed(r: Run) {
   expect(r.json, `機械向けの 1 行が無い: ${r.stdout.slice(-400)}${r.stderr.slice(-400)}`).not.toBeNull()
   expect(r.json.stops, JSON.stringify(r.json.stops)).toEqual([])
   expect(r.json.exitCode).toBe(0)
   expect(r.code).toBe(0)
 }
-/** 止めた応答で、kind の止める理由が needles のどれかを挙げていること。 */
 function expectStop(r: Run, kind: string, ...needles: (string | number)[]) {
   expect(r.json, `機械向けの 1 行が無い: ${r.stdout.slice(-400)}${r.stderr.slice(-400)}`).not.toBeNull()
   expect(r.code).toBe(1)
@@ -67,20 +60,17 @@ function expectStop(r: Run, kind: string, ...needles: (string | number)[]) {
   const hits = findingsAbout(r.json.stops, kind, ...needles)
   expect(hits.length, `${kind} の止める理由が ${needles.join('・')} を挙げていない: ${JSON.stringify(r.json.stops)}`).toBeGreaterThan(0)
 }
-/** 止めずに、kind の警告が needles のどれかを挙げていること。 */
 function expectWarning(r: Run, kind: string, ...needles: (string | number)[]) {
   expectPassed(r)
   const hits = findingsAbout(r.json.warnings, kind, ...needles)
   expect(hits.length, `${kind} の警告が ${needles.join('・')} を挙げていない: ${JSON.stringify(r.json.warnings)}`).toBeGreaterThan(0)
 }
-/** 止める理由にも警告にも、needles を挙げた指摘が無いこと（kinds を渡せばその種類だけを見る）。 */
 function expectNotFlagged(r: Run, needles: (string | number)[], kinds: string[] | null = null) {
   expect(r.json, `機械向けの 1 行が無い: ${r.stdout.slice(-400)}${r.stderr.slice(-400)}`).not.toBeNull()
   const all: Json[] = [...(r.json.stops ?? []), ...(r.json.warnings ?? [])]
   const hits = all.filter((f) => (kinds === null || kinds.includes(f.kind)) && findingsAbout([f], null, ...needles).length > 0)
   expect(hits, `${needles.join('・')} を挙げた指摘がある`).toEqual([])
 }
-/** 何も確かめずに断った応答（断りの名前が code で、止める理由も警告も返さない）。 */
 function expectRefused(r: Run, code: string) {
   expect(errorCode(r), `断りの名前が無い: ${r.stdout.slice(-400)}${r.stderr.slice(-400)}`).toBe(code)
   expect(r.code).not.toBe(0)
@@ -90,7 +80,6 @@ function expectRefused(r: Run, code: string) {
 const stopUnit = (d: StopDefect) => unitNeedles(unitAt(STOPPED_L(), stopAt(d)))
 const warnUnit = (p: WarnPlace) => unitNeedles(unitAt(WARNED_L(), warnAt(p)))
 const qidAt = (l: Learning, i: number, n = 0) => questionsAt(l, i)[n].qid
-/** 場合の名前を付けて失敗を投げ直す。 */
 function labelled(label: string, f: () => void) {
   try {
     f()
@@ -677,7 +666,6 @@ describe('UC-021 ロードマップ型の学び全体を配る前に教材の門
   })
 
   describe('文末の調子の少数派と、出典の where の番号つきの項目名を警告する（REQ-389）', () => {
-    /** 学ぶ順の先頭 k 単位の教材の文末を常体にした eng（n 単位）。 */
     const plainUnits = (n: number, k: number) => {
       const l = learning('eng', n)
       for (let i = 0; i < k; i++) {
@@ -722,7 +710,6 @@ describe('UC-021 ロードマップ型の学び全体を配る前に教材の門
   })
 
   describe('確認問題の形の手がかり（正解の長さの上位 2 つ・読点・言い切る語・かぎ括弧・問題文の「教材」・2 問とも最長）（REQ-390）', () => {
-    /** eng 12 単位（24 問）の各問題を edit で書き換えて門にかける。 */
     const clue = (edit: (q: Question, i: number, l: Learning) => void) => {
       const l = learning('eng', 12)
       allQuestions(l).forEach((q, i) => edit(q, i, l))
@@ -784,7 +771,6 @@ describe('UC-021 ロードマップ型の学び全体を配る前に教材の門
   })
 
   describe('集めた資料のファイルが読めないあいだは、そのファイルを飛ばす（REQ-669）', () => {
-    /** 読めない資料のファイル（sources/broken.json）を足した msg と、そのファイルにしか無い資料の名前。 */
     const withBrokenSource = (content: (name: string) => string) => {
       const l = cleanMsg()
       const name = `${l.fresh(6)}の記録`
@@ -793,7 +779,6 @@ describe('UC-021 ロードマップ型の学び全体を配る前に教材の門
     }
     const notJson = (name: string) => `{"sources": [{"name": "${name}"}`
     const BROKEN_SOURCE = once(() => runGate(withBrokenSource(notJson).l))
-    /** 人が読む行（最後の行より前の行）の数。 */
     const humanLines = (r: Run) => r.lines.length - 1
 
     // @covers REQ-669#unreadable-source-skipped

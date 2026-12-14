@@ -1,18 +1,3 @@
-/** UC-040（フィードバックを取り出して処理の状態を付ける）のテストの土台。
- *
- *  入口は `CLAUDE.md` の「操作 → 入口」の「道具を回す操作」の行: 操作 feedback ＝ `scripts/feedback.py` を子プロセスで回す。
- *  request の各欄は同じ名前の引数（契約の先頭の決まり: command は第 1 引数、学びは第 2 引数、ids は続く引数、ほかは `--名前`）。
- *  観測するのは、終了の状態・標準出力と標準エラーの文・保存先の行・受け箱のファイルだけ。
- *
- *  本番の保存先と配備先には届かない。影の根（一時の置き場）に scripts と src/shared を写し、data は学びごとの空の置き場を作る
- *  （受け箱はそこに書かれ、リポジトリの data は書き換えない）。配備の道具（wrangler・npx）は PATH の先頭の偽物で受ける。
- *  - `whoami`: 決めた配備のアカウント（scripts/pages_projects.json の account_id）でログインしている、と答える
- *  - `d1 execute <保存先の名前> [--remote] --command <SQL> [--json]`: 本番（--remote）と手元（付けないとき）で別の、保存先の名前ごとの
- *    SQLite で問い合わせを実行し、本物と同じ形（--json なら結果の配列）で返す。保存先は migrations をすべて当てた構造を持つ
- *  - FAIL_DBS に挙げた保存先の名前への問い合わせは、毎回 `✘ [ERROR] FAKE-D1-FAILURE <名前>` を標準エラーに出して失敗する
- *  - ほかの呼び出しは受けずに失敗する。呼ばれた引数は影の根の calls.jsonl に 1 行ずつ残す
- *  外への通信は、届かない代理と無効のトークンで塞ぐ。保存先の名前は値なので、テストは学びの key から引くだけで表示しない。 */
-
 import { spawnSync } from 'node:child_process'
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -24,18 +9,14 @@ export const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..
 
 const PROJECTS = JSON.parse(readFileSync(join(ROOT, 'scripts', 'pages_projects.json'), 'utf8')) as Record<string, any>
 const ACCOUNT: string = PROJECTS.account_id
-/** 学びの key → 保存先の名前（値は表示しない）。 */
 export const dbOf = (learning: string): string => PROJECTS[learning].db
-/** 保存先を持つ学びの key。 */
 export const LEARNINGS = Object.keys(PROJECTS).filter((k) => !k.startsWith('_') && typeof PROJECTS[k] === 'object' && PROJECTS[k].db)
 
-/** 学び側の保存先の構造（migrations をすべて当てた物。正本は migrations）。 */
 const MIGRATIONS = readdirSync(join(ROOT, 'migrations'))
   .filter((n) => n.endsWith('.sql'))
   .sort()
   .map((n) => readFileSync(join(ROOT, 'migrations', n), 'utf8'))
 
-/** 偽の配備の道具（Python）。 */
 const FAKE_WRANGLER = String.raw`import json, os, sqlite3, sys
 args = sys.argv[1:]
 with open(os.path.join(os.environ['UC040_ROOT'], 'calls.jsonl'), 'a', encoding='utf-8') as f:
@@ -100,18 +81,13 @@ export type ToolRun = { status: number | null; stdout: string; stderr: string; o
 
 export type Shadow = {
   root: string
-  /** 保存先（本番か手元）に行を置く。 */
   put: (learning: string, rows: Feedback[], side?: 'remote' | 'local') => void
-  /** 保存先の行を読む。 */
   rows: (learning: string, side?: 'remote' | 'local') => StoredRow[]
-  /** 受け箱のファイル（data/<学び>/feedback/ の下の JSON）の中身を、ファイル名 → 中身で返す。 */
   inbox: (learning: string) => Record<string, string>
-  /** 道具を回す（`python3 scripts/feedback.py <args>`。作業の場所は影の根）。failDbs の学びの保存先は毎回失敗する。 */
   run: (args: string[], failLearnings?: string[]) => ToolRun
 }
 
 const temps: string[] = []
-/** 作った影の根をすべて消す。 */
 export function removeTemps(): void {
   for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true })
 }
@@ -125,7 +101,6 @@ function storage(file: string): void {
   }
 }
 
-/** 影の根を作る。すべての学びの本番と手元の保存先は、空の feedback の表を持つ。 */
 export function shadow(): Shadow {
   const base = mkdtempSync(join(tmpdir(), 'uc040-'))
   temps.push(base)
@@ -212,7 +187,6 @@ export function shadow(): Shadow {
   }
 }
 
-/** 偽の配備の道具が受けた呼び出し（引数の並び）。 */
 export function calls(s: Shadow): string[][] {
   const file = join(s.root, 'calls.jsonl')
   if (!existsSync(file)) return []
@@ -222,7 +196,5 @@ export function calls(s: Shadow): string[][] {
     .map((l) => JSON.parse(l) as string[])
 }
 
-/** 偽の保存先が出す失敗の文。 */
 export const FAILURE_TEXT = 'FAKE-D1-FAILURE'
-/** 道具が名前の無い例外で止まったか。 */
 export const crashed = (r: ToolRun) => /Traceback \(most recent call last\)/.test(r.stderr)

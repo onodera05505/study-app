@@ -1,29 +1,22 @@
 import { describe, expect, it, vi } from 'vitest'
 import { DATA, TOPICLESS_UNIT, UNKNOWN_TOPIC, check, expectToolError, findingText, findingsOf, makeWorkspace, plan21, plan22, planFile, planName, type Json, type Run, type Workspace } from './unit_plan_fixture'
 
-/** UC-024 資格対策の単元の構成を教材の門にかける入口（checkUnitPlans ＝ `python3 scripts/check_unit_plans.py --data <学びの置き場>`）の境界。
- *  仕込みは一時の作業場の学びの写し（unit_plan_fixture.ts）の上で、単元 21 か 22 の単元の構成だけを書き換えて作る。
- *  観測するのは終了コードと標準出力の JSON だけ。指摘の where のまとまりは「まとまり n」（学ぶ順の 1 始まり）。 */
-
 vi.setConfig({ testTimeout: 30_000 })
 
 const LIMITS = { groupTopicsMax: 8, groupTopicsMinWarn: 3, prerequisitesMax: 2 }
 
-/** 単元 21 の構成を書き換えて門にかける。 */
 function check21(edit: (p: Json) => void, ws: Workspace = makeWorkspace()): Run {
   const p = plan21()
   edit(p)
   ws.write(planFile(21), p)
   return check(ws)
 }
-/** 単元 22 の構成を書き換えて門にかける。 */
 function check22(edit: (p: Json) => void, ws: Workspace = makeWorkspace()): Run {
   const p = plan22()
   edit(p)
   ws.write(planFile(22), p)
   return check(ws)
 }
-/** 止めた応答で、kind の止める理由が file を挙げ、needles をどれも挙げていること。 */
 function expectStop(r: Run, kind: string, file: string, ...needles: (string | number)[]) {
   expect(r.status).toBe(1)
   expect(r.json?.exitCode).toBe(1)
@@ -35,13 +28,11 @@ function expectStop(r: Run, kind: string, file: string, ...needles: (string | nu
     expect(typeof f.reason === 'string' && f.reason.length > 0).toBe(true)
   }
 }
-/** 受け持ちの止める理由が、単元のファイルと受け持ち（説明の名前か owners の箇所）を挙げていること。 */
 function expectOwnerStop(r: Run, kind: string) {
   expectStop(r, kind, planName(21))
   const hits = findingsOf(r.json.stops, kind)
   expect(hits.some((f) => findingText(f).includes('共通の説明') || String(f.where).includes('owners')), JSON.stringify(hits)).toBe(true)
 }
-/** 場合の名前を付けて失敗を投げ直す。 */
 function labelled(label: string, f: () => void) {
   try {
     f()
@@ -49,10 +40,7 @@ function labelled(label: string, f: () => void) {
     throw new Error(`${label}: ${(e as Error).message}`)
   }
 }
-/** 指摘の一覧に kind の物が無いこと。 */
 const noneOf = (r: Run, kind: string) => expect(findingsOf(r.json?.stops, kind), r.stdout).toEqual([])
-/** 単元を指す側の止める理由が付く単元の構成（中身は単元 22 の論点）を、場合ごとに置いて門にかける。
- *  各場合は [場合の名前, 置くファイルの単元の番号, 止める理由の種類, 単元の番号と名前の書き換え]。 */
 const IDENTITY_STOPS: [string, number, string, (p: Json) => void][] = [
   ['単元の番号がファイル名と食い違う', 22, 'unitNoMismatch', (p) => Object.assign(p, { unit_no: 23, unit: '単元二十三' })],
   ['単元の名前がシラバスと食い違う', 22, 'unitNameMismatch', (p) => (p.unit = '単元二十一')],
@@ -203,7 +191,6 @@ describe('UC-024 資格対策の単元の構成を教材の門で確かめる（
 
     /** @covers REQ-444#unreadable-skips-content */
     it('読めないファイルは、欠け・上限超え・下限未満・名前の重なり・前提の食い違いを持っていても、そのファイルについて読めない理由 1 件だけを挙げ、警告も挙げない（場合ごと）', () => {
-      /** 読めることにすれば、欠け・上限超え・下限未満・名前の重なり・他の単元の論点・前提が後ろ に当たる中身。 */
       const faulty = (): Json => {
         const p = plan21()
         delete p.overview

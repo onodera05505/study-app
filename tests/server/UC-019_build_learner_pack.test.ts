@@ -6,19 +6,12 @@ import {
   type Json, type Run, type Workspace,
 } from './uc019_fixture'
 
-/** UC-019 パックを作る入口（buildLearnerPack ＝ `python3 scripts/build_learner_pack.py`）の境界。
- *  観測するのは、標準出力の JSON と終了コード、出力先に書かれたパック、学びの置き場の eval の下の写しだけ。
- *  断るときは、出力先も写しも前と変わらないこと（部分適用なし）まで見る。 */
-
 const PACK = 'packs/c8'
-/** 1 つの単位について、パックの中のその単位のファイル（配る本文の説明を含む物）を探す。 */
 const unitFileOf = (ws: Workspace, topicId: number) =>
   ws.files(PACK).filter((f) => f.startsWith('units/')).find((f) => ws.read(`${PACK}/${f}`).includes(DELIVERED.find((m) => m.topic_id === topicId)!.explanation))
-/** パックの全テキストを 1 つにつなぐ（図の画像を除く）。 */
 const packText = (ws: Workspace, pack = PACK) =>
   ws.files(pack).filter((f) => f.endsWith('.md')).map((f) => ws.read(`${pack}/${f}`)).join('\n')
 
-/** 断ったときの共通の観測: 終了 1・ToolError の形とコード・出力先も写しも残らない。 */
 function expectRefused(r: Run, ws: Workspace, code: string, before: { out: string; tree: Record<string, string> }) {
   expect(r.status).toBe(1)
   expect(r.code, r.stdout).toBe(code)
@@ -27,15 +20,11 @@ function expectRefused(r: Run, ws: Workspace, code: string, before: { out: strin
   expect(ws.exists(snapshotFile(8))).toBe(false)
 }
 const untouched = (ws: Workspace, out = PACK) => ({ out, tree: ws.snapshotTree(out) })
-/** ToolError の figures を契約の欄（unit・ref）だけにして、並びによらず比べられる形にする。 */
 const figuresOf = (r: Run) =>
   ((toolError(r.json)?.figures ?? []) as Json[]).map((f) => ({ unit: f.unit, ref: f.ref })).sort((a, b) => `${a.unit}${a.ref}`.localeCompare(`${b.unit}${b.ref}`))
-/** 契約の欄だけを取り出す（契約に無い欄を足した実装も正しいとして比べる）。 */
 const pick = (o: Json, keys: string[]) => Object.fromEntries(keys.map((k) => [k, o?.[k]]))
-/** パックを作る 1 回は図を描くブラウザの起動を含み、手元のフィクスチャで数秒かかる。1 本のテストは最大 2 回作る。 */
 const BUILD_TEST_TIMEOUT = 60_000
 const BUILD_HOOK_TIMEOUT = 60_000
-/** このファイルのすべてのテストとフックに見積もりを届ける（入れ子の describe・ループの中の it も含む）。 */
 vi.setConfig({ testTimeout: BUILD_TEST_TIMEOUT, hookTimeout: BUILD_HOOK_TIMEOUT })
 
 describe('UC-019 学習者役のパックを作る（buildLearnerPack）', { timeout: BUILD_TEST_TIMEOUT }, () => {
@@ -159,7 +148,6 @@ describe('UC-019 学習者役のパックを作る（buildLearnerPack）', { tim
       }
     })
 
-    /** 単位のファイルの図の参照先を、パックの中の実体に解いて返す。 */
     const figureOf = (topicId: number) => {
       const unit = `${PACK}/${unitFileOf(ws, topicId)}`
       const refs = imageRefs(ws.read(unit))
@@ -277,7 +265,6 @@ describe('UC-019 学習者役のパックを作る（buildLearnerPack）', { tim
   describe('図の描き方（REQ-306）', () => {
     const TALL = { w: 640, h: 760, x: 20, y: 745 }
     const WIDE = { w: 1200, h: 200, x: 1080, y: 110 }
-    /** 文字だけを違えた図の組。1 回のパックで描くため、すべて単位 4 の本文の図として draw/ の下に置く。 */
     const PAIRS = [
       ['dot', '中黒', 'データ・コード', 'データ コード', undefined],
       ['bar', '長音符', 'データ・コード', 'データ・コド', undefined],
@@ -721,7 +708,6 @@ describe('UC-019 学習者役のパックを作る（buildLearnerPack）', { tim
   })
 
   describe('図の置き場を指すのに図の行の形に合わない行がある（REQ-513）', () => {
-    /** 最も後の世代の配る本文で、単位の detail（既定）か explanation の末尾に 1 行を足す。 */
     const addLines = (ws: Workspace, adds: { unit: number; line: string; field?: 'detail' | 'explanation' }[]) => {
       ws.write(DELIVERED_FILE, {
         bundle: 'roadmap',
@@ -733,7 +719,6 @@ describe('UC-019 学習者役のパックを作る（buildLearnerPack）', { tim
         }),
       })
     }
-    /** ToolError の lines を契約の欄（unit・line）だけにして、並びによらず比べられる形にする。 */
     const linesOf = (r: Run) =>
       ((toolError(r.json)?.lines ?? []) as Json[]).map((x) => ({ unit: x.unit, line: x.line })).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
     const sortLines = (xs: { unit: number; line: string }[]) => [...xs].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
@@ -837,7 +822,6 @@ describe('UC-019 学習者役のパックを作る（buildLearnerPack）', { tim
     })
 
     describe('契約の例が指す作り物の置き場から呼ぶ', () => {
-      /** 作り物を写して呼ぶ。断ったときは作り物の置き場の写しも出力先も残さない。 */
       const fromFixture = (name: string) => {
         const ws = makeWorkspace()
         const data = `${copyFixture(ws, name)}/data/itc`
@@ -961,7 +945,6 @@ describe('UC-019 学習者役のパックを作る（buildLearnerPack）', { tim
   })
 
   describe('ロードマップの行が欠けているか型が違う（REQ-338）', () => {
-    /** 2 番目（index 1）の行だけを書き換えたロードマップを置いて作る。 */
     const withRow = (row: (u: Json) => Json) => {
       const ws = makeWorkspace()
       ws.write(ROADMAP_FILE, roadmapOf(UNITS.map((u, i) => (i === 1 ? row({ ...u }) : u))))
@@ -1016,20 +999,17 @@ describe('UC-019 学習者役のパックを作る（buildLearnerPack）', { tim
   })
 
   describe('引数が契約の形の外（REQ-340）', () => {
-    /** 断ったうえで、挙げた引数（BR-055 の並び）と、作業場所のファイルが 1 つも変わらないこと。 */
     const expectArgsRefused = (ws: Workspace, before: Record<string, string>, r: Run, names: string[]) => {
       expect(r.status, r.stdout + r.stderr).toBe(1)
       expect(r.code, r.stdout).toBe('INVALID_INPUT')
       expect(toolError(r.json)?.arguments).toEqual(names)
       expect(ws.snapshotTree()).toEqual(before)
     }
-    /** request の欄を名前と値の組で渡して呼ぶ。 */
     const refusedArgs = (req: { data?: string; cycle?: number | string; out?: string }, names: string[]) => {
       const ws = makeWorkspace()
       const before = ws.snapshotTree()
       expectArgsRefused(ws, before, build(ws, req), names)
     }
-    /** コマンドの引数をそのまま渡して呼ぶ。 */
     const refusedRaw = (args: string[], names: string[]) => {
       const ws = makeWorkspace()
       const before = ws.snapshotTree()

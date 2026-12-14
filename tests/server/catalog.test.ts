@@ -1,9 +1,3 @@
-/** 学習の一覧・論点・用語集の API（src/server/routes/catalog.ts）のうち、DB の中身に依らない経路。
- *
- *  件数や並びは実データが要るので scripts/check_api.py が本番相当で見る。ここでは
- *  入力の受け付け（決めた値の外は記録しない）と、ログインしていない人に返さないことだけ。
- *  認証を通った要求は来訪の記録で D1 を触るので、何も返さない偽の D1 を渡す。 */
-
 import { describe, expect, it } from 'vitest'
 import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
@@ -11,7 +5,6 @@ import { issueToken } from '../../src/server/lib/auth'
 
 const SECRET = 'test-secret'
 
-/** 何も入っていない D1（prepare → bind → run/all/first がすべて空を返す）。 */
 function fakeDb() {
   const stmt: Record<string, unknown> = {
     bind: () => stmt,

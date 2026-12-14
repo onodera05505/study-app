@@ -3,7 +3,6 @@ import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
 import { issueToken } from '../../src/server/lib/auth'
 
-/** DB を触らない経路だけを叩く（DB が要る経路は scripts/check_api.py が本番相当で見る）。 */
 const env = (over: Partial<Bindings> = {}) => ({ EXAM: 'ip', JWT_SECRET: 'test-secret', ...over }) as Bindings
 const sso = () => env({ SSO_PORTAL_URL: 'https://portal.example', SSO_SECRET: 'shared' })
 const json = (body: unknown) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -65,7 +64,6 @@ describe('失敗の形（UC-013・UC-017）', () => {
     for (const init of [json({}), json({ code: 12 }), { method: 'POST', body: 'not json' }]) {
       const res = await app.request('/api/auth/sso', init, sso())
       expect(res.status).toBe(400)
-      // 契約が決めるのは ErrorBody の形だけ（文言の語は REQ-257 が検証しないと置く）
       const body = (await res.json()) as Record<string, unknown>
       expect(Object.keys(body).sort()).toEqual(['code', 'error'])
       expect(typeof body.error).toBe('string')
@@ -94,7 +92,6 @@ describe('SSO のコード交換（学び側。UC-013）', () => {
       const res = await app.request('/api/auth/sso', json({ code: 'abc' }), env({ SSO_PORTAL_URL: 'https://portal.example' }))
       expect(res.status).toBe(503)
       const body = (await res.json()) as Record<string, unknown>
-      // 足りない設定を名指ししない（BR-002）。本文が等しいことは signing_secret.test.ts が見る
       expect(Object.keys(body).sort()).toEqual(['code', 'error'])
       const error = String(body.error)
       expect(error).toMatch(/[ぁ-んァ-ヶ一-龥]/)

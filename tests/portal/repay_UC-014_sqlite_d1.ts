@@ -1,10 +1,3 @@
-/**
- * node:sqlite のメモリ DB を D1 の口（prepare → bind → first / all / run / raw、batch、exec）で包んだ偽の D1。
- * SQL を文字列で見分ける偽物と違い、サーバが発行する SQL をそのまま SQLite が実行するので、
- * 行の保存と読み戻し（パスワードの入れ替え・セッションの有無）を本物の DB と同じ形で観測できる。
- * 外のプロセスも起動しない（Node 組み込みの SQLite）。
- */
-
 import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync, type StatementSync } from 'node:sqlite'
 
@@ -12,7 +5,6 @@ export type { DatabaseSync }
 
 type Param = string | number | bigint | null | Uint8Array
 
-/** D1 が受ける値を node:sqlite が束ねられる値へ寄せる（真偽値は 0/1、undefined は null）。 */
 const toParam = (value: unknown): Param => {
   if (value === undefined || value === null) return null
   if (typeof value === 'boolean') return value ? 1 : 0
@@ -99,7 +91,6 @@ class SqliteD1 {
   }
 }
 
-/** drizzle の migration ファイル群を番号順に読み、`--> statement-breakpoint` で割って順に流す。 */
 const applyMigrations = (db: DatabaseSync, dir: URL) => {
   const files = readdirSync(dir).filter((name) => name.endsWith('.sql')).sort()
   for (const file of files) {
@@ -117,11 +108,8 @@ const openD1 = async (migrationsDir: URL): Promise<D1Database> => {
   return new SqliteD1(db) as unknown as D1Database
 }
 
-/** まなびばの DDL（portal/migrations）を流した空の D1。 */
 export const portalD1 = () => openD1(new URL('../../portal/migrations/', import.meta.url))
 
-/** 学び側の DDL（migrations）を流した空の D1。 */
 export const learningD1 = () => openD1(new URL('../../migrations/', import.meta.url))
 
-/** 偽の D1 の中の SQLite に直接触る（検査の仕込みにだけ使う）。 */
 export const sqliteOf = (d1: D1Database): DatabaseSync => (d1 as unknown as SqliteD1).db

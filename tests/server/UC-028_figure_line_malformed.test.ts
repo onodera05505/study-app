@@ -6,10 +6,6 @@ import {
   type Json, type Run, type TopicFixture, type Ws,
 } from './UC-028_fixture'
 
-/** UC-028 配る本文に、配信の置き場の図を指す前置きを含むのに図の行の形（BR-054）に合わない行がある（REQ-512）。
- *  図の行の形の値は docs/_shared/components.yaml の MaterialFigureLine・MaterialFigureSrc。
- *  観測するのは、終了コード、標準出力の ToolError（code・reason・lines）、作業場の全部のファイルとディレクトリが呼ぶ前と同じことだけ。 */
-
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 })
 
 const OUT = 'readings/ip_21'
@@ -23,7 +19,6 @@ function prepared(name: string) {
   return { ws, unit, T: (i: number) => unit.at(i) }
 }
 
-/** 論点の配る本文の説明か詳しい解説の段の間に 1 行を置く。 */
 function putLine(ws: Ws, t: TopicFixture, line: string, where: 'explanation' | 'detail' = 'detail', gen = REWRITTEN) {
   const explanation = where === 'explanation' ? `${body.expl1(t)}\n\n${line}\n\n${body.expl2(t)}` : plainExplanation(t)
   const detail = where === 'detail'
@@ -33,11 +28,9 @@ function putLine(ws: Ws, t: TopicFixture, line: string, where: 'explanation' | '
 }
 
 const sortLines = (xs: Json[]) => xs.slice().sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
-/** ToolError の lines を契約の欄だけにして、並びによらず比べられる形にする。 */
 const linesOf = (r: Run) =>
   sortLines(((toolError(r.json)?.lines ?? []) as Json[]).map((l) => ({ topic_id: l?.topic_id, line: l?.line })))
 
-/** 呼ぶ前の作業場の写しを取り、呼んで、止まったことと挙げた行と、作業場のどこにもファイルもディレクトリも足し引きされていないことを見る。 */
 function expectStopped(ws: Ws, lines: { topic_id: number; line: string }[], label = '') {
   const before = ws.entries('.')
   const pub = snap(ws, `${ws.root}/public`)
@@ -51,7 +44,6 @@ function expectStopped(ws: Ws, lines: { topic_id: number; line: string }[], labe
   return r
 }
 
-/** 1 つの形の外の行を、図の無い論点（学ぶ順の 5 番目）の詳しい解説に置いて止まることを、行ごとに新しい作業場で見る。 */
 function expectEachStopped(name: string, cases: [string, (ws: Ws, t: TopicFixture) => string][]) {
   for (const [label, lineOf] of cases) {
     const { ws, T } = prepared(name)

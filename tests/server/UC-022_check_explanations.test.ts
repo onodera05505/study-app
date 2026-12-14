@@ -2,10 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { DATA, LIMITS, bundleFile, check, dump, explanationsFile, findingText, findingsOf, makeWorkspace, pastQuestion, runGate, type Json, type Run, type Workspace } from './UC-022_fixture'
 
-/** UC-022 資格対策の問題解説を配る前に教材の門で確かめる（checkExplanations）の境界。
- *  仕込みは一時の作業場の学びの写し（UC-022_fixture.ts）の上で、問題解説か入力の束だけを書き換えて作る。
- *  観測するのは終了の状態と、標準出力の JSON（response か断りの ToolError）だけ。人が読む行は見ない。 */
-
 vi.setConfig({ testTimeout: 30_000 })
 
 function once(f: () => Run): () => Run {
@@ -14,14 +10,12 @@ function once(f: () => Run): () => Run {
 }
 const cleanRun = once(() => check(makeWorkspace()))
 
-/** 問題解説のファイル 1 つを書き換えて門にかける。 */
 function withExplanations(bundle: string, edit: (xs: Json[]) => void, ws: Workspace = makeWorkspace()): Run {
   ws.editExplanations(bundle, edit)
   return check(ws)
 }
 const explanation = (xs: Json[], qid: string) => xs.find((x) => x.question_id === qid)
 const choice = (x: Json, label: string) => x.choices.find((c: Json) => c.label === label)
-/** 2019h31h-q5（expl_01）を書き換えて門にかける。 */
 const withQ5 = (edit: (x: Json) => void) => withExplanations('expl_01', (xs) => edit(explanation(xs, '2019h31h-q5')))
 
 function expectResponse(r: Run) {
@@ -57,7 +51,6 @@ function expectCleanPass(r: Run) {
   expect(r.json.stops).toEqual([])
   expect(r.json.warnings).toEqual([])
 }
-/** 止める理由に kind が無い（通るかどうかは問わない）。 */
 function expectNoStop(r: Run, kind: string) {
   expectResponse(r)
   expect(findingsOf(r.json.stops, kind), dump(r)).toEqual([])
@@ -75,11 +68,8 @@ function labelled(label: string, f: () => void) {
     throw new Error(`${label}: ${(e as Error).message}`)
   }
 }
-/** 句点を含まない n 字の文字列を作り、末尾を「です。」で終える（全体で n 字）。 */
-/** 同一内容の判定の鍵（BR-052。本文に選択肢をア〜エの順に続け、空白を除いた sha1 の先頭 16 桁）。 */
 const contentKeyOf = (text: string, ch: Record<string, string>) =>
   createHash('sha1').update([text, ch['ア'], ch['イ'], ch['ウ'], ch['エ']].join('').replace(/\s/g, ''), 'utf8').digest('hex').slice(0, 16)
-/** 入力の束に無い過去問 2018h30a-q4 の、形の整った問題解説。 */
 const explanationOfQ4 = () => {
   const q = pastQuestion('2018h30a', 4)
   return {
@@ -95,13 +85,11 @@ const explanationOfQ4 = () => {
     ],
   }
 }
-/** 論点の一覧（topics.json）を書き換える。 */
 const editTopics = (ws: Workspace, edit: (ts: Json[]) => void) => {
   const doc = ws.readJson(`${DATA}/topics.json`)
   edit(doc.topics)
   ws.write(`${DATA}/topics.json`, doc)
 }
-/** 教材の世代のファイル（学びの置き場からの相対）を書き換える。 */
 const editMaterials = (ws: Workspace, rel: string, edit: (ms: Json[]) => void) => {
   const doc = ws.readJson(`${DATA}/${rel}`)
   edit(doc.materials)
@@ -390,7 +378,6 @@ describe('UC-022 資格対策の問題解説を配る前に教材の門で確か
 
     /** @covers REQ-400#no-match-across-text-and-choices */
     it('過去問の本文の末尾 15 字と選択肢アの先頭 15 字をつないだ 30 字だけが一致する問題解説は、pastQuestionQuote で止めない', () => {
-      // どの入力の束にも無い過去問 2018h30a-q4 の選択肢アを 15 字以上にして、本文の末尾とつないだ 30 字を正解の根拠に書く
       const ws = makeWorkspace()
       const file = `${DATA}/questions/2018h30a.json`
       const doc = ws.readJson(file)
@@ -405,7 +392,6 @@ describe('UC-022 資格対策の問題解説を配る前に教材の門で確か
 
     /** @covers REQ-400#match-across-explanation-fields */
     it('正解の根拠の末尾 15 字と選択肢アの説明の先頭 15 字をつなぐと過去問（2018h30a-q2）の本文の 30 字と一致する問題解説（2018h30a-q3）は、pastQuestionQuote で止める', () => {
-      // 2018h30a-q3 の正解はウなので、選択肢アの説明は「正解」で始めなくてよい
       const half = LIMITS.quoteLength / 2
       const r = withExplanations('expl_02', (xs) => {
         const x = explanation(xs, '2018h30a-q3')
@@ -514,7 +500,6 @@ describe('UC-022 資格対策の問題解説を配る前に教材の門で確か
     })
   })
   describe('門が結果を返すとき、標準出力の最後の行に機械向けの 1 行を出す（REQ-658）', () => {
-    /** 最後の行が契約の response の形で、exitCode が終了の状態と同じこと。 */
     const expectLastLine = (r: Run) => {
       expect(r.last, dump(r)).toBeTypeOf('object')
       for (const k of ['exitCode', 'questions', 'stops', 'warnings', 'limits']) expect(r.last, `${k} が無い: ${dump(r)}`).toHaveProperty(k)

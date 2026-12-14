@@ -1,9 +1,3 @@
-/** 論点の一覧（UC-002 の listTopics ＝ GET /api/topics）の、受け付けない求め。
- *
- *  叩くのは契約の操作の入口だけ。認証を通った要求は来訪の記録で D1 を触るので、何も返さない偽の D1 を渡す。
- *  拒みの観測は 400 と ErrorBody（鍵は error と code だけ）で、内側の値が通ることも同じ偽の D1 で確かめる
- *  （内側が通らなければ外側の 400 は拒みの証拠にならない）。 */
-
 import { describe, expect, it } from 'vitest'
 import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
@@ -11,7 +5,6 @@ import { issueToken } from '../../src/server/lib/auth'
 
 const SECRET = 'test-secret'
 
-/** 何も入っていない D1（prepare → bind → run/all/first/raw がすべて空を返す）。 */
 function fakeDb() {
   const stmt: Record<string, unknown> = {
     bind: () => stmt,
@@ -30,7 +23,6 @@ async function list(query: string) {
   return app.request(`/api/topics${query}`, { headers: { Authorization: `Bearer ${token}` } }, env())
 }
 
-/** 一覧を返さず、受け付けなかったこと（400 と {error, code} だけ）を示している。 */
 async function expectRejected(query: string) {
   const res = await list(query)
   expect(res.status, `${query} が 400 にならない`).toBe(400)

@@ -4,29 +4,14 @@ import learning from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
 import { portalD1, sqliteOf } from './repay_UC-014_sqlite_d1'
 
-/**
- * UC-017 学びとまなびばの要求の受け口を一様に守る（まなびば側。REQ-255・256・257・259）。
- *
- * 叩くのは契約の操作の入口だけ（セッションを要する取得＝UC-013 getMe の GET /api/me、
- * セッションを要する変更＝UC-014 changeOwnPassword の POST /api/me/password と UC-013 signOut の POST /api/logout、
- * 認証を要さない本文つき＝UC-013 signIn の POST /api/login、死活確認＝GET /api/health、学びの一覧＝GET /api/learnings）。
- * 管理者の再設定は UC-011 resetAccountPassword（POST /api/admin/accounts/:id/password）。
- *
- * D1 はメモリの SQLite（repay_UC-014_sqlite_d1）。最初の管理者はまなびばに作る API が無いので表に直に置く。
- * 保存先に届いていないことだけは、どのメソッドでも例外を投げる偽の D1 で見る（届けば 500 になる）。
- */
-
 type PortalEnv = Parameters<typeof portal.request>[2]
 
 const JAPANESE = /[ぁ-んァ-ヶ一-龥]/
 const SESSION_COOKIE = 'mb_session'
-/** 契約 UC-013 signIn / UC-011 createAccount の examples の値。 */
 const YUDAI = { email: 'yudai@example.com', name: '山田 太郎', password: 'harunokaze8' }
 const NEXT = 'natsunoame9'
 const ADMIN = { id: 'acc-admin', email: 'admin@example.com', name: '管理者', sessionId: 'sess-admin' }
-/** 秒でもミリ秒でも 2100 年ごろの先（期限の単位に依らず、まだ切れていない）。 */
 const FAR_FUTURE = 4_100_000_000_000
-/** 秒でもミリ秒でも 1970 年の直後（期限の単位に依らず、既に過ぎている）。 */
 const LONG_AGO = 1
 
 const assets = { fetch: async () => new Response('') }
@@ -48,7 +33,6 @@ const init = (method: string, body?: unknown, cookie?: string): RequestInit => (
 
 const show = (body: unknown) => (typeof body === 'string' ? body : JSON.stringify(body))
 
-/** 失敗の本文は _shared の ErrorBody（`{ error, code }` だけ・日本語）。文言そのものは照合しない。 */
 const errorOf = async (res: Response, label: string) => {
   const body = (await res.json()) as Record<string, unknown>
   expect(Object.keys(body).sort(), `${label}: 本文が {error, code} だけでない`).toEqual(['code', 'error'])
@@ -62,7 +46,6 @@ const expectRefused = async (res: Response, status: number, label: string) => {
   return errorOf(res, label)
 }
 
-/** NFR-001 の 5 つのセキュリティヘッダがすべて載っている。 */
 const expectSecurityHeaders = (res: Response, label: string) => {
   expect(res.headers.get('Content-Security-Policy'), `${label}: CSP`).toContain('default-src')
   expect(res.headers.get('Strict-Transport-Security'), `${label}: HSTS`).toContain('max-age=')
@@ -71,14 +54,12 @@ const expectSecurityHeaders = (res: Response, label: string) => {
   expect(res.headers.get('Referrer-Policy'), `${label}: Referrer-Policy`).toBeTruthy()
 }
 
-/** Set-Cookie からセッションの Cookie の値を取り出す。 */
 const sessionCookieOf = (res: Response): string => {
   const header = res.headers.getSetCookie().find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`))
   expect(header, `応答に ${SESSION_COOKIE} の Set-Cookie が無い`).toBeDefined()
   return header!.split(';')[0].slice(SESSION_COOKIE.length + 1)
 }
 
-/** 1 件の検査が使うまなびば（空の D1 に管理者を置いたもの）。 */
 class Portal {
   readonly env: PortalEnv
 
@@ -100,19 +81,16 @@ class Portal {
     return portal.request(path, requestInit, this.env)
   }
 
-  /** 期限を指定したセッションを管理者のアカウントに直に置く。 */
   placeSession(id: string, expiresAt: number) {
     sqliteOf(this.db).prepare('insert into sessions (id, account_id, expires_at) values (?, ?, ?)').run(id, ADMIN.id, expiresAt)
     return id
   }
 
-  /** 管理者がアカウントを作る（契約 UC-011 createAccount）。 */
   async createAccount(account: { email: string; name: string; password: string }) {
     const res = await this.request('/api/admin/accounts', init('POST', account, ADMIN.sessionId))
     expect(res.status, `仕込み: ${account.email} のアカウントを作れない`).toBe(201)
   }
 
-  /** 管理者の一覧（契約 UC-011 listAccounts）から、メールでアカウントの id を引く。 */
   async accountId(email: string): Promise<string> {
     const res = await this.request('/api/admin/accounts', init('GET', undefined, ADMIN.sessionId))
     expect(res.status, '仕込み: 一覧が取れない').toBe(200)
@@ -126,7 +104,6 @@ class Portal {
     return this.request('/api/login', init('POST', { email, password }))
   }
 
-  /** ログインしてセッションの Cookie を得る。 */
   async session(email: string, password: string): Promise<string> {
     const res = await this.login(email, password)
     expect(res.status, `仕込み: ${email} でログインできない`).toBe(200)
@@ -138,7 +115,6 @@ class Portal {
   }
 }
 
-/** 学び側の、保存先を束ねない配備（断りの形を比べる相手）。 */
 const learningEnv = () => ({ EXAM: 'ip', JWT_SECRET: 'test-secret' }) as Bindings
 
 describe('UC-017 要求の受け口（まなびば）', () => {
@@ -170,10 +146,8 @@ describe('UC-017 要求の受け口（まなびば）', () => {
       const portalError = await expectRefused(await p.me(), 401, 'GET /api/me')
       await expectRefused(await p.request('/api/logout', init('POST')), 401, 'POST /api/logout')
       await expectRefused(await p.request('/api/me/password', init('POST', { current: YUDAI.password, next: NEXT })), 401, 'POST /api/me/password')
-      // 断った変更は行われていない（前のパスワードで入れ、送った値では入れない）
       expect((await p.login(YUDAI.email, YUDAI.password)).status, '断ったのにパスワードが変わった').toBe(200)
       expect((await p.login(YUDAI.email, NEXT)).status, '断ったのに送った値で入れる').toBe(401)
-      // 学び側の同じ断りと形が一致する（状態・本文の鍵・日本語の 1 文）
       const learningRes = await learning.request('/api/fields', {}, learningEnv())
       const learningError = await expectRefused(learningRes, 401, '学び側 GET /api/fields')
       expect(portalError.trim().split('\n'), 'まなびばの断りが 1 文でない').toHaveLength(1)

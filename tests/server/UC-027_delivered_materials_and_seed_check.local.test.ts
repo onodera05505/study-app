@@ -1,15 +1,3 @@
-/** UC-027 書き直した世代の教材と単元の構成を配る本文に組み立てる。契約の入口のうち、配る本文の教材の一覧（listDeliveredMaterials）と
- *  流す前の投入の検査（checkSeed）、投入の組み立て（buildSeed）が作る用語集、図の差し込み（attachMaterialFigures）が前の世代から
- *  選んだ論点に足す図の行を、資格対策の学び（ip）の写しを置いた一時の作業場を cwd にしたコマンドとして呼ぶ。
- *
- *  入口の呼び方は契約の先頭のコメントの決まり（request の欄は同じ名前の引数、大文字の前に - を入れた小文字）から作る:
- *  listDeliveredMaterials は `python3 scripts/material_generations.py --data <置き場> [--registered] [--refusal-only]`、
- *  checkSeed は `python3 scripts/check_seed.py --data <置き場> [--sql <投入>]`。応答と ToolError は標準出力の JSON
- *  （全体が 1 つ、または最後の行）で読み、終了コードはプロセスの終了コードで見る。
- *
- *  観測: 用語集は、組み立てた投入を migrations を当てた SQLite に流して表を SELECT で見る。前の世代から選んだ論点の図の行は、
- *  投入を流した D1 の配る本文を getTopicDetail（HTTP）で見る。 */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -47,8 +35,6 @@ vi.setConfig({ testTimeout: 180_000, hookTimeout: 300_000 })
 const LEARNING = 'ip'
 const [V1, V2, V3] = PREVIOUS
 
-/* ---------- 入口と出力の読み方 ---------- */
-
 type Out = { status: number | null; stdout: string; out: string }
 
 function tool(ws: Ws, script: string, args: string[]): Out {
@@ -60,17 +46,13 @@ function tool(ws: Ws, script: string, args: string[]): Out {
   return { status: r.status, stdout: r.stdout ?? '', out: `${r.stdout}\n${r.stderr}`.split(ws.dir).join('<ws>') }
 }
 
-/** listDeliveredMaterials: `python3 scripts/material_generations.py --data <置き場> [引数…]` */
 const listMaterials = (ws: Ws, extra: string[] = [], data = ws.data) => tool(ws, 'material_generations.py', ['--data', data, ...extra])
-/** checkSeed: `python3 scripts/check_seed.py --data <置き場> [引数…]` */
 const checkSeed = (ws: Ws, extra: string[] = [], data = ws.data) => tool(ws, 'check_seed.py', ['--data', data, ...extra])
 
-/** 標準出力の JSON。全体が 1 つの JSON ならそれを、でなければ { で始まる最後の行を読む。 */
 function jsonOf(stdout: string): Json | null {
   try {
     return JSON.parse(stdout.trim())
   } catch {
-    /* 最後の行を読む */
   }
   for (const line of stdout.split('\n').reverse()) {
     const t = line.trim()
@@ -84,7 +66,6 @@ function jsonOf(stdout: string): Json | null {
   return null
 }
 
-/** 断ったとき: 終了コードが 0 でなく、標準出力に ToolError の形でその code を出し、理由が空でない。 */
 function expectToolError(r: Out, code: string, label: string) {
   expect(r.status, `${label}: 断らずに終了 0 で終わった:\n${r.out}`).not.toBe(0)
   const e = jsonOf(r.stdout)
@@ -94,7 +75,6 @@ function expectToolError(r: Out, code: string, label: string) {
 
 const ok = (r: Run | Out, label: string) => expect(r.status, `${label} が終了 0 で終わらない:\n${r.out}`).toBe(0)
 
-/** 学びの置き場の下のファイルの一覧（相対パス・大きさ・更新時刻）。何も書き出していないことを見る。 */
 function treeOf(ws: Ws, rel: string): string[] {
   const out: string[] = []
   const walk = (abs: string) => {
@@ -112,7 +92,6 @@ function treeOf(ws: Ws, rel: string): string[] {
   return out.sort()
 }
 
-/** 教材の世代のファイルの名前（名前の順）。 */
 const genFileNames = (ws: Ws, gen: string) => {
   const dir = ws.abs(`${ws.data}/${gen}`)
   return fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort() : []
@@ -120,25 +99,17 @@ const genFileNames = (ws: Ws, gen: string) => {
 
 afterAll(() => cleanWorkspaces())
 
-/* ---------- REQ-530 ---------- */
-
 describe('配る本文の教材を、選んだ世代とファイルの名前を添えて出す（UC-027）', () => {
   let gw: Ws
   let zz: Ws
   let cat: Catalog
-  /** 書き直した世代と前の世代の両方にある論点（書き直した世代の 01-1 にだけ）。 */
   let A = 0
-  /** 書き直した世代の 01-1 と 01-2 の両方にある論点。 */
   let B = 0
-  /** 書き直した世代にだけある論点（01-2）。 */
   let C = 0
-  /** 最も新しい前の世代が v3 の論点。 */
   let D = 0
-  /** v3 から消して、最も新しい前の世代が v2 になった論点。 */
   let E = 0
   let listed: Out
   let res: Json | null
-  /** 世代を古い順に重ねた、論点ごとの選んだ世代とファイルと教材。 */
   const expected = new Map<number, { gen: string; file: string; entry: Json }>()
   const EARLY = '目印-前のファイル'
   const LATE = '目印-後のファイル'
@@ -286,8 +257,6 @@ describe('配る本文の教材を、選んだ世代とファイルの名前を�
   })
 })
 
-/* ---------- REQ-529 ---------- */
-
 describe('投入の組み立ては、用語集を問題解説の注記と教材から作った語だけに入れ替える（UC-027）', () => {
   let gl: Ws
   let cat: Catalog
@@ -309,7 +278,6 @@ describe('投入の組み立ては、用語集を問題解説の注記と教材�
 
   const examOf = (qid: string) => qid.split('-q')[0]
   const yearOf = (exam: string) => Number(exam.slice(0, 4))
-  /** 文末の句点を落とす（BR は句点を残すかを決めていない）。 */
   const sentence = (s: unknown) => String(s ?? '').replace(/。$/, '')
   const row = (term: string) => glossary.get(term)
 
@@ -449,14 +417,11 @@ describe('投入の組み立ては、用語集を問題解説の注記と教材�
   })
 })
 
-/* ---------- REQ-531 ---------- */
-
 describe('流す前の投入の検査は、問題があれば示して失敗で終える（UC-027）', () => {
   let sw: Ws
   let built: Run
   let seed = ''
 
-  /** 文の始まり（INSERT INTO <表> … VALUES (<先頭の値>）から、次の文の始まりの直前まで。 */
   function statementRange(sql: string, table: string, firstValue: string): [number, number] {
     const head = new RegExp(`^INSERT INTO ${table} \\([^)]*\\) VALUES \\(${firstValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `, 'm')
     const m = head.exec(sql)
@@ -477,7 +442,6 @@ describe('流す前の投入の検査は、問題があれば示して失敗で�
   const dropStatement = (sql: string, table: string, firstValue: string) => replaceStatement(sql, table, firstValue, () => '')
 
   type Q = { id: string; exam: string; label: string; answer: string; key: string; figure: string | null }
-  /** 投入の過去問の行（id・回・年度ラベル・正解・内容の鍵・図の画像）。 */
   function questionsOf(sql: string): Q[] {
     const out: Q[] = []
     const re = /^INSERT INTO past_questions \(id, exam, exam_label, [^)]*\) VALUES \('([^']+)', '([^']+)', '([^']+)', /gm
@@ -492,13 +456,11 @@ describe('流す前の投入の検査は、問題があれば示して失敗で�
     return out
   }
 
-  /** 書き換えた投入を別のファイルに書いて、それを検査する。 */
   function checkTampered(name: string, sql: string): Out {
     const rel = `${sw.data}/seed_${name}.sql`
     sw.writeText(rel, sql)
     return checkSeed(sw, ['--sql', rel])
   }
-  /** 置き場から 1 つのファイルを外して検査し、戻す。 */
   function checkWithout(rel: string): Out {
     const abs = sw.abs(rel)
     const saved = fs.readFileSync(abs)
@@ -568,7 +530,6 @@ describe('流す前の投入の検査は、問題があれば示して失敗で�
     expectProblem(checkTampered('question_count', sql), [q.exam], '回ごとの問題数')
   })
 
-  /** 過去問の文の、問題文と選択肢の 2 つの文字列リテラル（'' を含めた SQL の書き方のまま）。 */
   function textAndChoices(stmt: string): string {
     const head = /VALUES \('(?:[^']|'')*', '(?:[^']|'')*', '(?:[^']|'')*', \d+, /.exec(stmt)
     if (!head) throw new Error('仕込み: 過去問の文の形を読めない')
@@ -643,8 +604,6 @@ describe('流す前の投入の検査は、問題があれば示して失敗で�
   })
 })
 
-/* ---------- REQ-487（流す前の投入の検査） ---------- */
-
 describe('登録簿に無い学びの流す前の投入の検査は、何も書き出さずに断る（UC-027）', () => {
   let zz: Ws
   beforeAll(() => {
@@ -667,21 +626,15 @@ describe('登録簿に無い学びの流す前の投入の検査は、何も書�
   })
 })
 
-/* ---------- REQ-542 ---------- */
-
 describe('前の世代から選んだ論点の、本文に行の無い図の行を足す（UC-027）', () => {
   let fw: Ws
   let cat: Catalog
   type Loaded = { d1: D1Database | null; error: string }
   let first: { attach: Run; run: Run; loaded: Loaded }
   let second: { attach: Run; run: Run; loaded: Loaded }
-  /** 差し込み位置が短い説明の図 1 枚。 */
   let P1 = 0
-  /** 差し込み位置が見出し甲の図 1 枚。 */
   let P2 = 0
-  /** 差し込み位置が見出し乙の図 3 枚（図の仕様の順が id の昇順でも降順でもない）。 */
   let P3 = 0
-  /** 差し込み位置が教材に無い見出しの図 1 枚。 */
   let P4 = 0
   const HEAD_A = '### 前の世代の検証の見出し甲'
   const HEAD_B = '### 前の世代の検証の見出し乙'
@@ -689,7 +642,6 @@ describe('前の世代から選んだ論点の、本文に行の無い図の行�
   const P3_SPEC = [2, 3, 1]
 
   type Layout = [string, string][]
-  /** 空でない行ごとに [置き場, 種類]。置き場は explanation・detail の先頭・見出しの行。種類は 図<id> か 本文。 */
   const layoutOf = (body: { explanation?: string | null; detail?: string | null }, id: number): Layout => {
     const out: Layout = []
     const fig = new RegExp(`^\\s*!\\[.*\\]\\(/figures/materials/${fw.learning}/${id}-(\\d+)\\.svg\\)\\s*$`)

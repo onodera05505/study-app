@@ -1,26 +1,15 @@
 // @vitest-environment jsdom
-/**
- * まなびばの画面（portal/static の index.html と、そこが読む script）を jsdom で描き、
- * 一覧の応答だけでなく画面に何が出ているかを見る（UC-013 の REQ-183、UC-011 の REQ-162）。
- *
- * まなびばのサーバの代わりに偽の fetch が契約の応答（listLearnings・getMe・listAccounts）を返す。
- * 値は契約の examples から採る。
- */
-
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-/** jsdom の環境では import.meta.url が file の URL でないので、作業の場所から辿る。 */
 const STATIC = resolve(process.cwd(), 'portal/static')
 
-/** 契約 listLearnings の応答。 */
 const LEARNINGS = [
   { key: 'ip', brand: 'IT パスポート 最短合格', kind: '資格対策', desc: '過去問の出題頻度＝重要度の順に、最短で合格ラインへ' },
   { key: 'ap', brand: '応用情報 午前', kind: '資格対策', desc: '午前の過去問を頻出の論点から' },
 ]
 
-/** 契約 listAccounts の examples の 2 行。 */
 const ACCOUNTS = [
   { id: '8a0f1d62-3c47-4b10-9f85-d2e6a1c70b33', email: 'yudai@example.com', name: '山田 太郎', role: 'ADMIN', createdAt: 1758000000, grants: ['ap', 'ip'] },
   { id: '1c7e4b05-9a26-4d83-b7f1-6e0c3a9d2544', email: 'hanako@example.com', name: '鈴木 花子', role: 'MEMBER', createdAt: 1758600000, grants: ['ip'] },
@@ -39,7 +28,6 @@ function stubPortal(replyOf: (path: string, method: string) => Reply) {
 
 const unauthenticated: Reply = { status: 401, body: { error: 'ログインが必要です' } }
 
-/** index.html を文書に入れ、そこが読む script を順に読み込んで、読み込み完了の合図を送る。 */
 async function drawPortal(path = '/') {
   window.history.replaceState({}, '', path)
   const html = readFileSync(resolve(STATIC, 'index.html'), 'utf8')
@@ -48,9 +36,8 @@ async function drawPortal(path = '/') {
   parsed.querySelectorAll('script').forEach((s) => s.remove())
   document.head.innerHTML = parsed.head.innerHTML
   document.body.innerHTML = parsed.body.innerHTML
-  // script はファイルとして読み込む（文字列の評価では、どの行が動いたかが実行の記録に載らない）。描くたびに読み込み直す
   vi.resetModules()
-  for (const src of sources) await import(/* @vite-ignore */ resolve(STATIC, src.replace(/^\//, '')))
+  for (const src of sources) await import(resolve(STATIC, src.replace(/^\//, '')))
   document.dispatchEvent(new Event('DOMContentLoaded'))
   window.dispatchEvent(new Event('load'))
   await settle()
@@ -80,7 +67,6 @@ describe('UC-013 セッションの無い端末にも学びの一覧を出す（
 })
 
 describe('UC-011 管理の画面の表（まなびばの画面）', () => {
-  /** 管理の画面を開く。表が出ていなければ「管理」の導線を押す。 */
   async function openAdmin() {
     stubPortal((path) => {
       if (path === '/api/learnings') return { status: 200, body: { learnings: LEARNINGS } }
@@ -97,7 +83,6 @@ describe('UC-011 管理の画面の表（まなびばの画面）', () => {
     }
   }
 
-  /** 作成時刻（unixepoch 秒）を年・月・日の並びで含むか（書式は見ない）。 */
   const showsDate = (text: string, epochSec: number) => {
     const d = new Date(epochSec * 1000)
     const [y, m, day] = [d.getFullYear(), d.getMonth() + 1, d.getDate()]
@@ -124,13 +109,10 @@ describe('UC-011 管理の画面の表（まなびばの画面）', () => {
 })
 
 describe('UC-011 管理の画面が、済んだことと断りの理由を示す（まなびばの画面）', () => {
-  /** 管理の画面の行の相手（契約 listAccounts の examples の 2 行目。利用者）。 */
   const OTHER = ACCOUNTS[1]
-  /** 2 人目の管理者（最後の管理者の断りの前提）。 */
   const OTHER_ADMIN = { id: '5d2e9c41-7b08-4e6a-a1f3-0c9b8d7e6f52', email: 'jiro@example.com', name: '佐藤 次郎', role: 'ADMIN', createdAt: 1758900000, grants: ['ap'] }
   type Call = { method: string; path: string; body: unknown }
 
-  /** 管理の画面を開く。answer は一覧・本人・学びの一覧のほかの求め（と、2 回目からの一覧）への答え。 */
   async function openAdmin(answer: (call: Call, n: number) => Reply | 'unreachable' | null, accounts = ACCOUNTS) {
     const calls: Call[] = []
     let listed = 0
@@ -156,12 +138,10 @@ describe('UC-011 管理の画面が、済んだことと断りの理由を示す
     return calls
   }
 
-  /** 表の外に出ている文（葉の要素ごと。隠れている物は除く）。 */
   const messages = () =>
     [...document.body.querySelectorAll<HTMLElement>('*')]
       .filter((el) => el.children.length === 0 && !el.closest('table') && !el.closest('[hidden]') && (el.textContent ?? '').trim() !== '')
       .map((el) => (el.textContent ?? '').trim())
-  /** body の操作の前後で、新しく出た文。 */
   async function newMessagesAfter(act: () => void | Promise<void>): Promise<string[]> {
     const before = new Set(messages())
     await act()
@@ -169,12 +149,10 @@ describe('UC-011 管理の画面が、済んだことと断りの理由を示す
     return messages().filter((m) => !before.has(m))
   }
   const rowOf = (email: string) => [...document.querySelectorAll('tr')].find((r) => (r.textContent ?? '').includes(email))!
-  /** 行の学びの印（aria-label は「<名前> に <学びの名前>」）。 */
   const grantBox = (account: { name: string }, key: string) =>
     document.querySelector<HTMLInputElement>(`input[type="checkbox"][aria-label="${account.name} に ${LEARNINGS.find((l) => l.key === key)!.brand}"]`)!
   const buttonIn = (email: string, word: string) => [...rowOf(email).querySelectorAll<HTMLButtonElement>('button')].find((b) => (b.textContent ?? '').includes(word))!
 
-  /** 削除して読み直しまで済んだときに画面に出る文（成功の文を、失敗の場合と比べるために取る）。 */
   async function deletedMessages() {
     vi.stubGlobal('confirm', () => true)
     await openAdmin((c, n) => {
@@ -185,14 +163,12 @@ describe('UC-011 管理の画面が、済んだことと断りの理由を示す
     return newMessagesAfter(() => buttonIn(OTHER.email, '削除').click())
   }
 
-  /** 行の学びの印の保存が断られたときに画面に出る文（成功の文と比べるために取る）。 */
   async function grantRefusedMessages() {
     await openAdmin((c) => (c.method === 'PUT' || c.method === 'PATCH' ? { status: 400, body: { error: '保存の断りの理由（テスト）' } } : null))
     const shown = await newMessagesAfter(() => grantBox(OTHER, 'ap').click())
     document.body.innerHTML = ''
     return shown
   }
-  /** 他人のパスワードの再設定が断られたときに画面に出る文。 */
   async function resetRefusedMessages() {
     vi.stubGlobal('prompt', () => 'new-password-1234')
     await openAdmin((c) => (c.method === 'POST' && c.path.includes(OTHER.id) ? { status: 400, body: { error: '再設定の断りの理由（テスト）' } } : null))
@@ -247,7 +223,6 @@ describe('UC-011 管理の画面が、済んだことと断りの理由を示す
   })
 
   const REFUSAL = '学びの登録簿に無い学びが含まれています（テストの理由）'
-  /** 行の学びの印 key を押し、保存が outcome（断られる・届かない）になったときに出た文と、そのあとの印を返す。 */
   async function grantSaveFails(key: 'ip' | 'ap', outcome: 'refused' | 'unreachable') {
     await openAdmin((c) =>
       c.method === 'PUT' || c.method === 'PATCH' ? (outcome === 'refused' ? { status: 400, body: { error: REFUSAL } } : 'unreachable') : null,

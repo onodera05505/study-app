@@ -1,11 +1,3 @@
-/** 投入データを組み立てる入口（buildTargetDataset ＝ `python3 scripts/build_target_dataset.py --data <学びの置き場>`）。UC-030
- *
- *  学びの置き場は、日で束ねて補足の論点を持つ学び（itc）と、章で束ねて印を持つ学び（eng）の今のデータを一時の作業場へ写し、
- *  写しの上で変える（ロードマップのデータ roadmap.json・教材の束 materials/・確認問題の束 roadmap_questions/・論点の候補）。
- *  写しのままで組み立てが通ることを先に確かめ、止まったときに仕込みの側の理由と見分ける。
- *  観測するのは終了コード・標準出力と、置き場の状態（止めたときは組み立ての前のまま）と、書き出した投入データ
- *  （topics.json の topics と questions/）だけ。登録簿の補足の分野・補足の回・印の段は src/shared/targets.json から読む。 */
-
 import fs from 'node:fs'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
@@ -25,7 +17,6 @@ vi.setConfig({ testTimeout: 180_000, hookTimeout: 300_000 })
 
 afterEach(cleanup)
 
-/** 写しのままの組み立て（仕込みの確かめ）。 */
 const baseline: Record<string, DatasetRun> = {}
 beforeAll(() => {
   for (const key of ['itc', 'eng']) baseline[key] = buildDataset(datasetWorkspace(key))
@@ -38,23 +29,19 @@ function copyOf(key: string): DatasetWs {
   return datasetWorkspace(key)
 }
 
-/** ロードマップの単位を学ぶ順に並べたもの。 */
 const unitsOf = (d: DatasetWs): Json[] => [...(d.read('roadmap.json').units as Json[])].sort((a, b) => a.order - b.order)
 
-/** 止まり、置き場の状態が組み立ての前のままで、標準出力に shown の名前を示したこと。 */
 function expectStopped(r: DatasetRun, shown: string, where: string) {
   expect(r.status, `${where}: 終了 1 で止まらない:\n${r.out}`).toBe(1)
   expect(r.after, `${where}: 投入データが書き出されているか、置き場が書き換わった`).toEqual(r.before)
   expect(r.stdout, `${where}: 標準出力に単位の名前「${shown}」を示していない:\n${r.out}`).toContain(shown)
 }
 
-/** 教材の束からその論点の教材を外す。 */
 function dropMaterial(d: DatasetWs, id: number) {
   expect(bundleRows(d, 'materials', 'materials').some((m) => m.topic_id === id), `仕込み: 論点 ${id} の教材が無い`).toBe(true)
   editBundles(d, 'materials', 'materials', (rows) => rows.filter((m) => m.topic_id !== id))
 }
 
-/** 確認問題の束でその論点の確認問題を 1 つ減らす（delta = -1）か、1 つ増やす（delta = 1）。 */
 function shiftQuestions(d: DatasetWs, id: number, delta: -1 | 1) {
   const own = bundleRows(d, 'roadmap_questions', 'questions').filter((q) => q.topic_id === id)
   expect(own.length, `仕込み: 論点 ${id} の確認問題が無い`).toBeGreaterThan(0)
@@ -69,7 +56,6 @@ function shiftQuestions(d: DatasetWs, id: number, delta: -1 | 1) {
   })
 }
 
-/** ロードマップのデータのその単位の欄を変える（value が undefined なら欄を外す）。 */
 function setUnitField(d: DatasetWs, id: number, field: string, value: unknown) {
   const roadmap = d.read('roadmap.json')
   const u = (roadmap.units as Json[]).find((x) => x.topic_id === id)!
@@ -78,7 +64,6 @@ function setUnitField(d: DatasetWs, id: number, field: string, value: unknown) {
   d.write('roadmap.json', roadmap)
 }
 
-/** 章で束ねる学び（eng）に、ロードマップに無い論点（補足の論点）を 1 つ足す。教材と確認問題は図の無い単位の写しで、印は tier。 */
 const EXTRA_ID = 9001
 const EXTRA_TERM = '仕込みの補足の論点'
 function addExtra(d: DatasetWs, tier: unknown) {
@@ -220,7 +205,6 @@ describe('UC-030 ロードマップに無い論点の教材を補足の論点と
       (id) => !roadmapIds.has(id),
     )
     expect(extraIds.length, '仕込み: ロードマップに無い論点の教材が写しに無い').toBeGreaterThan(0)
-    // 前の組み立ての投入データを外し、今回書き出した物だけを見る
     fs.rmSync(d.path('topics.json'), { force: true })
     fs.rmSync(d.path('questions'), { recursive: true, force: true })
     const r = buildDataset(d)

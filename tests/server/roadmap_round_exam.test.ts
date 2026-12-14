@@ -6,12 +6,6 @@ import type { Bindings } from '../../src/server/lib/db'
 import { issueToken } from '../../src/server/lib/auth'
 import targets from '../../src/shared/targets.json'
 
-/** ロードマップ型の学びで、ある回を範囲に始めたテスト（UC-004 の契約 startSession に模試の種別と回の ID を渡す）。
- *  回の範囲と範囲の名前は、どの行がどの回に属するかの絞り込みそのものなので、SQL の形を真似る偽物ではなく
- *  migrations を当てた本物の SQLite（node:sqlite）を D1 の口で包んで叩く。
- *  データは投入の門（BR-037）を通る形にそろえる: 確認問題の回は、その問題が紐づく単位の属する回と同じ。
- *  日で束ねる学びの手本は itc（1 日 3 単位）、章で束ねる学びの手本は eng（章ごとに単位の数が違う）。 */
-
 const SECRET = 'test-secret'
 const USER = 'u-1'
 
@@ -25,14 +19,12 @@ const migrations = readdirSync(MIGRATIONS_DIR)
   .map((f) => readFileSync(new URL(f, MIGRATIONS_DIR), 'utf8'))
 const openDb = () => new DatabaseSync(':memory:')
 
-/** migrations/ の SQL を番号順に当てた空の DB。 */
 function freshDb() {
   const db = openDb()
   for (const sql of migrations) db.exec(sql)
   return db
 }
 
-/** node:sqlite を D1 の口（prepare → bind → all/first/raw/run と batch）で包む。 */
 function asD1(db: DatabaseSync) {
   const norm = (v: unknown) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v)
   const prepare = (sql: string) => {
@@ -83,8 +75,6 @@ function asD1(db: DatabaseSync) {
 
 type RoundUnit = { id: number; sortOrder: number | null; round: string; roundLabel: string; tier: number | null }
 
-/** 単位と、単位ごとに 2 問の確認問題を入れる。確認問題の回（exam）は単位の属する回。
- *  入れた確認問題の ID と回を返す（期待値はこの側から作る）。 */
 function seed(db: DatabaseSync, units: RoundUnit[]) {
   const seeded: { id: string; exam: string }[] = []
   db.prepare(`INSERT INTO users (id, email, name, password_hash) VALUES (?, ?, ?, ?)`).run(USER, 'a@example.com', '学ぶ人', 'x')
@@ -109,14 +99,12 @@ function seed(db: DatabaseSync, units: RoundUnit[]) {
   return seeded
 }
 
-/** 回の確認問題の ID（期待値）。投入した確認問題のうち、回（exam）がその回の物。 */
 const questionsOf = (seeded: { id: string; exam: string }[], round: string) =>
   seeded
     .filter((q) => q.exam === round)
     .map((q) => q.id)
     .sort()
 
-/** 回を範囲にテストを始め、応答と作られたテストの問題の ID を返す。 */
 async function startRound(target: string, db: DatabaseSync, round: string) {
   const token = await issueToken(SECRET, { id: USER, name: '学ぶ人', role: 'MEMBER' })
   const res = await app.request(
@@ -140,7 +128,6 @@ async function startRound(target: string, db: DatabaseSync, round: string) {
   return { payload, ids }
 }
 
-/** itc: 7 単位を 1 日 3 単位で 3 日（最後の日は 1 単位）。補足の単位 1 つ。 */
 const ITC_UNITS: RoundUnit[] = [
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => {
     const day = Math.ceil(n / 3)
@@ -149,8 +136,6 @@ const ITC_UNITS: RoundUnit[] = [
   { id: 200, sortOrder: null, round: 'itc-ex', roundLabel: '補足（ロードマップ外）', tier: null },
 ]
 
-/** eng: 章ごとに単位の数が違う（第 1 章 2・第 2 章 4・第 3 章 1）。補足の単位 1 つ。
- *  回のラベルは章の名前だけ（番号は登録簿の回の見出しの語が付ける）。 */
 const ENG_CHAPTERS = [
   { round: 'eng-c01', label: '甲の章', no: 1, size: 2 },
   { round: 'eng-c02', label: '乙の章', no: 2, size: 4 },

@@ -6,24 +6,10 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-/**
- * UC-015 本番の検査が、死活確認の応答に定められたセキュリティヘッダが載っているかを確かめること（REQ-523）。
- *
- * 本番の検査は `bash scripts/check_sso_prod.sh` を入口とし、外の配備には HTTP（curl）で、秘密の名前の一覧には
- * wrangler CLI で触る。PATH の先頭に置いた偽の `curl`・`npx`・`wrangler` が外の世界を演じ、配備と経路ごとに
- * 応答のヘッダを入力として与える（契約 `readDeploymentHealthHeaders`）。偽の curl は、ヘッダを受け取る curl の
- * 書き方（`-D`・`-i`・`-I`・`-w` の `%header{}` と `%{header_json}`）のどれで聞かれても同じヘッダを返す。
- * 子のプロセスでは外への通信を 2 重に塞ぐ（届かない代理と、node の外向きの接続を断る前置き）。本番には届かない。
- *
- * 出力の文言は照合しない。問題として挙がったかは、全部そろった入力の出力との差分（増えた行）に、
- * その配備の名前とヘッダの名前が現れるかで見る。
- */
-
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
 const CHECK = join(ROOT, 'scripts', 'check_sso_prod.sh')
 const execFileAsync = promisify(execFile)
 
-/** 登録簿（scripts/targets.py）と配備の値の正本（scripts/pages_projects.json）から、見るべき配備を導く。 */
 type Deployment = { key: string; label: RegExp; url: string; project: string }
 const pagesProjects = JSON.parse(readFileSync(join(ROOT, 'scripts', 'pages_projects.json'), 'utf8')) as {
   account_id: string
@@ -48,10 +34,8 @@ const byKey = (key: string) => {
 }
 const IP = byKey('ip')
 
-/** 配備ごとに必要な秘密の名前（用語集）。偽の wrangler は全部の配備にこれをそろえて返す。 */
 const SECRET_NAMES = ['SSO_SECRET', 'JWT_SECRET']
 
-/** 定められたセキュリティヘッダ（NFR-001 の 5 つ。値は契約 readDeploymentHealthHeaders の ok の例）。 */
 const REQUIRED_HEADERS: Record<string, string> = {
   'content-security-policy': "default-src 'self'",
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -61,23 +45,19 @@ const REQUIRED_HEADERS: Record<string, string> = {
 }
 const REQUIRED_NAMES = Object.keys(REQUIRED_HEADERS)
 
-/** 契約の headerMissing の例が返すヘッダ（定められた 5 つのうち 2 つだけ）。 */
 const HEADER_MISSING_EXAMPLE: Record<string, string> = {
   'content-security-policy': "default-src 'self'",
   'x-content-type-options': 'nosniff',
 }
 const without = (names: string[]) => Object.fromEntries(Object.entries(REQUIRED_HEADERS).filter(([n]) => !names.includes(n)))
-/** 名前の大文字・小文字を HTTP/1.1 の慣用の書き方にした 5 つのヘッダ。 */
 const CAPITALIZED = Object.fromEntries(
   Object.entries(REQUIRED_HEADERS).map(([n, v]) => [n.replace(/(^|-)([a-z])/g, (_m, sep: string, c: string) => sep + c.toUpperCase()), v]),
 )
 
-/** 偽の curl への規則。url は完全一致か、末尾の `*` で前置き一致。headers を与えないときは 5 つのヘッダがそろう。 */
 type HttpRule = { method?: string; url: string; status?: number; exit?: number; body?: string; headers?: Record<string, string> }
 type Scenario = { http?: HttpRule[] }
 type Run = { code: number; out: string; lines: string[]; log: string[] }
 
-/** 外向きの接続を断る前置き（NODE_OPTIONS の --require で子の node に入れる）。手元（loopback と UNIX ソケット）だけ通す。 */
 const NET_GUARD = `const net = require('node:net')
 const connect = net.Socket.prototype.connect
 const LOCAL = new Set(['localhost', '127.0.0.1', '::1'])
@@ -94,7 +74,6 @@ net.Socket.prototype.connect = function (...args) {
 }
 `
 
-/** 偽の curl（node）。引数から method・URL・ヘッダと本文と -w の出し方を読み、規則に合う応答を返す。 */
 const CURL_STUB = `#!${process.execPath}
 const fs = require('node:fs')
 const argv = process.argv.slice(2)
@@ -197,7 +176,6 @@ process.stdout.write(out.join(''))
 process.exit(failed ? 22 : 0)
 `
 
-/** 偽の npx・wrangler。whoami は配備を持つアカウント、pages secret list は必要な名前がそろった一覧を返す。 */
 const WRANGLER_STUB = `#!/usr/bin/env bash
 printf 'wrangler %s\\n' "$*" >> "$STUB_LOG"
 NL=$'\\n'
@@ -227,7 +205,6 @@ echo "stub: npx $1 は想定外" >&2
 exit 1
 `
 
-/** 1 回の検査の上限。全部の入力を並行して回す beforeAll の上限より短くする。 */
 const RUN_TIMEOUT = 240_000
 const workDirs: string[] = []
 
@@ -236,7 +213,6 @@ const writeExecutable = (path: string, body: string) => {
   chmodSync(path, 0o755)
 }
 
-/** 偽物を置いた bin と規則を作り、検査を 1 回回す。 */
 const runCheck = async (name: string, scenario: Scenario): Promise<Run> => {
   const dir = mkdtempSync(join(tmpdir(), `uc015h-${name}-`))
   workDirs.push(dir)
@@ -290,7 +266,6 @@ const runCheck = async (name: string, scenario: Scenario): Promise<Run> => {
   return { code, out, lines, log: calls }
 }
 
-/** 各テストが見る入力。全部そろった入力（pass）との差分で問題の行を取り出すので、pass は必ず含める。 */
 const SCENARIOS = {
   pass: {},
   ipHeaderMissing: { http: [{ method: 'GET', url: `${IP.url}/api/health`, headers: HEADER_MISSING_EXAMPLE }] },
@@ -306,7 +281,6 @@ const run = (name: ScenarioName): Run => {
   if (!r) throw new Error(`${name} の実行結果が無い`)
   return r
 }
-/** 全部そろった入力の出力に無い行＝その入力で問題として挙がった行。 */
 const raised = (name: ScenarioName): string[] => {
   const pass = new Set(run('pass').lines)
   return run(name).lines.filter((l) => !pass.has(l))
@@ -343,7 +317,6 @@ describe('UC-015 死活確認の応答のセキュリティヘッダ（偽の配
       expect(mentions(lines, IP), `欠けた配備（ip）が挙がっていない:\n${tail(run('ipHeaderMissing'))}`).toBe(true)
       const missing = REQUIRED_NAMES.filter((n) => !(n in HEADER_MISSING_EXAMPLE))
       for (const name of missing) expect(namesHeader(lines, name), `欠けたヘッダ ${name} が挙がっていない:\n${lines.join('\n')}`).toBe(true)
-      // 載っているヘッダは問題に挙げない（欠けていないものまで挙げると、載っていないものを挙げたことにならない）
       for (const name of Object.keys(HEADER_MISSING_EXAMPLE)) {
         expect(namesHeader(lines, name), `載っているヘッダ ${name} を問題に挙げた:\n${lines.join('\n')}`).toBe(false)
       }

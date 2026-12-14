@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-/** 問題ごとの解説の表示（正解の根拠・選択肢ごとの 1 行・正解の行の印・誤答の用語名）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -13,12 +11,10 @@ let root: Root
 
 const text = () => container.textContent ?? ''
 const els = (sel: string) => Array.from(container.querySelectorAll(sel)) as HTMLElement[]
-/** その文字列を持つ、いちばん内側の要素。 */
 const innermost = (s: string) =>
   els('*')
     .filter((e) => (e.textContent ?? '').includes(s))
     .sort((a, b) => (a.textContent ?? '').length - (b.textContent ?? '').length)[0]
-/** その要素から container までの class をつないだもの（印がどの階層に付いていても拾う）。 */
 function classChain(el: Element | undefined): string {
   const out: string[] = []
   for (let e: Element | null = el ?? null; e && e !== container; e = e.parentElement) out.push(e.className)
@@ -53,7 +49,6 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   invalidateCached()
-  // 用語集（用語ポップが引く）
   vi.stubGlobal('fetch', async () => ({
     ok: true,
     status: 200,

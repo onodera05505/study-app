@@ -6,27 +6,12 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-/**
- * UC-015 本番の検査（REQ-213〜222 のうち、検査そのものの振る舞い）。
- *
- * 本番の検査は `bash scripts/check_sso_prod.sh` を入口とし、外の配備には HTTP（curl）で、
- * 配備先の秘密の名前の一覧には wrangler CLI（契約 `listDeploymentSecretNames` の source）で触る。
- * ここでは PATH の先頭に置いた偽の `curl`・`npx` が外の世界を演じ、配備ごとの応答と秘密の名前の一覧を
- * 入力として与える。観測するのは、検査の終了状態・出力に挙がる配備と項目・偽物が受けた呼び出しの記録の 3 つ。
- * 本番には一切届かない（偽物が受けた URL をそのまま記録するだけ）。
- *
- * 出力の文言は照合しない（運用者が読む形で契約の語彙に無い）。問題として挙がったかは、
- * 全部そろった入力の出力との差分（増えた行）に、その配備・項目の名前が現れるかで見る。
- */
-
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
 const CHECK = join(ROOT, 'scripts', 'check_sso_prod.sh')
 const execFileAsync = promisify(execFile)
 
-/** 秘密の値の番兵。環境変数と「値を読む」呼び出しの両方がこの値を返し、検査の出力に現れたら値が漏れている。 */
 const SECRET_VALUE = 'STUB_SECRET_VALUE_7f3a9c1e_DO_NOT_PRINT'
 
-/** 登録簿（scripts/targets.py）と配備の値の正本（scripts/pages_projects.json）から、見るべき配備を導く。 */
 type Deployment = { key: string; label: RegExp; url: string; project: string }
 const pagesProjects = JSON.parse(readFileSync(join(ROOT, 'scripts', 'pages_projects.json'), 'utf8')) as {
   account_id: string
@@ -49,13 +34,11 @@ const byKey = (key: string) => {
   if (!found) throw new Error(`登録簿に ${key} が無い`)
   return found
 }
-/** 配備ごとに必要な秘密の名前（まなびばは共有秘密、学びは共有秘密とトークンの署名の秘密。用語集） */
 const SHARED_SECRET = 'SSO_SECRET'
 const SIGNING_SECRET = 'JWT_SECRET'
 
 type HttpRule = { method?: string; url: string; status?: number; exit?: number; body?: string }
 type SecretRule = { project: string; exit?: number; names?: string[] }
-/** whoami の出方。table は accounts の行を並べた表、notLoggedIn はログインしていない旨、noTable はアカウントの表が無い出力。 */
 type Whoami = { mode: 'table'; accounts: string[] } | { mode: 'notLoggedIn' } | { mode: 'noTable' }
 type Scenario = { http?: HttpRule[]; secrets?: SecretRule[]; secretsExit?: number; account?: string; whoami?: Whoami; version?: string }
 type Run = { code: number; out: string; lines: string[]; log: string[] }
@@ -162,13 +145,10 @@ printf '%s\\n' "$SECRET_VALUE_SENTINEL"
 exit 0
 `
 
-/** 1 回の検査の上限。全部の入力を並行して回す beforeAll の上限より短くし、終わらない実行を後に残さない。 */
 const RUN_TIMEOUT = 240_000
 
-/** 実行ごとの作業場。入力は並行して回すので、偽物・規則・記録・一時ファイルの置き場を実行ごとに分け、終わったら消す。 */
 const workDirs: string[] = []
 
-/** 偽の curl・npx を置いた bin と、シナリオの規則ファイルを作って検査を 1 回回す。 */
 const runCheck = async (name: string, scenario: Scenario): Promise<Run> => {
   const dir = mkdtempSync(join(tmpdir(), `uc015-${name}-`))
   workDirs.push(dir)
@@ -220,10 +200,8 @@ const runCheck = async (name: string, scenario: Scenario): Promise<Run> => {
   return { code, out, lines, log: calls }
 }
 
-/** 契約 openDeploymentEntry の成功の例が配備ごとに挙げる入口の経路（まなびばは path の enum の全部、学びは /）。 */
 const ENTRY_PATHS = { portal: ['/', '/app.js', '/style.css'], learning: ['/'] }
 
-/** 偽物が受けた呼び出しの 1 行を、その配備の項目（契約の operation の名前）に読み替える。その配備の呼び出しでなければ null。 */
 const operationOf = (line: string, d: Deployment): string | null => {
   if (line.startsWith('npx ')) {
     return line.startsWith('npx wrangler pages secret list') && line.includes(`--project-name ${d.project}`) ? 'listDeploymentSecretNames' : null
@@ -244,7 +222,6 @@ const ITC = byKey('itc')
 const HEAD = LEARNINGS[0]
 const TAIL = LEARNINGS[LEARNINGS.length - 1]
 
-/** 各テストが見る入力。全部そろった入力（pass）との差分で問題の行を取り出すので、pass は必ず含める。 */
 const SCENARIOS: Record<string, Scenario> = {
   pass: {},
   portalHealthBodyFalse: { http: [{ url: `${PORTAL.url}/api/health`, status: 200, body: '{"ok":false}' }] },
@@ -283,12 +260,10 @@ const run = (name: keyof typeof SCENARIOS): Run => {
   if (!r) throw new Error(`${name} の実行結果が無い`)
   return r
 }
-/** 全部そろった入力の出力に無い行＝その入力で問題として挙がった行（と、途中で止まって欠けた行の変わり）。 */
 const raised = (name: keyof typeof SCENARIOS): string[] => {
   const pass = new Set(run('pass').lines)
   return run(name).lines.filter((l) => !pass.has(l))
 }
-/** 全部そろった入力にはあって、その入力では出なくなった行。 */
 const dropped = (name: keyof typeof SCENARIOS): string[] => {
   const fail = new Set(run(name).lines)
   return run('pass').lines.filter((l) => !fail.has(l))
@@ -421,7 +396,6 @@ describe('UC-015 本番の検査（偽の配備先に対して scripts/check_sso
         const listed = new Set(OPERATION_NAMES.filter((op) => lines.some((l) => l.includes(op))))
         expect([...listed].sort(), `${d.key} の結果に出た項目`).toEqual([...called].sort())
       }
-      // 学び側の死活確認と入口の経路を含む
       for (const d of LEARNINGS) {
         const lines = r.lines.filter((l) => d.label.test(l))
         expect(lines.some((l) => l.includes('checkDeploymentHealth')), `${d.key} の死活確認が結果に無い`).toBe(true)
@@ -649,7 +623,6 @@ describe('UC-015 本番の検査（偽の配備先に対して scripts/check_sso
 
     // @covers REQ-350#retired-route-open-raised
     it('どちらかの経路が受け持たない経路の断り以外を返す・届かないとき、その配備とその経路を問題に挙げ全体を失敗にする', () => {
-      // ip の登録は 400（開いている）、末尾の学びのログインは届かない
       expect(IP.key, '仕込み: ip と末尾の学びが同じ').not.toBe(TAIL.key)
       const r = run('retiredRoutesOpen')
       expect(r.code, '経路が開いているのに全体が通っている').not.toBe(0)

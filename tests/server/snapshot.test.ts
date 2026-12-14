@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { snapshotOf, type QuestionRow } from '../../src/server/lib/session-builder'
 
-/** 偽の行（tests/server/session-builder.test.ts の row と同じ形）。 */
 function row(over: Partial<QuestionRow> & { id: string; exam: string }): QuestionRow {
   return {
     text: `${over.id} の本文`,
@@ -20,7 +19,6 @@ function row(over: Partial<QuestionRow> & { id: string; exam: string }): Questio
   } as QuestionRow
 }
 
-/** スナップショットは保存のための JSON。物で返っても文字列で返っても同じに読む。 */
 function snap(q: QuestionRow): Record<string, unknown> {
   const s = snapshotOf(q) as unknown
   return (typeof s === 'string' ? JSON.parse(s) : s) as Record<string, unknown>

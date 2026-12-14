@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** 出題の画面（UC-004）の、未回答が無くなったときの締め と 締めたあとの結果。
- *  fetch を偽物にして本物の React で描く（tests/client/session.test.tsx の作法）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -15,7 +12,6 @@ let root: Root
 const text = () => container.textContent ?? ''
 const els = (sel: string) => Array.from(container.querySelectorAll(sel)) as HTMLElement[]
 const btn = (re: RegExp) => els('button,a,[role="button"]').find((b) => re.test(b.textContent ?? ''))
-/** 選択肢のボタン（選択肢の本文を持つボタン）。 */
 const choiceBtns = () =>
   els('button').filter((b) => Object.values(CHOICES).some((v) => (b.textContent ?? '').includes(v))) as HTMLButtonElement[]
 
@@ -29,7 +25,6 @@ async function click(el: HTMLElement | undefined, what: string) {
 type Reply = { status?: number; body?: unknown }
 type Call = { url: string; method: string; body: Record<string, unknown> | undefined }
 
-/** 「<メソッド> <path>」ごとに応答を決める偽の fetch。呼ばれた (url, method, body) を集める。 */
 function stubApi(replyOf: (key: string) => Reply) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -71,9 +66,7 @@ const Q = () => ({
 
 const SESSION = () => ({ id: 's-1', kind: 'drill', scopeLabel: '論点「損益分岐点」', questionCount: 3, sourceExam: null })
 
-/** 未回答が残る現在の問題（位置 1、回答済み 1／3）。 */
 const CUR = () => ({ session: SESSION(), question: Q(), answered: 1, remainingSec: null, finished: false })
-/** 未回答が 1 問も残っていない（契約 getCurrentQuestion の例 okNoUnanswered の形）。 */
 const ALL_ANSWERED = () => ({ session: SESSION(), question: null, answered: 3, remainingSec: null, finished: true, expired: false })
 
 const FINISHED = { ok: true, correct: 2, total: 3 }
@@ -99,7 +92,6 @@ function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   return (key) => base[key] ?? { body: EMPTY }
 }
 
-/** 一覧は [] ・進行中は null。どの一覧を引かれても「空」で返す。 */
 const EMPTY = { fields: [], categories: [], topics: [], exams: [], sessions: [], glossary: [], items: [], session: null }
 
 const Where = () => h('div', null, `PATH:${useLocation().pathname}`)
@@ -155,7 +147,6 @@ const answers = (calls: Call[]) => calls.filter((c) => c.url === '/api/sessions/
 describe('出題の画面（UC-004。未回答が無くなったときの締めと、締めたあとの結果）', () => {
   // @covers REQ-071#no-current-when-all-answered
   it('未回答が 1 問も残っていなければ、問題も選択肢も出さずに締めを頼み、締めが通ったら結果へ移る', async () => {
-    // 空振り対策: 未回答が残る側では問題を出し、締めを頼まない
     const open = stubApi(replies())
     await draw()
     expect(text(), '未回答が残るのに問題が出ない（この検査は空振りになる）').toContain('問題文その1')
@@ -181,7 +172,6 @@ describe('出題の画面（UC-004。未回答が無くなったときの締め�
     expect(finishes(calls), '締めを頼んでいない').toBe(1)
     expect(path(), '締めたのに結果へ移らない').toMatch(/result/)
     expect(path()).toContain('s-1')
-    // 締めた画面に出題は残らない（締めたあとに回答を送る口が無い）
     expect(choiceBtns(), '締めたあとも選択肢が押せる').toHaveLength(0)
     expect(answers(calls)).toBe(0)
   })

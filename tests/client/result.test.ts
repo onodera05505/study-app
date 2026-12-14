@@ -1,8 +1,3 @@
-/** UC-008 模試（通し受験）の結果の、合否の目安の表示。
- *
- *  判定そのもの（総合 60% かつ各分野 30%）はサーバが passed と criteria で返す。
- *  ここで見るのは画面が決めている部分（文言・色）だけ。 */
-
 import { describe, expect, it } from 'vitest'
 import { fieldPctColor, verdict } from '../../src/client/pages/Result'
 

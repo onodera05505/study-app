@@ -19,11 +19,6 @@ import {
   runPortableChecks,
 } from './UC-044_fixture.local'
 
-/** UC-044 検査の振り分けを確かめる道具の境界（classifyChecks ＝ `scripts/classify_checks.*`）と、名前と中身の食い違いで止まること
- *  （REQ-679。手元に依らない検査 runPortableChecks ＝ `scripts/run_portable_checks.*` でも見る）。入口の引き方と影の根は UC-044_fixture.local.ts。
- *  振り分けは、名前を含む行が置かれた組（用語集の語「手元だけ」「手元に依らない」。読み方は groupsOf）で読む。
- *  食い違いは、終了の状態と、挙げた物の名前が出力に出ることで見る（文言は照らさない）。 */
-
 vi.setConfig({ testTimeout: 600_000 })
 
 afterAll(async () => {
@@ -33,19 +28,16 @@ afterAll(async () => {
 const base = (rel: string) => rel.split('/').pop() ?? rel
 const group = (r: Run, name: string) => [...groupsOf(r.out, name)]
 
-/** 振り分けが通って、name がちょうど g の組にだけ出る。 */
 function expectIn(r: Run, name: string, g: 'local' | 'portable') {
   expect(r.status, outOf(r)).toBe(0)
   expect(group(r, name), `「${name}」の組\n${outOf(r)}`).toEqual([g])
 }
 
-/** 失敗で終え、names をすべて挙げる。 */
 function expectFailedNaming(r: Run, ...names: string[]) {
   expect(r.status, outOf(r)).toBe(1)
   for (const n of names) expect(r.out, `「${n}」を挙げていない\n${outOf(r)}`).toContain(n)
 }
 
-/** 手元の物を使うのに、手元の物の土台の名前を持たない土台（中身は関数の中にあり、読み込んでも何も起こさない）。 */
 const unnamedFixture = (body: string) => `import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -56,28 +48,23 @@ export function useLocal(root: string): unknown {
   ${body}
 }
 `
-/** 土台 fixture を読み込む、手元に依らない名前のテスト（土台を土台として使う形にする）。 */
 const userOf = (fixture: string, mark: string) => probeTest(mark, { imports: [`import { useLocal } from './${base(fixture).replace(/\.ts$/, '')}'`, 'void useLocal'] })
 
-/** 影の根の、無視されない未追跡のファイル・git が無視するファイル・追跡するファイル（根からの相対）。 */
 const UNTRACKED = 'data/x/untracked.json'
 const IGNORED = 'data/x/seed.sql'
 const TRACKED = 'scripts/check_docs.py'
-/** パスを、置き場の名前ごとの文字列にしてパスを組む関数の引数に並べた書き方（'data', 'x', 'seed.sql'）。 */
 const splitArgs = (rel: string) => rel.split('/').map((p) => `'${p}'`).join(', ')
 
 const gitIn = (s: Shadow44, args: string[]) =>
   spawnSync('git', args, { cwd: s.root, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } })
 const gitTracked = (s: Shadow44, rel: string) => gitIn(s, ['ls-files', '--error-unmatch', '--', rel]).status === 0
 const gitIgnored = (s: Shadow44, rel: string) => gitIn(s, ['check-ignore', '-q', '--', rel]).status === 0
-/** 仕込み: UNTRACKED は追跡も無視もされず、IGNORED は無視される（置いたときだけ見る）。 */
 function expectUntrackedSetup(s: Shadow44) {
   expect(gitTracked(s, UNTRACKED) || gitIgnored(s, UNTRACKED), `仕込み: ${UNTRACKED} は追跡も無視もされない`).toBe(false)
   expect(gitIgnored(s, IGNORED), `仕込み: ${IGNORED} は git が無視する`).toBe(true)
   expect(gitTracked(s, IGNORED), `仕込み: ${IGNORED} は追跡しない`).toBe(false)
 }
 
-/** 手元の物を使う形（形の名前 → 関数の中身）。囲い・手元の配備・手元の保存先・家の置き場・追跡しないファイル・UC を絞らない契約の実例の確かめ。 */
 const ADAPTER_USES: [string, string][] = [
   ['sandbox', "return spawnSync('sandbox-exec', ['-p', '(version 1)(allow default)', 'true'])"],
   ['deploy', "return spawnSync('npx', ['wrangler', 'dev', '--port', '8799'])"],
@@ -86,7 +73,6 @@ const ADAPTER_USES: [string, string][] = [
   ['untracked', `return readFileSync(join(root, '${UNTRACKED}'), 'utf8')`],
   ['allcases', "return spawnSync('npm', ['run', 'contract-run', '--', '--json'], { cwd: root })"],
 ]
-/** 受け渡し役のファイルの中身（uc を渡すと受け持ち、渡さないと共通の部品）。手元の物は関数の中で、土台を通さずに使う。 */
 const adapterFile = (body: string, uc?: string) =>
   `${unnamedFixture(body)}${uc ? `\nimport { defineHandler } from '../kit/protocol'\n\nexport default defineHandler({ uc: '${uc}', operations: {} })\n` : ''}`
 

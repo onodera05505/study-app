@@ -1,11 +1,6 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { LOCAL_UC, PORTABLE_UC, type Run, classifyChecks, makeShadow, outOf, ran, removeTemps, runCasesCalls, runPortableChecks } from './UC-044_fixture.local'
 
-/** UC-044 置き場がリポジトリの追跡する物を確かめられないとき、検査の振り分け（classifyChecks ＝ `scripts/classify_checks.*`）と
- *  手元に依らない検査（runPortableChecks ＝ `scripts/run_portable_checks.*`）が、理由を示して、どのテストも回さずに失敗で終えること。
- *  入口の引き方と影の根（確かめられない置き場の 2 つの形も）は UC-044_fixture.local.ts。
- *  理由は、「追跡」の語が出て、名前と中身の食い違い（REQ-679）があるとも、その件数も示さないことで見る（文言は固定しない）。 */
-
 vi.setConfig({ testTimeout: 600_000 })
 
 afterAll(async () => {
@@ -15,10 +10,8 @@ afterAll(async () => {
 const KINDS = ['no-git', 'refused'] as const
 const base = (rel: string) => rel.split('/').pop() ?? rel
 
-/** 名前と中身の食い違いがあると示す行（その語を持つ物）と、その件数を示す行（「食い違い」の語と数を同じ行に持つ物）。 */
 const mismatchLines = (r: Run) => r.out.split('\n').filter((l) => l.includes('名前と中身の食い違い') || (l.includes('食い違い') && /\d/.test(l)))
 
-/** 失敗で終え、追跡を確かめられない理由を、食い違いの件数とは別に示す。 */
 function expectUnverifiable(kind: string, r: Run) {
   expect(r.status, `${kind}\n${outOf(r)}`).toBe(1)
   expect(r.out, `${kind} 追跡を確かめられない理由を示していない\n${outOf(r)}`).toContain('追跡')

@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/** 分野・単元の集計の記憶（apiCached / invalidateCached）と
- *  「前回の続き」（getLastTopic / setLastTopic。覚えられないときは論点の画面 TopicDetail を描いて見る）。
- *
- *  どちらも src/client/lib/api.ts がモジュールの中に状態を持つので、テストごとに読み直す。
- *  端末に置く値は鍵の名前に頼らずに見る（鍵の名前は仕様ではない）。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 async function load() {
@@ -15,7 +9,6 @@ async function load() {
 const okJson = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-/** 端末の中で needle を含む値を持つ鍵（鍵の名前を仕様にしないための探し方）。 */
 function keyHolding(s: Storage, needle: string): string | null {
   for (let i = 0; i < s.length; i++) {
     const k = s.key(i)!
@@ -26,7 +19,6 @@ function keyHolding(s: Storage, needle: string): string | null {
 
 const TOPIC = { id: 231, term: 'LTV', middle: '事業の指標', middleNo: 4 }
 
-/** 論点の画面が読む応答（契約 UC-002 getTopicDetail の形。過去問は持たない）。 */
 const TOPIC_DETAIL = {
   topic: {
     ...TOPIC,
@@ -70,7 +62,6 @@ describe('分野・単元の集計の記憶', () => {
     const second = await m.apiCached('/fields')
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(second).toEqual(first)
-    // 別の path は別に取りに行く（記憶は path ごと）
     await m.apiCached('/categories')
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
@@ -115,7 +106,6 @@ describe('前回の続き（UC-005）', () => {
   it('ID・名前・単元・単元番号を端末に残し、あとから開いた論点で置き換わる', async () => {
     const m = await load()
     m.setLastTopic(TOPIC)
-    // モジュールの中の変数ではなく端末に残っている（読み直しても復元できる）
     expect(keyHolding(localStorage, 'LTV')).not.toBeNull()
     const reloaded = await load()
     expect(reloaded.getLastTopic()).toEqual(TOPIC)
@@ -167,7 +157,6 @@ describe('前回の続き（UC-005）', () => {
       })
       expect(host.textContent, '論点の名前が出ていない').toContain(TOPIC.term)
       expect(host.textContent, '論点の説明が出ていない').toContain('短い説明の本文です。')
-      // 画面の操作が止まっていない: 一覧への導線を選ぶと一覧の画面へ移る
       const toList = [...host.querySelectorAll('a')].find((a) => a.getAttribute('href') === '/topics')
       expect(toList, '一覧への導線が無い').toBeTruthy()
       await React.act(async () => {

@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/** 資格対策の学びで、論点の画面と論点の一覧の行が示す理解度（未の示し方と、回答の履歴からの判定か本人の上書きかの別）。UC-003
- *
- *  サーバの応答は偽の fetch で与える（形は UC-002 の契約の getTopicDetail・listTopics・listFields・listCategories、
- *  UC-003 の契約の recordUnderstanding）。学びの種類は読み込み時に決まる（VITE_EXAM）ので、資格対策（ip）に差し替えて読み込み直す。
- *  画面は用語集の語で読む: 段階は「未」「未理解」「やや理解」「理解」、別は「回答の履歴からの判定」「本人の上書き」。
- *  示している理解度は、別の語を持つ最も内側の範囲から、理解度の操作の文字を除いて読む（DOM の形は固定しない）。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const TERM = '論点 231 の名前'
@@ -62,8 +55,6 @@ const json = (body: unknown, status = 200) => ({ ok: status < 400, status, text:
 
 let puts = 0
 let release: (() => void) | null = null
-/** 偽のサーバ。detail は呼ばれるたびに評価する（記録の前後で変えられる）。
- *  record は記録の応答の返し方: ok はすぐ成功、hold はテストが離すまで止める、fail は 500 で断る。 */
 function stubApi(opts: {
   detail: () => Shown
   rows?: ReturnType<typeof rowOfTopic>[]
@@ -141,7 +132,6 @@ const nameOf = (el: Element) => {
   return squash(el.textContent)
 }
 
-/** 文字列に現れる理解度の段階の名前（ちょうど 1 つのときだけ返す）。長い名前から先に当てる。 */
 function stageIn(t: string): string | null {
   let rest = t.replace(/理解度/g, '')
   const found: string[] = []
@@ -154,7 +144,6 @@ function stageIn(t: string): string | null {
 
 const STAGES = ['未理解', 'やや理解', '理解']
 const ALL_TERMS = [TERM, ...OTHER_TERMS]
-/** 理解度の操作の選択肢（段階の名前を 1 つだけ持ち、論点の名前を持たない操作）。 */
 const stageControls = () =>
   [...host.querySelectorAll<HTMLElement>(CONTROLS)].filter((el) => {
     const n = nameOf(el)
@@ -162,7 +151,6 @@ const stageControls = () =>
   })
 
 const SOURCES = ['回答の履歴からの判定', '本人の上書き']
-/** 論点の画面が示す理解度: 別の語を持つ最も内側の範囲で、操作の文字を除いて読む段階と別。 */
 function shownUnderstanding(): { stage: string | null; source: string } {
   const ctrls = stageControls()
   const candidates = [...host.querySelectorAll<HTMLElement>('*')].filter((el) =>
@@ -179,7 +167,6 @@ function shownUnderstanding(): { stage: string | null; source: string } {
   throw new Error(`論点の画面に理解度が、回答の履歴からの判定か本人の上書きかの別とともに示されていない: ${squash(host.textContent)}`)
 }
 
-/** 論点の一覧の 1 行: 論点名を持つ最も内側の要素から、ほかの論点名を含まない限り外へ広げた範囲。 */
 function rowOf(term: string): HTMLElement {
   const others = ALL_TERMS.filter((t) => t !== term)
   const els = [...host.querySelectorAll<HTMLElement>('*')].filter(
@@ -270,7 +257,6 @@ describe('資格対策の論点の画面と一覧の行が示す理解度（UC-0
     expect(puts, '理解度の記録を求めていない').toBe(1)
     expect(shownUnderstanding(), '記録したあとに本人の上書きとして示していない').toEqual({ stage: 'やや理解', source: '本人の上書き' })
   })
-  /** 示している理解度が判定の未理解の論点で、やや理解を選ぶ。 */
   async function choosePartlyOnJudged(record: 'hold' | 'fail') {
     let shown: Shown = { status: 1, statusSource: 'auto' }
     stubApi({

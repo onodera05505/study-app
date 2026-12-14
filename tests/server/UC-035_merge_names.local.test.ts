@@ -2,16 +2,6 @@ import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { RECORD_FILE, type Place, type RecordRun, recordPlace, removeTemps, runRecorded } from './UC-035_fixture.local'
 
-/** UC-035 REQ-666: 同じファイルの同じ行で始まる関数を 1 つの関数とみなし、今回のテストの実行のどれかの記録でその行で始まる関数が
- *  呼ばれていれば呼ばれていないとは載せず、どの記録でも呼ばれていない行で始まる関数は呼ばれていないと載せる。
- *
- *  入力: 小さな置き場（UC-035_fixture.local.ts）に、1 行に書いたクラスの道具 `scripts/uc035_merge.mjs` を置く。置き場のテストは、
- *  テストと同じプロセスでその道具を読み込んでクラスを作り（呼ばれる）、子プロセスでその道具を回してクラスを作らない（0 回）。
- *  同じプロセスの記録と子プロセスの記録は、同じ行の関数に違う名前を付けうる（ADR-0015）。
- *  道具は、どちらの記録でも呼ばれない名前つきの関数（クラスと別の行で始まる）と、1 行に並べた 2 つの関数（置き場のテストは
- *  片方だけを同じプロセスで呼ぶ）も持つ。
- *  観測するのは、置き場の記録 `coverage/lcov.info` の、そのファイルのその行に始まる関数の呼ばれた回数だけ。 */
-
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 600_000 })
 
 const TOOL = 'scripts/uc035_merge.mjs'
@@ -29,12 +19,9 @@ const TOOL_BODY = [
   "export function pairCalled() { return 'called' }; export function pairNotCalled() { return 'not called' }",
   '',
 ].join('\n')
-/** クラス（と、その作り手）が始まる行。 */
 const CLASS_LINE = 1
-/** どちらの記録でも呼ばれない名前つきの関数が始まる行と名前。 */
 const NEVER_LINE = 3
 const NEVER_NAME = 'neverCalled'
-/** 2 つの関数が並んで始まる行と、置き場のテストが呼ばない側の名前。 */
 const PAIR_LINE = 11
 const PAIR_NOT_CALLED = 'pairNotCalled'
 
@@ -53,7 +40,6 @@ check('同じプロセスでは作り、子プロセスでは作らない', () =
 
 type FnRecord = { line: number; name: string; count: number }
 
-/** lcov の、file を指す節ごとの関数（始まりの行・名前・呼ばれた回数）。 */
 function functionsOf(lcov: string, file: string): FnRecord[][] {
   const sections: FnRecord[][] = []
   let cur: { lines: Map<string, number>; counts: Map<string, number> } | null = null
@@ -82,7 +68,6 @@ let run: RecordRun
 
 beforeAll(() => {
   place = recordPlace()
-  // この確かめに要る物だけを置く（置き場の土台のテストは外す）
   for (const t of ['tests/tools.test.ts', 'tests/once.test.ts', 'tests/broken.test.ts']) place.remove(t)
   place.write(TOOL, TOOL_BODY)
   place.write('tests/merge.test.ts', PLACE_TEST)

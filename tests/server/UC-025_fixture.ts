@@ -1,21 +1,3 @@
-/** UC-025 の境界のテストが共有する、一時の作業場の仕込みと入口の呼び方。
- *
- *  入口は契約の checkMaterialStyle ＝ `python3 scripts/check_material_style.py --data <学びの置き場> [--dir <書き直した世代>]`。
- *  response は標準出力の JSON 1 つと終了コード（通したら 0、stops が 1 件以上なら 1、断ったら 2）。
- *  コマンドは一時の作業場を cwd にして呼び、`--data data/ip` はその中の data/ip を指す。
- *  学びの種類は登録簿（src/shared/targets.json）が決めるので、リポジトリの登録簿を作業場にも写して、
- *  入口がどちらを読んでも同じ学びの種類になるようにする。実データの data/ は読みも書きもしない。
- *
- *  学びの置き場の仕込み（資格対策の ip）:
- *  - シラバスの単元は 3 つ（単元一・単元二・単元三）。論点は単元一に 6 つ、単元二と単元三に 3 つずつ
- *  - 単元の構成は単元一（まとまり 2 つ）と単元二（まとまり 1 つ）。どちらも単元の構成の門の止める理由にも警告にも当たらない
- *  - 書き直した世代の始まり（GEN(REWRITTEN_FROM)）の束は 01-1・01-2・02-1。そのすぐ前の世代に同じ論点の教材がある
- *  書き直した世代の始まりの値は、用語集が正本と名指す scripts/material_generations.py の REWRITTEN_FROM を道具から引く
- *  （世代の並びの何番目か。1 番目が materials、n 番目が materials_v<n>）。
- *  - 図の仕様は論点ごとに 2 枚（短い説明の直後に 1 枚、詳しい解説の見出しの直後に 1 枚）
- *  本文は、作業場ごとに重ならない漢字の並び（fresh）で作り、数値・問われ方の言い回しを含まない。
- *  決まった言い回し（「とは、」「です。」「混同しやすい用語」など）は 20 字に届かないので、偶然の長い一致は起きない。 */
-
 import { spawnSync } from 'node:child_process'
 import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -28,10 +10,8 @@ export const CONTRACT = path.join(ROOT, 'docs/goals/GOAL-10-verify-content-befor
 const REGISTRY_FILE = 'src/shared/targets.json'
 export const REGISTRY: Record<string, any> = JSON.parse(fs.readFileSync(path.join(ROOT, REGISTRY_FILE), 'utf8'))
 
-/** 標準出力の JSON。形は契約が決め、ここでは欄を名前で読むだけ。 */
 export type Json = any
 
-/** 契約の Limits の const（門が使う値の正本）。 */
 export const LIMITS: Record<string, unknown> = (() => {
   const r = spawnSync(
     'python3',
@@ -45,12 +25,10 @@ export const SAME_TOPIC = LIMITS.sameTopicMatchLength as number
 export const SAME_UNIT = LIMITS.sameUnitMatchLength as number
 export const FIGURES_MAX = LIMITS.explanationFiguresMax as number
 
-/** 書き直した世代の始まりの、世代の並びでの番号。 */
 export const REWRITTEN_FROM: number = (() => {
   const r = spawnSync('python3', ['-c', 'import json,sys; sys.path.insert(0, sys.argv[1]); import material_generations as g; print(json.dumps(g.REWRITTEN_FROM))', path.join(ROOT, 'scripts')], { encoding: 'utf8' })
   return JSON.parse(r.stdout)
 })()
-/** 世代の並びの n 番目の世代の名前。 */
 export const GEN = (n: number) => (n === 1 ? 'materials' : `materials_v${n}`)
 
 export type Material = { topic_id: number; term: string; explanation: string; detail: string }
@@ -59,26 +37,16 @@ export type Group = { name: string; description: string; topics: number[] }
 export type Owner = { subject: string; owner: number; topics: number[] }
 export type Plan = { unit_no: number; unit: string; overview: string; groups: Group[]; owners: Owner[]; prerequisites?: Record<string, number[]> }
 
-/** 学びの置き場の仕込み。テストはこれを書き換えてから write で作業場に置く。 */
 export type Model = {
   key: string
-  /** 書き直した世代の置き場の名前。 */
   dir: string
-  /** 書き直した世代の束（束の名前 → 教材）。 */
   v4: Record<string, Material[]>
-  /** 前の世代（previousDir）の教材。 */
   previous: Material[]
-  /** 前の世代の置き場の名前。 */
   previousDir: string
-  /** さらに古い世代の置き場の名前 → 教材。 */
   older: Record<string, Material[]>
-  /** 論点 ID → 図の仕様の figures。 */
   figures: Record<number, Figure[]>
-  /** 単元の番号 → 単元の構成。 */
   plans: Record<number, Plan>
-  /** 論点の一覧（論点 ID・名前・小項目の番号）。 */
   topics: { id: number; term: string; syllabus_item: number }[]
-  /** 書き直した世代の束の、その文字列そのままのファイル（書きかけ・形の違うもの）。 */
   rawV4: Record<string, string>
 }
 
@@ -86,7 +54,6 @@ export type Run = { status: number | null; stdout: string; stderr: string; json:
 
 export type Workspace = {
   dir: string
-  /** 作業場ごとに重ならない漢字の並び。 */
   fresh: (n: number) => string
   write: (rel: string, data: string | object) => void
   read: (rel: string) => string
@@ -94,15 +61,11 @@ export type Workspace = {
   remove: (rel: string) => void
   snapshotTree: () => Record<string, string>
   model: Model
-  /** model を学びの置き場に書く（書き直した世代・前の世代・図・単元の構成・論点・シラバス）。 */
   materialize: () => void
-  /** 門を呼ぶ。dir を undefined にすると --dir を渡さない。 */
   gate: (req?: { data?: string; dir?: string | null }) => Run
-  /** 門を、引数の並びをそのまま渡して呼ぶ（引数の誤りを作るため）。 */
   gateArgs: (args: string[]) => Run
 }
 
-/** 単元の番号と、その単元の論点。 */
 export const UNIT_TOPICS: Record<number, number[]> = { 1: [311, 312, 313, 314, 315, 316], 2: [321, 322, 323], 3: [331, 332, 333] }
 export const unitOf = (topicId: number) => Number(Object.entries(UNIT_TOPICS).find(([, ts]) => ts.includes(topicId))![0])
 export const DETAIL_HEADING = (m: Material) => m.detail.split('\n')[0]
@@ -240,7 +203,6 @@ export function makeWorkspace(): Workspace {
   }
 }
 
-/** 標準出力の JSON（全体が JSON でなければ、最後の空でない行）。読めなければ undefined。 */
 function parseJson(stdout: string): Json {
   const tryParse = (s: string) => {
     try {
@@ -255,7 +217,6 @@ function parseJson(stdout: string): Json {
   return lines.length > 0 ? tryParse(lines[lines.length - 1]) : undefined
 }
 
-/** 書き直した世代の論点の教材を 1 つ探す。 */
 export function v4Material(ws: Workspace, topicId: number): Material {
   for (const ms of Object.values(ws.model.v4)) {
     const m = ms.find((x) => x.topic_id === topicId)
@@ -269,9 +230,6 @@ export function previousMaterial(ws: Workspace, topicId: number): Material {
   return m
 }
 
-/** 指摘が論点 ID を名指ししているか（where か reason に、前後が数字でない形でその ID がある）。 */
 export const names = (f: Json, id: number | string) => new RegExp(`(^|[^0-9])${id}([^0-9]|$)`).test(`${f.where} ${f.reason}`)
-/** 指摘が単元を名指ししているか（単元の番号が 0 詰めかどうかによらない）。 */
 export const namesUnit = (f: Json, unitNo: number) => new RegExp(`(^|[^0-9])0*${unitNo}([^0-9]|$)`).test(`${f.where} ${f.reason}`)
-/** 指摘のうち、ある種類のもの。 */
 export const ofKind = (list: Json[] | undefined, kind: string) => (list ?? []).filter((f) => f.kind === kind)

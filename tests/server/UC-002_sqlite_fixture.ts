@@ -1,12 +1,3 @@
-/** UC-002 の境界のテスト（listTopics・getTopicDetail）が使う、実 SQLite の学びの写しと入口の呼び方。
- *
- *  Node 標準の SQLite（node:sqlite）に `migrations/*.sql` を全部当てた実体を D1 の口
- *  （prepare → bind → run / all / first / raw、batch、exec）で包んで渡し、観測は HTTP の境界で行う。
- *  単元の構成の置き場は `unit_plans`・`unit_groups`・`unit_group_topics`・`topic_prerequisites`（定義の正本は schema.ts）。
- *
- *  単元 12「セキュリティ」は単元の構成を持ち、単元 7「ソフトウェア」は持たない。
- *  論点の ID の順・出題頻度の順・小項目の順・単元の構成の順がどれも違うように置く。 */
-
 import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
@@ -20,10 +11,8 @@ const MIGRATIONS_DIR = fileURLToPath(new URL('../../migrations/', import.meta.ur
 type Row = Record<string, unknown>
 export type Json = any
 
-/** D1 に束ねられる値を node:sqlite が受ける形にする（真偽値は 0/1、undefined は NULL）。 */
 const toParam = (v: unknown) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v)
 
-/** 実 SQLite を D1 の口で包む。 */
 export function d1Of(db: DatabaseSync) {
   const statement = (sql: string, params: unknown[] = []) => ({
     bind: (...bound: unknown[]) => statement(sql, bound.map(toParam)),
@@ -56,7 +45,6 @@ export function d1Of(db: DatabaseSync) {
   }
 }
 
-/** 空の DB にマイグレーションを当てる（drizzle の区切りで 1 文ずつ）。 */
 export function migrated(): DatabaseSync {
   const db = new DatabaseSync(':memory:')
   for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort()) {
@@ -71,7 +59,6 @@ export const SECRET = 'test-secret'
 export const ME = { id: 'u-1', name: '学ぶ人', role: 'MEMBER' }
 const FIELD = 'テクノロジ系'
 
-/** 小項目（syllabus_items の id が小項目の番号）。単元 7 は小項目 1・2、単元 12 は 3・4・5。 */
 const ITEMS = [
   { id: 1, name: 'オペレーティングシステム', majorNo: 2, major: 'コンピュータシステム', middleNo: 7, middle: 'ソフトウェア' },
   { id: 2, name: 'ファイルシステム', majorNo: 2, major: 'コンピュータシステム', middleNo: 7, middle: 'ソフトウェア' },
@@ -82,7 +69,6 @@ const ITEMS = [
 
 export type SeedTopic = { id: number; term: string; item: number; questions: number }
 
-/** 単元 12 の論点（並びは単元の構成の順）。ファイアウォールは小項目 3（暗号技術）だが、まとまり 2 に入る。 */
 export const UNIT12: SeedTopic[] = [
   { id: 430, term: '共通鍵暗号方式', item: 3, questions: 1 },
   { id: 410, term: '公開鍵暗号方式', item: 3, questions: 5 },
@@ -90,7 +76,6 @@ export const UNIT12: SeedTopic[] = [
   { id: 405, term: 'SQL インジェクション', item: 5, questions: 3 },
   { id: 440, term: 'ファイアウォール', item: 3, questions: 0 },
 ]
-/** 単元 12 の単元の構成。まとまりごとに、学ぶ順の論点。 */
 export const PLAN12 = {
   overview: '情報を守る考え方と、それを支える暗号・認証の仕組みを学ぶ。',
   groups: [
@@ -98,10 +83,8 @@ export const PLAN12 = {
     { no: 2, name: '攻撃と対策', description: 'よくある攻撃の手口と、それぞれを防ぐ仕組み。', topics: [405, 440] },
   ],
 }
-/** 前提の論点（論点 → 単元の構成に書かれた順の前提）。405 の前提は別の単元の論点。 */
 export const PREREQUISITES: Record<number, number[]> = { 420: [430, 410], 405: [502] }
 
-/** 単元 7 の論点（単元の構成を持たない）。 */
 export const UNIT7: SeedTopic[] = [
   { id: 499, term: 'ジャーナリング', item: 2, questions: 9 },
   { id: 503, term: 'リンカ', item: 1, questions: 2 },
@@ -135,7 +118,6 @@ function insertTopic(db: DatabaseSync, t: SeedTopic) {
   }
 }
 
-/** 学びの写しを入れる。理解度の記録は渡したものだけ（回答は入れない）。 */
 export function seed(db: DatabaseSync, records: Record<number, number> = {}) {
   questionNo = 0
   db.prepare('INSERT INTO users (id, email, name, password_hash, role) VALUES (?, ?, ?, ?, ?)').run(
@@ -176,11 +158,9 @@ export function seed(db: DatabaseSync, records: Record<number, number> = {}) {
   }
 }
 
-/** 学びの key を渡して、その学びとして応える配備の束縛を作る。 */
 export const envOf = (db: DatabaseSync, exam = 'ip') =>
   ({ EXAM: exam, JWT_SECRET: SECRET, DB: d1Of(db) }) as unknown as Bindings
 
-/** 本人のトークンで GET し、200 の本文を返す。 */
 export async function getOk(env: Bindings, path: string): Promise<Json> {
   const token = await issueToken(SECRET, ME)
   const res = await app.request(path, { headers: { Authorization: `Bearer ${token}` } }, env)

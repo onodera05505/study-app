@@ -1,17 +1,3 @@
-/** 資格対策の学びの理解度（回答の履歴からの判定と本人の上書き。BR-049・BR-050・BR-029）が、
- *  論点の画面・論点の一覧の行・理解度の絞り込み・分野と単元の集計・次に学ぶの候補に出ること。UC-003
- *
- *  判定は回答の履歴と理解度の記録の時刻で決まるので、空の偽の D1 では観測できない。Node 標準の SQLite
- *  （node:sqlite）に `migrations/*.sql` を当てた実体を D1 の口で包んで渡す。観測はすべて HTTP の境界で行う
- *  （UC-003 の recordUnderstanding・getHomeSummary、UC-002 の listTopics・getTopicDetail・listFields・listCategories、
- *  UC-004 の startSession・getCurrentQuestion・answerQuestion）。
- *
- *  回答の履歴は、時刻を決めて置くため、表の定義の正本 `src/server/db/schema.ts` の sessions・session_questions に
- *  直に置く（演習の回答の時刻は answered_at、模試の回答の時刻は締めた sessions.finished_at。BR-049）。
- *  理解度の記録は recordUnderstanding で残し、記録の時刻（progress.updated_at）だけを決めた時刻に置き直す。
- *  時刻は日本時間の暦日の境目（23:59:59 と 00:00:00、UTC の日付が変わる 09:00）を跨ぐ・跨がないように置く。
- *  学びは資格対策（EXAM=ip）。 */
-
 import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
@@ -26,7 +12,6 @@ type Row = Record<string, unknown>
 
 const toParam = (v: unknown) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v)
 
-/** 実 SQLite を D1 の口で包む。 */
 function d1Of(db: DatabaseSync) {
   const statement = (sql: string, params: unknown[] = []) => ({
     bind: (...bound: unknown[]) => statement(sql, bound.map(toParam)),
@@ -77,18 +62,15 @@ type Who = typeof ME
 const FIELD = 'ストラテジ系'
 const MIDDLE_NO = 4
 
-/** 段階の番号（契約の listTopics の status）。 */
 const UNANSWERED = 0
 const NOT_YET = 1
 const PARTLY = 2
 const UNDERSTOOD = 3
 
-/** 日本時間の時刻（epoch 秒）。 */
 const jst = (y: number, mo: number, d: number, h = 12, mi = 0, s = 0) => Date.UTC(y, mo - 1, d, h - 9, mi, s) / 1000
 
 let db: DatabaseSync
 let env: Bindings
-/** 論点ごとの過去問の ID。 */
 let questionsOf: Map<number, string[]>
 let questionNumber = 0
 let sessionSeq = 0
@@ -117,7 +99,6 @@ afterEach(() => {
   db.close()
 })
 
-/** 論点を 1 つ置き、過去問を questions 問紐づける（出題頻度＝questions）。 */
 function addTopic(id: number, term: string, questions: number) {
   db.prepare(
     'INSERT INTO topics (id, term, syllabus_item_id, is_new, explanation, detail, question_count) VALUES (?, ?, 1, 0, ?, NULL, ?)',
@@ -145,7 +126,6 @@ function addTopic(id: number, term: string, questions: number) {
   questionsOf.set(id, ids)
 }
 
-/** 過去問 of と同一内容（content_key が同じ）の別の回の過去問を、どの論点にも紐づけずに置く。 */
 function sameContentAs(of: string): string {
   const { k } = db.prepare('SELECT content_key AS k FROM past_questions WHERE id = ?').get(of) as { k: string }
   questionNumber++
@@ -156,14 +136,12 @@ function sameContentAs(of: string): string {
   return qid
 }
 
-/** 論点の i 番目の過去問の ID。 */
 const q = (topicId: number, i = 0) => {
   const ids = questionsOf.get(topicId)
   if (!ids || !ids[i]) throw new Error(`論点 ${topicId} に ${i} 番目の過去問が無い`)
   return ids[i]
 }
 
-/** 1 問の回答。correct が null なら未回答の行（出題されたがまだ回答していない）。 */
 type Answer = { question: string; correct: boolean | null; at: number | null }
 const ok = (question: string, at: number): Answer => ({ question, correct: true, at })
 const ng = (question: string, at: number): Answer => ({ question, correct: false, at })
@@ -172,13 +150,10 @@ const blank = (question: string): Answer => ({ question, correct: null, at: null
 type SessionOpts = {
   who?: Who
   kind?: 'drill' | 'field' | 'middle' | 'review' | 'mock'
-  /** 締めた時刻。null なら進行中。 */
   finishedAt: number | null
-  /** 模試の回。null はランダム構成。 */
   sourceExam?: string | null
 }
 
-/** テストを 1 つと、その回答を置く（表の正本は schema の sessions・session_questions）。 */
 function session(answers: Answer[], opts: SessionOpts): string {
   sessionSeq++
   const id = `s-${String(sessionSeq).padStart(4, '0')}`
@@ -217,14 +192,11 @@ function session(answers: Answer[], opts: SessionOpts): string {
   return id
 }
 
-/** 締めた演習の回答（締めた時刻は最後の回答の 1 分後）。 */
 const drill = (answers: Answer[], who: Who = ME) =>
   session(answers, { who, finishedAt: Math.max(...answers.map((a) => a.at ?? 0)) + 60 })
-/** 模試の回答。finishedAt が null なら締める前。 */
 const mock = (answers: Answer[], finishedAt: number | null, sourceExam: string | null = '2024r06', who: Who = ME) =>
   session(answers, { who, kind: 'mock', finishedAt, sourceExam })
 
-/** 進行中の模試を締める（締めた時刻を置く）。 */
 function finishAt(sessionId: string, at: number) {
   db.prepare("UPDATE sessions SET status = 'completed', finished_at = ?, correct_count = 0 WHERE id = ?").run(at, sessionId)
 }
@@ -246,7 +218,6 @@ async function send<T>(method: string, path: string, body: unknown, who: Who = M
   return { status: res.status, body: (text ? JSON.parse(text) : null) as T }
 }
 
-/** 理解度の記録を残し（recordUnderstanding）、記録の時刻を at に置き直す。 */
 async function recordAt(topicId: number, status: number, at: number, who: Who = ME) {
   const res = await send('PUT', `/api/topics/${topicId}/progress`, { status }, who)
   expect(res.status, `論点 ${topicId} に ${status} を記録できない: ${JSON.stringify(res.body)}`).toBe(200)
@@ -258,12 +229,10 @@ type Shown = { status: number | null; statusSource: string | null }
 type Detail = { topic: Shown & { id: number }; nextTopic: { id: number } | null }
 type Listed = Shown & { id: number }
 
-/** 論点の画面が示す理解度（getTopicDetail の topic）。 */
 async function onDetail(topicId: number, who: Who = ME): Promise<Shown> {
   const { topic } = await getJson<Detail>(`/api/topics/${topicId}`, who)
   return { status: topic.status, statusSource: topic.statusSource }
 }
-/** 論点の一覧（listTopics）の行。 */
 async function listed(query = '', who: Who = ME): Promise<Listed[]> {
   return (await getJson<{ topics: Listed[] }>(`/api/topics${query}`, who)).topics
 }
@@ -272,7 +241,6 @@ async function onRow(topicId: number, who: Who = ME): Promise<Shown> {
   expect(row, `論点 ${topicId} が一覧に無い`).toBeDefined()
   return { status: row!.status, statusSource: row!.statusSource }
 }
-/** 論点の画面と一覧の行の段階（両方が同じであることも見る）。 */
 async function stageOf(topicId: number, who: Who = ME): Promise<number | null> {
   const d = await onDetail(topicId, who)
   const r = await onRow(topicId, who)
@@ -304,14 +272,11 @@ const categoryRow = async () => {
 }
 const home = () => getJson<Me>('/api/me')
 
-/* 日（日本時間）。どれも過去の日。 */
 const D1 = [2026, 10, 1] as const
 const D2 = [2026, 10, 2] as const
 const D3 = [2026, 10, 3] as const
 const D4 = [2026, 10, 4] as const
 const at = (d: readonly [number, number, number], h = 12, mi = 0, s = 0) => jst(d[0], d[1], d[2], h, mi, s)
-
-/* ---------- REQ-484: 回答が数える回答に加わったあとに示す段階（BR-049 の判定） ---------- */
 
 describe('回答の履歴からの判定（UC-003）', () => {
   // @covers REQ-484#latest-wrong-is-unlearned
@@ -328,7 +293,6 @@ describe('回答の履歴からの判定（UC-003）', () => {
   // @covers REQ-484#correct-one-day-is-partly
   it('正解した日が日本時間で 1 日だけなら、何回正解しても、UTC の日付が変わる時刻を跨いでも、やや理解になる', async () => {
     addTopic(403, '同じ日に何度も正解した論点', 2)
-    // 00:00:00・08:59・09:00（UTC の日付が変わる）・23:59:59 はどれも日本時間の D2
     drill([ok(q(403, 0), at(D2, 0, 0, 0)), ok(q(403, 0), at(D2, 8, 59))])
     drill([ok(q(403, 1), at(D2, 9, 0)), ok(q(403, 0), at(D2, 23, 59, 59))])
     expect(await stageOf(403)).toBe(PARTLY)
@@ -337,7 +301,6 @@ describe('回答の履歴からの判定（UC-003）', () => {
   // @covers REQ-484#correct-two-days-is-understood
   it('正解した日が日本時間で 2 日あれば、1 秒違い（UTC では同じ日）でも理解になる', async () => {
     addTopic(404, '日本時間の日を跨いで正解した論点', 1)
-    // D1 23:59:59 と D2 00:00:00 は UTC ではどちらも D1 の 14:59:59 と 15:00:00
     drill([ok(q(404), at(D1, 23, 59, 59)), ok(q(404), at(D2, 0, 0, 0))])
     expect(await stageOf(404)).toBe(UNDERSTOOD)
   })
@@ -346,9 +309,7 @@ describe('回答の履歴からの判定（UC-003）', () => {
   it('最後の誤答より前の正解の日は数えず、同じ日でも誤答より前の正解は数えない', async () => {
     addTopic(405, '誤答の前に 2 日正解した論点', 1)
     addTopic(406, '誤答と同じ日の前後に正解した論点', 1)
-    // 405: D1・D2 に正解、D3 に誤答、D3 のそのあとに正解 → 誤答より後の正解は D3 の 1 日
     drill([ok(q(405), at(D1)), ok(q(405), at(D2)), ng(q(405), at(D3, 10)), ok(q(405), at(D3, 11))])
-    // 406: D3 の 09:00 に正解、10:00 に誤答、11:00 に正解 → 誤答より後の正解は D3 の 1 日
     drill([ok(q(406), at(D3, 9)), ng(q(406), at(D3, 10)), ok(q(406), at(D3, 11))])
     expect(await stageOf(405)).toBe(PARTLY)
     expect(await stageOf(406)).toBe(PARTLY)
@@ -402,7 +363,6 @@ describe('回答の履歴からの判定（UC-003）', () => {
       [418, null],
     ] as const) {
       addTopic(id, `模試の誤答を後で締めた論点${id}`, 1)
-      // 模試の誤答は D1 に回答し D4 に締める。演習の正解は D2・D3
       mock([ng(q(id), at(D1))], at(D4), exam)
       drill([ok(q(id), at(D2)), ok(q(id), at(D3))])
     }
@@ -463,7 +423,6 @@ describe('回答の履歴からの判定（UC-003）', () => {
   // @covers REQ-484#same-time-by-question-order
   it('同じ模試の回答どうしは、回答した時刻ではなく出題の順で後の回答を後とする（後の問題の正解を先に回答した論点も、翌日の正解と合わせて 2 日で理解になる）', async () => {
     addTopic(439, '模試で後の問題に先に正解し、前の問題にあとから誤答して、翌日に演習で正解した論点', 2)
-    // 出題の順は 1 問目（誤答）→ 2 問目（正解）。回答した時刻は 2 問目が先
     mock([ng(q(439, 0), at(D1, 11)), ok(q(439, 1), at(D1, 10))], at(D1, 12))
     drill([ok(q(439, 0), at(D2))])
     expect(await stageOf(439), '模試の回答の前後が出題の順でなく回答した時刻で決まっている').toBe(UNDERSTOOD)
@@ -480,7 +439,6 @@ describe('回答の履歴からの判定（UC-003）', () => {
     expect(await stageOf(422)).toBe(UNANSWERED)
     expect(before.field).toMatchObject({ understood: 0, partly: 0, untouched: 0, unanswered: 3 })
 
-    // 論点ドリルで 1 問ずつ回答する（正解は「ア」）
     async function answerDrill(topicId: number, choice: string) {
       const started = await send<{ id: string }>('POST', '/api/sessions', { kind: 'drill', topicId })
       expect(started.status, `論点 ${topicId} の論点ドリルを始められない: ${JSON.stringify(started.body)}`).toBe(201)
@@ -503,8 +461,6 @@ describe('回答の履歴からの判定（UC-003）', () => {
     expect(after.nextTopics.map((t) => t.id), '次に学ぶの候補が回答を反映していない').toEqual([421, 422, 423])
   })
 })
-
-/* ---------- REQ-481: 回答も記録も無い論点は未 ---------- */
 
 describe('回答も記録も無い論点の理解度（UC-003）', () => {
   // @covers REQ-481#no-counted-answer-is-unanswered
@@ -531,8 +487,6 @@ describe('回答も記録も無い論点の理解度（UC-003）', () => {
   })
 })
 
-/* ---------- REQ-482: 理解度の記録がある論点の段階（BR-050） ---------- */
-
 describe('理解度の記録と回答の前後（UC-003）', () => {
   const T = at(D3, 12)
 
@@ -557,7 +511,6 @@ describe('理解度の記録と回答の前後（UC-003）', () => {
     addTopic(505, '記録の前と後の日に正解した論点', 1)
     await recordAt(504, UNDERSTOOD, T)
     drill([ng(q(504), T + 1)])
-    // 505: D1 に正解、D3 の記録（未理解）、D4 に正解 → 判定は正解した日が 2 日で理解
     drill([ok(q(505), at(D1))])
     await recordAt(505, NOT_YET, T)
     drill([ok(q(505), at(D4))])
@@ -600,8 +553,6 @@ describe('理解度の記録と回答の前後（UC-003）', () => {
   })
 })
 
-/* ---------- REQ-483: 判定か上書きかの別 ---------- */
-
 describe('回答の履歴からの判定か本人の上書きかの別（UC-003）', () => {
   const T = at(D3, 12)
 
@@ -630,13 +581,9 @@ describe('回答の履歴からの判定か本人の上書きかの別（UC-003�
   })
 })
 
-/* ---------- REQ-480: どこでも同じ段階 ---------- */
-
 describe('理解度はどこでも同じ段階（UC-003）', () => {
   const T = at(D3, 12)
 
-  /** 判定・上書き・上書きの失効・締める前の模試が混ざった論点。値は期待の段階。
-   *  出題頻度はどれも違い、ID の順・名前の順と一致しない。 */
   const MIXED = [
     { id: 201, term: 'あ未の論点', questions: 2, stage: UNANSWERED },
     { id: 202, term: 'い判定で未理解', questions: 6, stage: NOT_YET },
@@ -661,13 +608,11 @@ describe('理解度はどこでも同じ段階（UC-003）', () => {
     await recordAt(207, NOT_YET, T)
     drill([ok(q(208), at(D1)), ok(q(208), at(D2))])
     mock([ng(q(208), at(D4))], null)
-    // 他の利用者の回答と記録は本人の段階に混ざらない
     drill([ok(q(201), at(D1)), ok(q(201), at(D2)), ng(q(204), at(D4))], OTHER)
     await recordAt(202, UNDERSTOOD, T, OTHER)
   }
   const ids = (stages: number[]) => MIXED.filter((t) => stages.includes(t.stage)).map((t) => t.id)
   const count = (stage: number) => ids([stage]).length
-  /** 次に学ぶの並び（理解でない論点を出題頻度の降順に。BR-030）。 */
   const notUnderstoodInOrder = () =>
     MIXED.filter((t) => t.stage !== UNDERSTOOD)
       .sort((a, b) => b.questions - a.questions)
@@ -720,8 +665,6 @@ describe('理解度はどこでも同じ段階（UC-003）', () => {
     expect(new Set(recommended.slice(expected.length)), 'おすすめ順の最後が理解の論点でない').toEqual(new Set(ids([UNDERSTOOD])))
   })
 })
-
-/* ---------- REQ-034: 記録し直すと記録が新しくなる ---------- */
 
 describe('理解度の記録し直し（UC-003）', () => {
   // @covers REQ-034#rerecord-after-answer-takes-effect

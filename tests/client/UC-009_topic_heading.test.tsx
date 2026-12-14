@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/** ロードマップ型の論点の画面（src/client/pages/TopicDetail.tsx）の、論点の見出しと副題。UC-009
- *
- *  対象は読み込み時に決まる（VITE_EXAM）ので、描くたびに差し替えて読み込み直す。
- *  サーバの応答は fetch を偽物にして与える（形は UC-002 の契約 getTopicDetail の response。subtitle を含む）。
- *  見出しは見出しの要素（h1〜h6 か role="heading"）のうち論点の名前を含むもの。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Target = 'itc' | 'eng'
@@ -87,7 +81,6 @@ async function drawTopic(target: Target) {
 
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim()
 
-/** 論点の名前を含む見出しの要素。 */
 function headingOf(host: HTMLElement, term: string) {
   const hs = [...host.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, [role="heading"]')].filter((el) =>
     norm(el.textContent).includes(norm(term)),
@@ -96,7 +89,6 @@ function headingOf(host: HTMLElement, term: string) {
   return hs[0]
 }
 
-/** 文字 needle を含む最も内側の要素。 */
 function innermost(host: HTMLElement, needle: string) {
   const all = [...host.querySelectorAll<HTMLElement>('*')].filter((el) => norm(el.textContent).includes(needle))
   return all.find((el) => ![...el.children].some((c) => norm(c.textContent).includes(needle))) ?? null

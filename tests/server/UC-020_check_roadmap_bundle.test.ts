@@ -19,26 +19,19 @@ import {
   type Run,
 } from './UC-020_fixture'
 
-/** UC-020 書き手から上がったロードマップ型の束を教材の門で確かめる（checkRoadmapBundle）の境界。
- *  仕込みは一時の作業場の学びの写し（UC-020_fixture.ts）の上で、束 bundle_01 の教材か確認問題だけを書き換えて作る。
- *  観測するのは終了の状態と、標準出力の最後の行（機械向けの 1 行）か断りの ToolError だけ。人が読む行の文面は契約に無いので見ない。 */
-
 vi.setConfig({ testTimeout: 30_000 })
 
-/** 同じ入力の実行を使い回す（道具を子プロセスで回すので遅い）。 */
 function once(f: () => Run): () => Run {
   let r: Run | undefined
   return () => (r ??= f())
 }
 const cleanRun = once(() => check(makeWorkspace()))
 
-/** 教材を書き換えて門にかける。 */
 function withMaterials(edit: (ms: Json[]) => void, data = DATA): Run {
   const ws = makeWorkspace()
   ws.editMaterials(edit, data)
   return check(ws, data)
 }
-/** 確認問題を書き換えて門にかける。 */
 function withQuestions(edit: (qs: Json[]) => void, data = DATA): Run {
   const ws = makeWorkspace()
   ws.editQuestions(edit, data)
@@ -47,10 +40,8 @@ function withQuestions(edit: (qs: Json[]) => void, data = DATA): Run {
 const material = (ms: Json[], topicId: number) => ms.find((m) => m.topic_id === topicId)
 const question = (qs: Json[], qid: string) => qs.find((q) => q.qid === qid)
 
-/** 論点 n を挙げているか（論点名か論点の番号）。 */
 const namesTopic = (f: Json, n: number) => findingText(f).includes(TERMS[n]) || new RegExp(`(^|\\D)${n}(\\D|$)`).test(findingText(f))
 
-/** 標準出力の最後の行が、契約の response の形の機械向けの 1 行であること。 */
 function expectMachineLine(r: Run) {
   expect(r.machine, dump(r)).toBeTypeOf('object')
   expect(r.machine, dump(r)).not.toBeNull()
@@ -63,7 +54,6 @@ function expectMachineLine(r: Run) {
     expect(typeof f.reason === 'string' && f.reason.length > 0, JSON.stringify(f)).toBe(true)
   }
 }
-/** 止めた: 終了の状態 1 で、kind の止める理由のどれかが match に当たる。 */
 function expectStop(r: Run, kind: string, match: (f: Json) => boolean) {
   expect(r.status, dump(r)).toBe(1)
   expectMachineLine(r)
@@ -71,7 +61,6 @@ function expectStop(r: Run, kind: string, match: (f: Json) => boolean) {
   expect(hits.length, `${kind} の止める理由が無い: ${dump(r)}`).toBeGreaterThan(0)
   expect(hits.some(match), JSON.stringify(hits)).toBe(true)
 }
-/** 止めずに警告した: 終了の状態 0、止める理由 0 件で、kind の警告のどれかが match に当たる。 */
 function expectWarningOnly(r: Run, kind: string, match: (f: Json) => boolean) {
   expect(r.status, dump(r)).toBe(0)
   expectMachineLine(r)
@@ -80,21 +69,18 @@ function expectWarningOnly(r: Run, kind: string, match: (f: Json) => boolean) {
   expect(hits.length, `${kind} の警告が無い: ${dump(r)}`).toBeGreaterThan(0)
   expect(hits.some(match), JSON.stringify(hits)).toBe(true)
 }
-/** 通した: 終了の状態 0、止める理由も警告も無い。 */
 function expectCleanPass(r: Run) {
   expect(r.status, dump(r)).toBe(0)
   expectMachineLine(r)
   expect(r.machine.stops).toEqual([])
   expect(r.machine.warnings).toEqual([])
 }
-/** 断った: 0 でない終了の状態で、断りの名前が code、理由が空でなく、門の結果（機械向けの 1 行）を出していない。 */
 function expectRefusal(r: Run, code: string) {
   expect(r.status, dump(r)).not.toBe(0)
   expect(r.code, dump(r)).toBe(code)
   expect(r.reason.length, dump(r)).toBeGreaterThan(0)
   expect(r.machine?.stops, dump(r)).toBeUndefined()
 }
-/** 場合の名前を付けて失敗を投げ直す。 */
 function labelled(label: string, f: () => void) {
   try {
     f()
@@ -102,9 +88,7 @@ function labelled(label: string, f: () => void) {
     throw new Error(`${label}: ${(e as Error).message}`)
   }
 }
-/** 詳しい解説の「しくみ」の節の末尾に本文を足す。 */
 const addToMechanism = (m: Json, text: string) => {
-  // 「しくみ」の節の終わり（次の ### の見出しの前。無ければ詳しい解説の末尾）に足す。使い方の見出しの語は学びごとに違うので頼らない
   const start = m.detail.indexOf('### しくみ\n')
   if (start < 0) throw new Error(`仕込み: 詳しい解説に「### しくみ」が無い: ${m.detail}`)
   const next = m.detail.indexOf('\n### ', start + 1)
@@ -112,7 +96,6 @@ const addToMechanism = (m: Json, text: string) => {
   m.detail = `${m.detail.slice(0, at)}\n${text}${m.detail.slice(at)}`
   if (!m.detail.includes(text)) throw new Error(`仕込み: 本文を書き足せていない: ${text}`)
 }
-/** n 字のセル（句点を含まない）。 */
 const cell = (n: number) => '段ごとに決める事柄と渡す物を書き残す'.repeat(10).slice(0, n)
 const row = (cells: string[]) => `| ${cells.join(' | ')} |`
 const table = (cols: number, rows: number, width = 4) =>

@@ -1,15 +1,3 @@
-/** 資格対策の学びで出題頻度が同じ論点どうしの並び（分野の順 → シラバスの項目の順 → 論点の ID の順。BR-031）が、
- *  一覧のおすすめ順（GET /api/topics?sort=recommended）と次に学ぶの候補（GET /api/me の nextTopics）の両方に
- *  出ること。UC-003
- *
- *  並びは空の偽の D1 では観測できないので、Node 標準の SQLite（node:sqlite）に `migrations/*.sql` を当てた実体を
- *  D1 の口で包んで渡す。観測はすべて HTTP の境界で行う。
- *  シラバスの項目は、分野と項目の順の値の正本 `data/<学びの key>/syllabus.json` の項目をそのまま仕込む
- *  （項目の ID はその number）。分野の順はシラバスに分野が初めて現れる順、項目の順は number の順として期待値を組む。
- *  分野の順が学びごとに違う 2 つの学び（ip はストラテジ系が先、ap はテクノロジ系が先）で同じ検査を回し、
- *  分野の名前の文字の順・登録簿の分野の並び・どちらか一方の学びの順の決め打ちのどれでも緑にならないようにする。
- *  論点は、ID の順・名前の順が期待の順と一致しないように置く。 */
-
 import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
@@ -25,7 +13,6 @@ type Row = Record<string, unknown>
 
 const toParam = (v: unknown) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v)
 
-/** 実 SQLite を D1 の口で包む。 */
 function d1Of(db: DatabaseSync) {
   const statement = (sql: string, params: unknown[] = []) => ({
     bind: (...bound: unknown[]) => statement(sql, bound.map(toParam)),
@@ -78,19 +65,16 @@ type SyllabusItem = {
   middle: string
 }
 
-/** 学びのシラバス（分野と項目の順の値の正本）。 */
 function syllabusOf(key: string): SyllabusItem[] {
   const raw = JSON.parse(readFileSync(fileURLToPath(new URL(`data/${key}/syllabus.json`, ROOT)), 'utf8'))
   return raw.items as SyllabusItem[]
 }
 
-/** シラバスに分野が初めて現れる順。 */
 const fieldsInOrder = (items: SyllabusItem[]) => [...new Set(items.map((i) => i.field))]
 
 const SECRET = 'test-secret'
 const ME = { id: 'u-1', name: '学ぶ人', role: 'MEMBER' }
 
-/** 仕込む論点。item はシラバスの項目の number。 */
 type Topic = { id: number; term: string; item: number; questions: number }
 
 type Ctx = { db: DatabaseSync; env: Bindings; items: SyllabusItem[] }
@@ -170,11 +154,8 @@ const recommendedIds = async (env: Bindings) =>
 const nextIds = async (env: Bindings) =>
   (await getJson<{ nextTopics: { id: number }[] }>(env, '/api/me')).nextTopics.map((t) => t.id)
 
-/** 期待の並びの位置を 1 つずつ取り、ID は期待の逆の順、名前は期待の順とも ID の順とも違う順になるように論点を作る。
- *  最も頻度の高い論点は期待の最後の位置の項目に、最も低い論点は先頭の位置の項目に置き、頻度が先に効くことも見る。 */
 function tied(itemsInExpectedOrder: number[], baseId: number): Topic[] {
   const n = itemsInExpectedOrder.length
-  // 名前の順: 2 番目 → 先頭 → 最後 → 3 番目 …（期待とも ID の逆順とも一致しない）
   const kana = ['い', 'あ', 'え', 'う', 'か', 'お']
   const tiedTopics = itemsInExpectedOrder.map((item, pos) => ({
     id: baseId + (n - pos) * 10,
@@ -186,11 +167,9 @@ function tied(itemsInExpectedOrder: number[], baseId: number): Topic[] {
   const low: Topic = { id: baseId + 2, term: `あ頻度の低い論点${baseId}`, item: itemsInExpectedOrder[0], questions: 1 }
   return [low, ...tiedTopics, top]
 }
-/** tied() の論点の期待の並び。頻度の降順で、同頻度の塊は ID を期待の逆に振ってあるので ID の降順が期待の順。 */
 const expectedIds = (ts: Topic[]) =>
   [...ts].sort((a, b) => b.questions - a.questions || b.id - a.id).map((t) => t.id)
 
-/** 分野をまたぐ同頻度: 各分野の中ほどの項目を 1 つずつ、シラバスの分野の順に取る。 */
 const acrossFields = (items: SyllabusItem[]) =>
   tied(
     fieldsInOrder(items).map((f) => {
@@ -200,14 +179,12 @@ const acrossFields = (items: SyllabusItem[]) =>
     500,
   )
 
-/** 同じ分野の中で項目が違う同頻度: シラバスで最後に現れる分野の、先頭・中ほど・最後の項目を number の順に取る。 */
 const acrossItems = (items: SyllabusItem[]) => {
   const lastField = fieldsInOrder(items).at(-1)!
   const inField = items.filter((i) => i.field === lastField).map((i) => i.number).sort((a, b) => a - b)
   return tied([inField[0], inField[Math.floor(inField.length / 2)], inField[inField.length - 1]], 600)
 }
 
-/** 同じ項目の同頻度: 1 つの項目に 3 つ。ID の昇順が期待の順で、名前は ID の逆の順。 */
 const sameItem = (items: SyllabusItem[]): Topic[] => {
   const item = items[Math.floor(items.length / 2)].number
   return [
@@ -220,7 +197,6 @@ const sameItem = (items: SyllabusItem[]): Topic[] => {
 }
 const sameItemExpected = [704, 701, 702, 703, 700]
 
-/** 分野の順が学びごとに違う 2 つの資格対策の学び。 */
 const KEYS = ['ip', 'ap'] as const
 
 describe('おすすめ順の一覧で出題頻度が同じ論点の並び（UC-003）', () => {

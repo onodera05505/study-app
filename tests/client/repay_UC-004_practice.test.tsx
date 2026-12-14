@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** 練習テストの画面（UC-004）の、単元の一覧が取れないとき と 進行中があるのに始めようとして断られたとき。
- *  fetch を偽物にして本物の React で描く（tests/client/practice.test.tsx の作法）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -20,7 +17,6 @@ const HEADINGS = 'h1,h2,h3,h4,h5,h6,[role="heading"]'
 const depth = (el: HTMLElement) =>
   Number(/^H(\d)$/.exec(el.tagName)?.[1] ?? el.getAttribute('aria-level') ?? 2)
 
-/** 見出しが <head> の節の中身（その見出しから、同じか浅い次の見出しまで）。 */
 function section(head: RegExp): HTMLElement[] {
   const all = els('*')
   const start = all.find((el) => el.matches(HEADINGS) && head.test(el.textContent ?? ''))
@@ -30,13 +26,11 @@ function section(head: RegExp): HTMLElement[] {
   return end < 0 ? rest : rest.slice(0, end)
 }
 
-/** 見出しが <head> の節の中の、文字が <re> の押せるもの。 */
 const sectionBtn = (head: RegExp, re: RegExp) =>
   section(head)
     .filter((el) => el.matches('button,a,[role="button"]'))
     .find((b) => re.test(b.textContent ?? ''))
 
-/** カテゴリ別の節の外にある <re> のボタン（＝分野別演習を始める側）。 */
 function btnOutsideCategories(re: RegExp) {
   const inCategories = new Set(section(/カテゴリ別/))
   return els('button,a,[role="button"]')
@@ -54,7 +48,6 @@ async function click(el: HTMLElement | undefined, what: string) {
 type Reply = { status?: number; body?: unknown; queue?: unknown[] }
 type Call = { url: string; method: string; body: Record<string, unknown> | undefined }
 
-/** 「<メソッド> <path>」ごとに応答を決める偽の fetch。queue は呼ばれた順に返す（最後の値は繰り返す）。 */
 function stubApi(replyOf: (key: string) => Reply) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -87,7 +80,6 @@ const CATEGORIES = {
     { middleNo: 15, middle: 'ソフトウェア', field: 'テクノロジ系', topics: 4, questions: 30, understood: 0 },
   ],
 }
-/** 進行中のテスト（UC-006 getCurrentSession の応答の形。範囲と回答済み／全体）。 */
 const IN_PROGRESS = {
   session: {
     id: 's-9',
@@ -100,7 +92,6 @@ const IN_PROGRESS = {
 }
 const CREATED = { id: 's-1', kind: 'field', scopeLabel: '分野「テクノロジ系」', questionCount: 20, timeLimitSec: null }
 
-/** 画面が引きうる一覧の既定。テストごとに要る「<メソッド> <path>」だけ上書きする。 */
 function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   const base: Record<string, Reply> = {
     'GET /api/fields': { body: FIELDS },
@@ -114,12 +105,10 @@ function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   return (key) => base[key] ?? { body: EMPTY }
 }
 
-/** 一覧は [] ・進行中は null。どの一覧を引かれても「空」で返す（未取得と空を混ぜない）。 */
 const EMPTY = { fields: [], categories: [], topics: [], exams: [], sessions: [], glossary: [], items: [], session: null }
 
 const Where = () => h('div', null, `PATH:${useLocation().pathname}`)
 
-/** 1 件のテストの中で応答を替えて描き直すので、毎回根を捨てて作り直す。 */
 async function draw() {
   await act(async () => {
     root.unmount()
@@ -167,10 +156,6 @@ const categoryGets = (calls: Call[]) =>
   calls.filter((c) => c.method === 'GET' && c.url.split('?')[0] === '/api/categories').length
 const sessionPosts = (calls: Call[]) => calls.filter((c) => c.method === 'POST' && c.url === '/api/sessions').length
 
-/** 失敗の案内のあとの「読み直す手段」を、単元が出るはずだった場所（カテゴリ別の節）の中から探し、その文を返す。
- *  押して単元の一覧の取得が実際に増えるものだけを手段と見なす（在るだけのものは手段にしない）。
- *  節の中の分野のボタンそのものも候補に入る（分野を押し直して取り直すのも読み直し）。
- *  節の外の開始のボタン（分野別演習・弱点復習）は演習を始めてしまうので候補にしない。 */
 async function findReload(calls: Call[]): Promise<string | undefined> {
   const inSection = () =>
     section(/カテゴリ別/).filter((el) => el.matches('button,a,[role="button"]')) as HTMLButtonElement[]
@@ -190,7 +175,6 @@ describe('練習テストの画面（UC-004。単元の一覧の失敗と、進�
   it('分野を選んだあとの単元の一覧が取れないときは、単元の場所に取れなかったことと理由を出し、読み直す手段を添え、分野の一覧は残す', async () => {
     const REASON = '単元の一覧を取得できませんでした'
     const FAILED = /取得できません|取れません|失敗/
-    // 最初の単元の一覧の取得だけが落ち、読み直しは通る偽のサーバ
     let gets = 0
     const base = replies()
     const calls = stubApi((key) => {
@@ -199,12 +183,10 @@ describe('練習テストの画面（UC-004。単元の一覧の失敗と、進�
       return gets === 1 ? { status: 500, body: { error: REASON } } : { body: CATEGORIES }
     })
     await draw()
-    // 空振り対策: 分野を選ぶ前は失敗の案内が出ていない
     expect(text(), '分野を選ぶ前から失敗の案内が出ている').not.toMatch(FAILED)
 
     await click(sectionBtn(/カテゴリ別/, /テクノロジ系/), 'カテゴリ別の分野')
     expect(categoryGets(calls), '単元の一覧を取りに行っていない').toBe(1)
-    // 取れなかったことと理由が、単元が出るはずだった場所（カテゴリ別の節の中）に出る
     expect(text(), '取れなかったことが出ていない').toMatch(FAILED)
     expect(text(), '理由が出ていない').toContain(REASON)
     expect(
@@ -212,11 +194,9 @@ describe('練習テストの画面（UC-004。単元の一覧の失敗と、進�
       'カテゴリ別の節の中に失敗の案内が無い',
     ).toMatch(FAILED)
     expect(text(), '取れていない単元が出ている').not.toContain('ハードウェア')
-    // 分野の一覧は残る
     expect(sectionBtn(/カテゴリ別/, /テクノロジ系/), '分野の一覧が消えている').toBeTruthy()
     expect(sectionBtn(/カテゴリ別/, /マネジメント系/), '分野の一覧が消えている').toBeTruthy()
     expect(sessionPosts(calls), '単元が取れていないのにテストが始まっている').toBe(0)
-    // 読み直す手段（押すと単元の一覧の取得が走る）。通れば単元が出て失敗の案内は消える
     const reload = await findReload(calls)
     expect(reload, '読み直す手段が添えられていない').toBeDefined()
     expect(text(), '読み直して取れたのに単元が出ない').toContain('ハードウェア')
@@ -228,7 +208,6 @@ describe('練習テストの画面（UC-004。単元の一覧の失敗と、進�
     const calls = stubApi(
       replies({
         'POST /api/sessions': { status: 409, body: { error: '進行中のテストがあります' } },
-        // 画面を開いた時点では進行中が無く（別の画面で始まった直後）、断られたあとの取り直しで進行中が返る
         'GET /api/sessions/current': { queue: [{ session: null }, IN_PROGRESS] },
       }),
     )
@@ -237,9 +216,7 @@ describe('練習テストの画面（UC-004。単元の一覧の失敗と、進�
 
     await click(btnOutsideCategories(/テクノロジ系/), '分野別の開始')
     expect(sessionPosts(calls), '作成を頼んでいない').toBe(1)
-    // 新しいテストの出題の画面へ移らない
     expect(text()).not.toMatch(/PATH:\/sessions?\//)
-    // 進行中のテストの範囲と回答の進み具合（回答済み／全体）
     expect(text(), '進行中のテストの範囲が出ていない').toContain('分野「テクノロジ系」')
     expect(text(), '回答の進み具合（7 · 20）が出ていない').toMatch(/7\s*·\s*20/)
     expect(btn(/再開/), '進行中のテストへ戻る導線が無い').toBeTruthy()
@@ -248,7 +225,6 @@ describe('練習テストの画面（UC-004。単元の一覧の失敗と、進�
   // @covers REQ-057#in-progress-fetch-failed
   it('作成が断られたあとに進行中のテストそのものを取れなかったら、範囲と進み具合の代わりに再開か破棄へ進める案内と取れなかった理由を出し、読み直すと再開と破棄を選べる', async () => {
     const REASON = '進行中のテストを取得できませんでした'
-    // 画面を開いた時点では進行中が無く、断られたあとの取り直しだけが落ち、その次の読み直しは通る偽のサーバ
     let gets = 0
     const base = replies({ 'POST /api/sessions': { status: 409, body: { error: '進行中のテストがあります' } } })
     const calls = stubApi((key) => {
@@ -270,8 +246,6 @@ describe('練習テストの画面（UC-004。単元の一覧の失敗と、進�
     expect(text(), '再開か破棄へ進める案内が出ていない').toMatch(/再開|破棄/)
     expect(text(), '取れていない進行中のテストの進み具合を出している').not.toMatch(/7\s*·\s*20/)
 
-    // 読み直す手段（押すと進行中のテストの取得が走る）。取れたら再開と破棄を選べる
-    // 範囲を選んで始めるボタンは候補にしない（押すと演習を始めてしまう）
     const candidates = els('button').filter((b) => !/テクノロジ系|マネジメント系|弱点|復習/.test(b.textContent ?? ''))
     let reloaded = false
     for (const el of candidates) {

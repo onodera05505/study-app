@@ -1,15 +1,3 @@
-/** ロードマップ型の単位の名前と副題を、投入データの組み立て（`python3 scripts/build_target_dataset.py --data data/<学び>`）から
- *  論点の並び（UC-002 の listTopics ＝ GET /api/topics）と論点の教材（getTopicDetail ＝ GET /api/topics/{id}）の応答まで、
- *  分けたまま運ぶこと。UC-009
- *
- *  学びの置き場は日で束ねる学び（itc）の写しを一時の作業場に置く。実データの名前や順番には頼らず、仕込みは作業場の写しの上で作る:
- *  全単位の副題を外し、括弧書きを含まない名前の単位を 3 つ選んで、1 つ目にだけ副題を書き足し、2 つ目は名前を括弧書きを含む名前に
- *  書き換え（写しの中の JSON で、その名前と等しい文字列と鍵をすべて同じ名前に置き換える）、3 つ目はそのままにする。
- *  組み立ては作業場を cwd にしてコマンドとして呼び、
- *  観測するのは終了コードと、組み立てが書いた投入データ（data/itc/topics.json の topics）だけ。
- *  応答の側は、同じ投入データから投入の SQL を作る入口（`python3 scripts/build_seed.py --data data/itc`）を呼び、
- *  migrations を当てた SQLite にその SQL を流してから HTTP の境界で叩く（DB の列には直接触らない）。 */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -32,17 +20,13 @@ const USER = { id: 'u-1', name: '学ぶ人', role: 'MEMBER' }
 
 type Json = Record<string, any>
 
-/** 書き足す副題。 */
 const SUBTITLE = '経営の課題を IT で解く役割'
-/** 括弧書きを含む名前にするときに名前の後ろに足す括弧書き。 */
 const PAREN = '（括弧書きの補足）'
 const HAS_PAREN = /[（(].+[）)]/
 
-/** 仕込みで選んだ単位の学ぶ順。副題を書き足す単位と、副題を持たない単位（括弧書きを含む名前に書き換えた単位と、含まない単位）。 */
 const pick = { withSubtitle: 0, parenName: 0, plainName: 0 }
 
 let ws: string
-/** 学ぶ順の並び（副題を持たない単位の 2 つ）。 */
 let plainOrders: number[] = []
 let roadmapUnits: Json[]
 let build: { status: number | null; out: string }
@@ -55,7 +39,6 @@ const run = (script: string) => {
   return { status: r.status, out: `${r.stdout}\n${r.stderr}` }
 }
 
-/** 写しの中の JSON で、from と等しい文字列と鍵をすべて to に置き換える。 */
 function renameEverywhere(dir: string, from: string, to: string) {
   const walk = (v: unknown): unknown => {
     if (typeof v === 'string') return v === from ? to : v
@@ -81,7 +64,6 @@ const unitOf = (order: number) => {
   return u
 }
 
-/** 投入データの中の、その名前の論点（名前は元の文字のまま入るはずなので名前で引く）。 */
 const datasetOf = (term: string) => {
   const t = dataset.filter((x) => x.term === term)
   expect(t, `投入データに名前「${term}」の論点がちょうど 1 つない`).toHaveLength(1)
@@ -91,7 +73,6 @@ const datasetOf = (term: string) => {
 beforeAll(async () => {
   ws = fs.mkdtempSync(path.join(tmpdir(), 'uc009-subtitle-'))
   fs.cpSync(path.join(ROOT, 'data', LEARNING), path.join(ws, 'data', LEARNING), { recursive: true })
-  // 教材の図は作業場の public の下から読まれる（無いと組み立てが止まる）
   const figures = path.join(ROOT, 'public', 'figures', 'materials', LEARNING)
   if (fs.existsSync(figures))
     fs.cpSync(figures, path.join(ws, 'public', 'figures', 'materials', LEARNING), { recursive: true })
@@ -178,7 +159,6 @@ async function get(p: string) {
   return JSON.parse(text) as Json
 }
 
-/** 並びの応答の中の、その名前の単位。 */
 async function listed(term: string) {
   const body = await get('/api/topics')
   const t = (body.topics as Json[]).filter((x) => x.term === term)

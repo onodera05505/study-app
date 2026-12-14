@@ -6,15 +6,10 @@ import {
   type Run, type Ws,
 } from './UC-028_fixture'
 
-/** UC-028 単元の読み物の図を PNG に描くとき、図の中の script を走らせず、図のファイルの外の資源を取りに行かない（REQ-500）。
- *  観測するのは、手元に立てた HTTP の受け口が受けた要求と、描いた PNG の中央の画素だけ。
- *  図はどれも中央が白で、script が走るか外の資源が読まれると全面が黒で覆われる。 */
-
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 })
 
 const OUT = 'readings/ip_21'
 
-/** 中央を白で塗った 200×100 の図。 */
 const isolatedSvg = (inner: string, attrs = '') =>
   `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="100" viewBox="0 0 200 100"${attrs}>` +
   `<rect id="bg" width="200" height="100" fill="#ffffff"/>${inner}</svg>\n`
@@ -25,7 +20,6 @@ describe('UC-028 図の中の script を走らせず、図のファイルの外�
   const hits: string[] = []
   let ws: Ws
   let r: Run
-  /** 図の番号 → 図の中身と、その図だけが外へ出しうる要求の前置き。 */
   const variants: { kind: 'script' | 'outside'; label: string; prefix: string; svg: () => string; extra?: Record<string, Uint8Array> }[] = [
     { kind: 'script', label: 'script 要素が図を黒で覆い、外へ要求を出す', prefix: '/s1', svg: () => isolatedSvg(
       `<script type="text/javascript"><![CDATA[document.getElementById('bg').setAttribute('fill','#000000');fetch('${base}/s1-fetch');new Image().src='${base}/s1-image.png';]]></script>`) },
@@ -67,7 +61,6 @@ describe('UC-028 図の中の script を走らせず、図のファイルの外�
     cleanWorkspaces()
   })
 
-  /** 図が PNG に描かれ、中央の画素が白のまま（script も外の資源も描いていない）で、その図の要求が受け口に届いていない。 */
   function expectUntouched(i: number) {
     const v = variants[i]
     expect(r.status, `${r.stdout}\n${r.stderr}`).toBe(0)

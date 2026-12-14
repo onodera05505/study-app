@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/** 論点の教材の画面（src/client/pages/TopicDetail.tsx）の、出題回数の印と前提の論点への導線（UC-002）。
- *  本物の React で描く。
- *
- *  サーバの応答は fetch を偽物にして与える（形と値は contract.yaml の getTopicDetail の examples.ok）。
- *  学びの種類は資格対策。出題回数の印は BR-051 の ★ で読む。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -97,7 +91,6 @@ async function draw(body: unknown) {
   })
 }
 
-/** 画面に出た出題回数の印の段（★ の連なりの最長。無ければ 0）。 */
 const tierIn = (t: string) => Math.max(0, ...(t.match(/★+/g) ?? []).map((s) => s.length))
 
 beforeAll(() => {
@@ -122,7 +115,6 @@ afterEach(async () => {
 describe('論点の教材の出題回数の印（UC-002）', () => {
   // @covers REQ-478#mark-on-material
   it('論点の教材の画面に、論点の出題頻度とともに印の段の数だけ ★ を添え、段の無い論点には添えない', async () => {
-    // 前提の論点・他の論点を持たせず、画面に出る ★ を論点自身の印だけにする
     for (const [questionCount, frequencyTier] of [
       [9, 3],
       [2, 2],
@@ -140,7 +132,6 @@ describe('論点の教材の出題回数の印（UC-002）', () => {
 describe('前提の論点への導線（UC-002）', () => {
   // @covers REQ-479#prerequisite-links
   it('前提の論点を、教材とともに、渡された順に名前つきで、その論点の教材へ移る導線として示す', async () => {
-    // 渡された順（単元の構成に書かれた順）は ID の順とも名前の順とも違う
     const prerequisites = [
       { id: 425, term: 'ハッシュ関数', questionCount: 3, frequencyTier: 3 },
       { id: 419, term: '共通鍵暗号方式', questionCount: 7, frequencyTier: 3 },
@@ -164,12 +155,10 @@ describe('前提の論点への導線（UC-002）', () => {
 describe('同じまとまりの他の論点が無いとき（UC-002）', () => {
   // @covers REQ-023#no-siblings-no-section
   it('他の論点が無い論点では、他の論点の欄を示さない', async () => {
-    // 他の論点がある論点では、その名前と行き先が出ることを先に確かめ、無いことの照合が空振りしないようにする
     const sibling = { id: 421, term: 'ディジタル署名', questionCount: 6, frequencyTier: 3 }
     await draw(detail({ siblings: [sibling] }))
     expect(text()).toContain(sibling.term)
     expect(anchors().some((a) => a.getAttribute('href') === `/topics/${sibling.id}`)).toBe(true)
-    // 他の論点が無い論点
     await draw(detail({ siblings: [] }))
     expect(text(), '教材が示されていない').toContain(EXPLANATION)
     expect(text(), '他の論点が無いのに他の論点の名前が出ている').not.toContain(sibling.term)
@@ -183,7 +172,6 @@ describe('同じまとまりの他の論点が無いとき（UC-002）', () => {
 describe('前提の論点を持たない論点（UC-002）', () => {
   // @covers REQ-479#no-prerequisites-no-section
   it('前提の論点を持たない論点では、教材を示し、前提の論点の欄を示さない', async () => {
-    // 前提の論点を持つ論点では欄が出ること（「前提の論点」の語）を先に確かめ、語の照合が空振りしないようにする
     await draw(detail({ prerequisites: [{ id: 419, term: '共通鍵暗号方式', questionCount: 7, frequencyTier: 3 }] }))
     expect(text(), '前提の論点を持つ論点に「前提の論点」の欄が無い').toContain('前提の論点')
     await draw(detail({ prerequisites: [] }))

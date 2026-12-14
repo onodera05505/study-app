@@ -2,9 +2,6 @@ import { spawnSync } from 'node:child_process'
 import { afterAll, describe, expect, it } from 'vitest'
 import { HOOKS, executable, gitConfig, makeClone, removeTemps, runInstall, userConfig } from './UC-043_fixture.local'
 
-/** UC-043 コミットの件名の検査を入れる道具（installGithooks ＝ `bash scripts/install_githooks.sh`）の境界。
- *  一時の置き場に git init した別のクローン（UC-043_fixture.local.ts）で回し、作業ツリーと本体の git の設定には触らない。 */
-
 afterAll(async () => {
   await removeTemps()
 })

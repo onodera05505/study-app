@@ -1,12 +1,4 @@
 // @vitest-environment jsdom
-/** ロードマップの画面（src/client/pages/Roadmap.tsx）の、単位の行の示し方と先頭の導線。UC-009
- *
- *  対象は読み込み時に決まる（VITE_EXAM）ので、描くたびに差し替えて読み込み直す。
- *  ロードマップ型ではロードマップが `/topics` に載る。日で束ねる学びの手本は itc、章で束ねて印を持つ学びの手本は eng。
- *  回の語・印の語は登録簿 src/shared/targets.json、段階の名前は src/client/lib/api.ts の STATUS_LABEL が正本（BR-045）。
- *  論点の並びの項目は UC-002 の契約 listTopics の形（subtitle・round・roundLabel・tier を含む）。
- *  理解度は 1=未理解・2=やや理解・3=理解、記録なしは null。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import targets from '../../src/shared/targets.json'
 import { STATUS_LABEL, setLastTopic } from '../../src/client/lib/api'
@@ -23,7 +15,6 @@ const tierLabel = (level: number) => {
   return t.label
 }
 
-/** 段階の名前（BR-045 の正本から読む）。 */
 const stageName = (status: number) => {
   const v = (STATUS_LABEL as unknown as Record<number, unknown>)[status]
   if (typeof v !== 'string' || !v) throw new Error(`STATUS_LABEL に段階 ${status} の名前が無い`)
@@ -31,7 +22,6 @@ const stageName = (status: number) => {
 }
 const STAGES = [1, 2, 3]
 
-/** 日で束ねる学び（itc）の単位。1 日 3 単位（登録簿の値）で属する日を決める。 */
 const unit = (n: number, status: number | null, subtitle: string | null = null, term = `単位 ${n} の名前`): Unit => {
   const day = Math.ceil(n / 3)
   return {
@@ -54,8 +44,6 @@ const unit = (n: number, status: number | null, subtitle: string | null = null, 
 const SUB2 = '二つ目の単位に添える言葉'
 const PAREN_TERM = '単位 4 の名前（括弧の中も名前）'
 
-/** 7 単位。1〜3 が理解。最初の未理解は 4 番（括弧書きを含む名前・副題なし）。2 番だけ副題を持つ。
- *  3 日目は 1 単位だけ。status は 1・2・3・null をすべて含む。 */
 const UNITS: Unit[] = [
   unit(1, 3),
   unit(2, 3, SUB2),
@@ -82,7 +70,6 @@ const ME = {
   visits: { today: '2026-09-29', streak: 13, longest: 13, total: 13 },
 }
 
-/** 章で束ねて印を持つ学び（eng）の章。章の名前に数字を入れない。 */
 const CHAPTERS = [
   { round: 'eng-c01', no: 1, name: '甲の章' },
   { round: 'eng-c02', no: 2, name: '乙の章' },
@@ -117,7 +104,6 @@ const chapterUnit = (
   }
 }
 
-/** 章ごとに単位の数が違う（2・4・1）。印は登録簿の段を巡る。303 が副題を持つ。 */
 const ENG_UNITS: Unit[] = [
   chapterUnit(301, 1, 1, TIERS[0].level, 3),
   chapterUnit(302, 2, 1, TIERS[TIERS.length - 1].level, 3),
@@ -155,11 +141,9 @@ const ENG_EXAMS = {
 
 const ENG_ME = { ...ME, topics: { total: 8, understood: 3, partly: 1 } }
 
-/** 回の見出しの形（登録簿の語の形。REQ-279）。 */
 const DAY_HEADINGS = ['1 日目', '2 日目', '3 日目']
 const CHAPTER_HEADINGS = CHAPTERS.map((c) => `第 ${c.no} 章`)
 
-/** 回ごとの確認の入口の語（登録簿の語。REQ-280）。 */
 const ROUND_WORD = /この(日|章)の確認/
 
 function stubApi(opts: { target?: Target; units?: Unit[] } = {}) {
@@ -178,7 +162,6 @@ function stubApi(opts: { target?: Target; units?: Unit[] } = {}) {
 
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim()
 
-/** 読み上げで得られる文字。aria-hidden="true" と hidden の部分木は読まず、aria-label を持つ要素はその値で読む。 */
 function spoken(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
   if (!(node instanceof Element)) return ''
@@ -188,7 +171,6 @@ function spoken(node: Node): string {
   return [...node.childNodes].map(spoken).join('')
 }
 
-/** 畳まれた details の中身（summary 以外）か。 */
 const insideClosedDetails = (n: Node) => {
   const el = n instanceof Element ? n : n.parentElement
   const d = el?.closest('details')
@@ -221,7 +203,6 @@ async function drawRoadmap(target: Target = 'itc') {
     )
   })
   const headings = target === 'eng' ? CHAPTER_HEADINGS : DAY_HEADINGS
-  /** 文書の順で最初に回の見出しの語が出る文字の節（畳まれた中身は除く）。 */
   const headingNode = (k: number) => {
     const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT)
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -233,12 +214,10 @@ async function drawRoadmap(target: Target = 'itc') {
   const before = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
   const topicLinks = () =>
     [...host.querySelectorAll('a')].filter((a) => /^\/topics\/\d+$/.test(a.getAttribute('href') ?? ''))
-  /** 最初の回の見出しより前にある、論点へ移る導線。 */
   const headLinks = () => {
     const first = headingNode(0)
     return topicLinks().filter((a) => before(a, first))
   }
-  /** 並びの中の単位 id の導線（最初の回の見出しより後ろの最後の出現。補足の別枠も含む）。 */
   const unitLink = (id: number) => {
     const first = headingNode(0)
     const found = topicLinks().filter((a) => a.getAttribute('href') === `/topics/${id}` && before(first, a))
@@ -246,7 +225,6 @@ async function drawRoadmap(target: Target = 'itc') {
     if (!a) throw new Error(`単位 ${id} への導線が並びに無い`)
     return a
   }
-  /** 単位の行。一覧の 1 項目（li・tr・role="listitem"）、無ければ単位の導線そのもの。 */
   const row = (id: number) => {
     const a = unitLink(id)
     return (a.closest('li, tr, [role="listitem"]') ?? a) as HTMLElement
@@ -283,7 +261,6 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-/** 行の中で、文字がちょうど text の要素。 */
 const elementExactly = (row: HTMLElement, text: string) =>
   [row, ...row.querySelectorAll<HTMLElement>('*')].filter((el) => norm(el.textContent) === norm(text))
 
@@ -331,7 +308,6 @@ describe('単位の名前と副題（UC-009）', () => {
   })
 })
 
-/** 学び方の説明の開く操作（summary か aria-expanded を持つ操作で、学び方の説明の語を持つもの）。 */
 function guideToggle(host: HTMLElement) {
   const cands = [...host.querySelectorAll<HTMLElement>('summary, [aria-expanded]')].filter((el) =>
     `${el.textContent ?? ''} ${el.getAttribute('aria-label') ?? ''}`.includes('学び方'),
@@ -341,7 +317,6 @@ function guideToggle(host: HTMLElement) {
 }
 const isOpen = (t: HTMLElement) =>
   t.tagName === 'SUMMARY' ? !!t.closest('details')?.open : t.getAttribute('aria-expanded') === 'true'
-/** 説明の中身の文字（details なら summary を除いた文字、aria-controls なら指す要素の文字）。 */
 function guideBody(host: HTMLElement, t: HTMLElement): string | null {
   if (t.tagName === 'SUMMARY') {
     const d = t.closest('details')!
@@ -417,7 +392,6 @@ describe('回の見出しの語を単位に繰り返さない（UC-009）', () =
 })
 
 describe('回ごとの確認の入口の位置（UC-009）', () => {
-  /** 回 k の入口が、その回の最後の単位より後ろ、次の回の最初の単位より前にあるか。 */
   const check = (v: View, units: Unit[], rounds: string[]) => {
     const entries = v.entries()
     expect(entries, '回ごとの確認の入口が回の数だけ無い').toHaveLength(rounds.length)
@@ -444,7 +418,6 @@ describe('回ごとの確認の入口の位置（UC-009）', () => {
   })
 })
 
-/** その段階の名前が出ていて、自分の名前の一部でないほかの段階の名前が出ていないか。 */
 const expectStage = (spokenText: string, status: number, where: string) => {
   const mine = stageName(status)
   expect(spokenText, `${where}: 段階の名前「${mine}」が読み上げで得られない`).toContain(mine)

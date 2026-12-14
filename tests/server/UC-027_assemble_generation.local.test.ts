@@ -1,15 +1,3 @@
-/** UC-027 書き直した世代の教材と単元の構成を配る本文に組み立てる。契約の入口 5 つ（buildSeed・attachMaterialFigures・
- *  checkFigureSpecs・checkRender・verifySeedRemote）を、資格対策の学び（ip）の写しを置いた一時の作業場を cwd にしたコマンドとして呼ぶ。
- *
- *  仕込み（UC-027_fixture.local.ts）: 写しの書き直した世代と単元の構成を消したうえで、論点の数が 6〜16 の単元から 2 つを選んで単元の構成を書き、
- *  1 つ目の単元の、図を 2 枚以上持ち前の世代の detail に見出しがある論点 2 つ（R1・R2）と、前の世代の教材を消した論点（R3）を
- *  書き直した世代に書く。前の世代の論点は、最も新しい前の世代が v3 の論点（Q1）、v3 から消して v2 が最も新しくなった論点（Q2）、
- *  v3 の中で後のファイルにもう 1 つ教材を足した論点（Q3）を使う。本文の先頭に世代ごとの目印を置き、配る本文がどの世代から来たかを見分ける。
- *
- *  観測: 終了コード・出力（契約の response か ToolError の形の JSON）、書かれた投入の SQL を migrations を当てた SQLite に流した結果。
- *  配る本文は getTopicDetail（HTTP）で見る。単元の構成は一覧と論点の応答の欄の API 側がまだ無いので、表を SELECT で見る。
- *  流したあとの DB との突き合わせは、wrangler だけを SQLite ファイルに流す偽物に差し替える。 */
-
 import fs from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
@@ -61,10 +49,7 @@ const LATER_FILE = '目印-後のファイル'
 
 const ok = (r: Run, label: string) => expect(r.status, `${label} が終了 0 で終わらない:\n${r.out}`).toBe(0)
 const svgPath = (ws: Ws, topicId: number, figId: number) => ws.abs(`public/figures/materials/${ws.learning}/${topicId}-${figId}.svg`)
-/** 図の仕様書の門の表の {where} の形。 */
 const where = (topicId: number, figId: number) => `[${topicId}.json] 論点 ${topicId} 図 ${figId}`
-
-/* ---------- 共有の仕込み（書き直した世代と単元の構成がある学び） ---------- */
 
 let ws: Ws
 let cat: Catalog
@@ -78,15 +63,10 @@ let R3 = 0
 let Q1 = 0
 let Q2 = 0
 let Q3 = 0
-/** 書き直した世代の論点ごとに、図の id と差し込み位置。 */
 const rewrittenFigs = new Map<number, { id: number; after: string }[]>()
-/** 書き直した世代の束のファイルの、図を差し込む前の中身。 */
 const pristineBundles = new Map<string, Json>()
-/** 単元の構成が 1 つも無く、書き直した世代も無いときの投入。 */
 let baseline: { run: Run; sql: string; d1: D1Database | null; error: string }
-/** 図を差し込み、組み立てた投入。 */
 let assembled: { attach: Run; run: Run; sql: string; d1: D1Database | null; error: string }
-/** 書き直した世代に置き換わる論点の、前の世代の detail の見出し。 */
 const previousHeadings = new Map<number, string[]>()
 
 const hasFigures = (id: number, min: number) => {
@@ -113,7 +93,6 @@ const sqlOf = (s: { sql: string; error: string }) => {
   return s.sql
 }
 
-/** 学びの置き場の教材の世代と図の仕様と seed.sql を写しておき、f のあとに元へ戻す。 */
 async function restoring<T>(f: () => T | Promise<T>): Promise<T> {
   const saved = new Map<string, string>()
   for (const dir of [...PREVIOUS, REWRITTEN, 'material_figures', 'unit_plans']) {
@@ -169,7 +148,6 @@ beforeAll(async () => {
   const base = buildSeed(ws)
   baseline = { run: base, ...(await load(base)) }
 
-  // 書き直した世代と単元の構成を書く。R3 は前の世代の教材を消し、書き直した世代にだけ教材がある論点にする
   for (const g of PREVIOUS) editEntries(ws, g, R3, () => 'remove')
   const r3Spec = figureSpec(ws, R3)
   if (r3Spec) {
@@ -217,7 +195,6 @@ const UNIT_ORDER: Record<(typeof UNIT_TABLES)[number], string> = {
 const unitRows = (d1: D1Database) =>
   Object.fromEntries(UNIT_TABLES.map((t) => [t, rows(d1, `SELECT * FROM ${t} ORDER BY ${UNIT_ORDER[t]}`)]))
 
-/** 単元の構成から作るはずの行。 */
 function expectedUnitRows(plans: Json[]) {
   const sorted = [...plans].sort((x, y) => x.unit_no - y.unit_no)
   return {
@@ -235,8 +212,6 @@ function expectedUnitRows(plans: Json[]) {
       .sort((x, y) => x.topic_id - y.topic_id || x.prerequisite_topic_id - y.prerequisite_topic_id),
   }
 }
-
-/* ---------- REQ-467 ---------- */
 
 describe('教材の世代を古い順に重ね、論点ごとに最も新しい教材を配る本文にする（UC-027）', () => {
   // @covers REQ-467#rewritten-topic
@@ -276,8 +251,6 @@ describe('教材の世代を古い順に重ね、論点ごとに最も新しい�
     expect(text, `論点 ${Q3} に前のファイルの教材が混ざっている`).not.toContain(mark(V3, Q3))
   })
 })
-
-/* ---------- REQ-468 ---------- */
 
 describe('単元の構成を投入に含め、単元の構成を持つ表を今の構成の行だけに入れ替える（UC-027）', () => {
   // @covers REQ-468#overview
@@ -344,8 +317,6 @@ describe('単元の構成を投入に含め、単元の構成を持つ表を今�
   })
 })
 
-/* ---------- REQ-469 ---------- */
-
 describe('止める理由に当たる単元の構成があれば投入を書き出さずに止める（UC-027）', () => {
   const SENTINEL = '-- 前の投入（組み立てが止まったら書き換わらない）\n'
   let stopWs: Ws
@@ -358,7 +329,6 @@ describe('止める理由に当たる単元の構成があれば投入を書き�
     good = planFor(stopCat, units[0][0])
     bad = planFor(stopCat, units[1][0])
   })
-  /** 止める理由の無い単元の構成と、書き換えた単元の構成を置いて組み立てる。 */
   function buildWith(target: Ws, edited: Json | string, data = target.data) {
     target.remove(`${data}/unit_plans`)
     target.writeJson(`${data}/unit_plans/${String(good.unit_no).padStart(2, '0')}.json`, good)
@@ -423,8 +393,6 @@ describe('止める理由に当たる単元の構成があれば投入を書き�
   })
 })
 
-/* ---------- REQ-470 ---------- */
-
 describe('図の仕様に無い図の行を残さず、書き直した世代の論点の図を差し込み位置に入れ、前の世代の論点の図の置き方は変えない（UC-027）', () => {
   // @covers REQ-470#rewritten-after-explanation
   it('書き直した世代から選んだ論点の、差し込み位置が explanation の図は、配る本文の explanation に 1 回だけ入り detail には入らない', async () => {
@@ -463,13 +431,8 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
     for (const id of [R1, R2]) expect(placement(await detailIn(again, id)), `論点 ${id}`).toEqual(first.get(id))
   })
 
-  /* 図の仕様に無い図の行と、前の世代の論点の図の置き方は、この describe の仕込みで自分で作る（写しの実データの中身に寄らない）。
-   *  前の世代の論点 P: v3 の教材を 1 つだけ持つ論点の図の仕様を、写しの図 1 枚を型にした 3 枚（id 91〜93）に置き換え、
-   *  v3 の本文の図の行を消してから、図の仕様の差し込み位置と違う置き方（explanation に 92、最初の見出しの節に 93・91 の順）で図の行を書く。
-   *  図の仕様に無い図の行: 画像だけを置いた id 94 の図の行を、P の v3 の本文と R1 の書き直した世代の本文の explanation と detail に書く。 */
   const P_FIGS = [91, 92, 93] as const
   const STRAY = 94
-  /** 図の説明文に角かっこを含む図。図の仕様にある図（BRACKET_FIG）と、図の仕様に無い図の行（BRACKET_STRAY）。 */
   const BRACKET_FIG = 95
   const BRACKET_STRAY = 96
   const BRACKET_CAPTION = '根を A[1] に置き、子の添字を線の上の式（左が 2i、右が 2i＋1）で決めています。'
@@ -488,7 +451,6 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
   const figLine = (id: number, figId: number) => `![図${figId}の説明です。](/figures/materials/${ws.learning}/${id}-${figId}.svg)`
   const bracketLine = (id: number, figId: number) => `![${BRACKET_CAPTION}](/figures/materials/${ws.learning}/${id}-${figId}.svg)`
   const figPath = (id: number, figId: number) => `/figures/materials/${ws.learning}/${id}-${figId}.svg`
-  /** 本文の図の行の置き場を、行の末尾の `](指す先)` で読む（図の説明文の中の角かっこに左右されない）。 */
   const linePlacement = (body: { explanation?: string | null; detail?: string | null }) => {
     const out: [string, string, string][] = []
     const scan = (text: string | null | undefined, first: string) => {
@@ -506,13 +468,11 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
   const linesOf = async (s: Loaded, id: number, figId: number) =>
     linePlacement(await detailIn(s, id)).filter(([, p]) => p === figPath(id, figId))
   const isFigLineOf = (line: string, id: number) => new RegExp(`\\]\\(/figures/materials/${ws.learning}/${id}-\\d+\\.svg\\)`).test(line)
-  /** 本文から、その論点の図の行を消す。 */
   const stripFigLines = (text: string | null | undefined, id: number) =>
     String(text ?? '')
       .split('\n')
       .filter((l) => !isFigLineOf(l, id))
       .join('\n')
-  /** detail のその見出しの行の直後に、図の行を並べて入れる。 */
   const underHeading = (detail: string, heading: string, lines: string[]) => {
     const ls = detail.split('\n')
     const at = ls.findIndex((l) => l.trim() === heading)
@@ -678,12 +638,6 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
     ).toEqual([rewrittenHeading(R1, '甲')])
   })
 
-  /* 行頭に空白のある図の行は、この describe の中の仕込みで自分で作る（上の仕込みとは別の図の id を使い、終わったら元に戻す）。
-   *  書き直した世代の論点 R1: 図の仕様に、説明文に角かっこを含む図 INDENT_FIG（差し込み位置は見出し甲）を足し、書き直した世代の本文の
-   *  見出し甲の節に、その図の行を行頭に半角の空白 2 つを付けて先に書いておく。
-   *  前の世代の論点 IP: 図の仕様を図 INDENT_FIG 1 枚（差し込み位置は最初の見出し）に置き換え、v3 の本文の図の行を消してから、最初の見出しの節に
-   *  その図の行を行頭に半角の空白 2 つを付けて書く。
-   *  図の仕様に無い図の行: 画像だけを置いた図の行を、行頭の空白の種類（半角の空白・タブ・全角の空白）ごとに、R1 と IP の explanation と detail に書く。 */
   describe('行頭に空白のある図の行', () => {
     const INDENT_FIG = 97
     const INDENTS = [
@@ -812,10 +766,6 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
     })
   })
 
-  /* 指す先に制御文字を含む図の行は、この describe の中の仕込みで自分で作る（終わったら元に戻す）。
-   *  画面は指す先の中の U+0085 と U+001C〜U+001F を空白と読まず、その行を図として出す（REQ-004）ので、その行は図の行。
-   *  図の仕様に無い図の行: 字ごとに別の図の id で、指す先の途中にその字を入れた図の行を、R1 の書き直した世代の本文と CP の v3 の本文の
-   *  explanation と detail（最初の見出しの節）に書き、その指す先に画像を置く。 */
   describe('指す先に制御文字を含む図の行', () => {
     const CONTROLS = [
       { name: 'U+0085', ch: '\u0085', figId: 101 },
@@ -830,7 +780,6 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
     const ctrlLine = (id: number, figId: number, ch: string) =>
       `![${caption(id, figId)}](/figures/materials/${ws.learning}/${ctrlRel(id, figId, ch)})`
     const ctrlLines = (id: number) => CONTROLS.map((k) => ctrlLine(id, k.figId, k.ch))
-    /** 本文の行のうち、その図の説明文か指す先を含む行を、置き場の節とともに返す（行が途中で切られても、残った片を拾う）。 */
     const ctrlLeft = (body: { explanation?: string | null; detail?: string | null }, id: number, figId: number, ch: string) => {
       const out: string[] = []
       const scan = (text: string | null | undefined, first: string) => {
@@ -913,9 +862,6 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
     })
   })
 
-  /* 図の仕様のファイルが無い論点の図の行は、この describe の中の仕込みで自分で作る（終わったら元に戻す）。
-   *  書き直した世代の論点 R3 と、v3 の教材を 1 つだけ持つ前の世代の論点 NP の図の仕様のファイルを消し、画像だけを置いた図の行を
-   *  explanation の末尾（NOFILE_FIGS の 1 枚目）と最初の見出しの節（2 枚目）に書く。 */
   describe('図の仕様のファイルが無い論点の図の行', () => {
     const NOFILE_FIGS = [141, 142] as const
     let NP = 0
@@ -988,13 +934,6 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
     })
   })
 
-  /* 置き場の中の位置と並びは、この describe の中の仕込みで自分で作る（図の id は 111〜132。終わったら元に戻す）。
-   *  書き直した世代の本文は、短い説明（explanation）が本文 3 段落、詳しい解説（detail）が見出し甲の節（2 段落と箇条。後に見出し乙がある）と
-   *  見出し乙の節（2 段落。後に見出しが無い）。空行は画面に出ないので、行の並びは空でない行で読む。
-   *  新しく差し込む論点 F: 図の行の無い本文に、図の仕様の 9 枚（F_SPEC。置き場ごとに 3 枚で、並びは id の昇順・降順のどちらとも違う）を差し込む。
-   *  既に図の行がある論点 E: 図の仕様の 13 枚（E_SPEC）の図の行を、差し込む前の本文の、決まった置き場でない所に書いておく
-   *  （差し込み位置の中の末尾でない所に 121・122、別の置き場に 123〜125、差し込み位置の末尾に図の仕様とも id の昇順・降順とも違う並びで
-   *  explanation に 128・120・129 と見出し乙に 126・130・127、図の仕様と違う説明文の行で 131、同じ行を 2 行で 132）。 */
   describe('置き場の中の位置と、同じ差し込み位置の図の並び', () => {
     type Place = 'explanation' | '甲' | '乙'
     const F_SPEC: readonly (readonly [number, Place])[] = [
@@ -1023,7 +962,6 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
       [131, 'explanation'],
       [132, '甲'],
     ]
-    /** 図の仕様と違う説明文で既にある図と、同じ行が 2 行既にある図。 */
     const STALE_FIG = 131
     const DUP_FIG = 132
     let F = 0
@@ -1038,12 +976,10 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
       afterAgain: Loaded
     }
     const sectionOf = (id: number, place: Place) => (place === 'explanation' ? 'explanation' : rewrittenHeading(id, place))
-    /** 図の仕様で、その置き場を差し込み位置にする図を、図の仕様に並ぶ順に。 */
     const specOrder = (spec: typeof F_SPEC, place: Place) => spec.filter(([, p]) => p === place).map(([figId]) => `図${figId}`)
     const sorted = (kinds: string[]) => [...kinds].sort()
 
     type Layout = [section: string, kind: string][]
-    /** 本文の空でない行を、見出しの行を除いて、置き場（explanation か直前の見出し）と種類（その論点の図の行は「図<id>」、ほかは「本文」）で上から並べる。 */
     const layoutOf = (body: { explanation?: string | null; detail?: string | null }, id: number): Layout => {
       const out: Layout = []
       const fig = new RegExp(`^\\s*!\\[.*\\]\\(/figures/materials/${ws.learning}/${id}-(\\d+)\\.svg\\)\\s*$`)
@@ -1067,7 +1003,6 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
     const kindsIn = (layout: Layout, section: string) => layout.filter(([sec]) => sec === section).map(([, kind]) => kind)
     const figsIn = (layout: Layout, section: string) => kindsIn(layout, section).filter((k) => k !== '本文')
     const sectionsOf = (layout: Layout, figId: number) => layout.filter(([, kind]) => kind === `図${figId}`).map(([sec]) => sec)
-    /** その置き場が、本文の行（1 行以上）のあと、図の仕様でそこを差し込み位置にする図の行だけ（1 枚につき 1 行。並びは問わない）で終わる。 */
     const expectFiguresAtEnd = (layout: Layout, id: number, spec: typeof F_SPEC, place: Place) => {
       const kinds = kindsIn(layout, sectionOf(id, place))
       const want = sorted(specOrder(spec, place))
@@ -1167,7 +1102,6 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
       ok(placed.attach, '図の差し込み')
       ok(placed.run, '投入の組み立て')
     }
-    /** 差し込む前の配る本文の論点 E の行の並び（仕込みが書いたとおりか）。 */
     const expectMisplacedBefore = async () => {
       const before = await layoutIn(placed.before, E)
       expect(bodyText(await detailIn(placed.before, E)), `仕込み: 論点 ${E} が書き直した世代の教材でない`).toContain(mark(REWRITTEN, E))
@@ -1319,10 +1253,7 @@ describe('図の仕様に無い図の行を残さず、書き直した世代の�
   })
 })
 
-/* ---------- REQ-471 ---------- */
-
 describe('差し込み位置の確認・図の差し込み・描画の検査は配る本文と同じ選び方で世代を選ぶ（UC-027）', () => {
-  /** 図の仕様の 1 枚の差し込み位置を書き換えて確かめる。 */
   async function checkWithAfter(id: number, after: string) {
     return restoring(() => {
       const spec = figureSpec(ws, id)!
@@ -1369,7 +1300,6 @@ describe('差し込み位置の確認・図の差し込み・描画の検査は�
     }
   })
 
-  /** 論点の、その世代の教材の detail の末尾に、実在しない画像を指す図の行を足して描画の検査をかける。 */
   const renderWithMissingImage = (id: number, gen: string) =>
     restoring(() => {
       editEntries(ws, gen, id, (m) => {
@@ -1405,8 +1335,6 @@ describe('差し込み位置の確認・図の差し込み・描画の検査は�
   })
 })
 
-/* ---------- REQ-472 ---------- */
-
 describe('単元の構成が 1 つも無いあいだは、投入で単元の構成を持つ表に触れない（UC-027）', () => {
   // @covers REQ-472#no-rows-inserted
   it('単元の構成が 1 つも無い学びの投入を空の DB に流すと、単元の構成を持つ表はどれも空のまま', () => {
@@ -1428,7 +1356,6 @@ describe('単元の構成が 1 つも無いあいだは、投入で単元の構�
   it('単元の構成が 1 つも無く論点を 1 つ減らした学びの投入を、単元の構成の行を持つ DB に流すと、減った論点に結ばれた行（まとまりへの所属・前提）だけが無くなり、他の行は残る', async () => {
     const d1 = await loadSeed(sqlOf(assembled))
     const before = unitRows(d1)
-    // 学ぶ順で 1 番目の論点は、まとまりに属し、3 番目と 4 番目の論点の前提でもある
     const gone = learningOrder(planA)[0]
     const linked = (r: Json) => r.topic_id === gone || r.prerequisite_topic_id === gone
     expect(before.unit_group_topics.filter(linked).length, '仕込み: 減らす論点がまとまりに属していない').toBe(1)
@@ -1461,8 +1388,6 @@ describe('単元の構成が 1 つも無いあいだは、投入で単元の構�
     })
   })
 })
-
-/* ---------- REQ-487 ---------- */
 
 describe('登録簿に無い学びか置き場の無い学びは、何も書き出さずに断る（UC-027）', () => {
   const SENTINEL = '-- 前の投入\n'
@@ -1509,10 +1434,7 @@ describe('登録簿に無い学びか置き場の無い学びは、何も書き�
   })
 })
 
-/* ---------- REQ-488 ---------- */
-
 describe('置けない図は差し込まず、論点と図と理由を問題として示して失敗で終える（UC-027）', () => {
-  /** 書き直した世代の束を図を差し込む前の中身に戻し、edit を当ててから --only の論点だけに図を差し込む。 */
   const attachAfter = (id: number, edit: () => void) =>
     restoring(() => {
       for (const [rel, body] of pristineBundles) ws.writeJson(rel, body)
@@ -1591,10 +1513,7 @@ describe('置けない図は差し込まず、論点と図と理由を問題と�
   })
 })
 
-/* ---------- REQ-489 ---------- */
-
 describe('流したあとの DB を投入と突き合わせ、単元の構成を持つ表は投入が書くときだけ行の数を比べる（UC-027）', () => {
-  /** 投入を作業場に書き出し、その投入を流した DB を作る。 */
   function prepared(name: string, seed: string, alter?: (db: import('node:sqlite').DatabaseSync) => void) {
     ws.writeText(`${name}.sql`, seed)
     const db = seededDbFile(ws, name, seed)

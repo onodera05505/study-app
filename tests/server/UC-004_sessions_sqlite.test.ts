@@ -1,10 +1,3 @@
-/** UC-004 テストの経路の、書き込みの成否と読み戻しで決まる振る舞い
- *  （出題の件数の既定・出題の保存の失敗・現在の問題に添えるテストの記録・同じ問題への同時の回答）。
- *
- *  叩くのは契約の操作の入口だけ（UC-004 の startSession ＝ POST /api/sessions、getCurrentQuestion ＝
- *  GET /api/sessions/:id/current、answerQuestion ＝ POST /api/sessions/:id/answer、finishSession ＝
- *  POST /api/sessions/:id/finish）。D1 は migrations を当てた本物の SQLite（sessions_sqlite_fixture.ts）。 */
-
 import { describe, expect, it } from 'vitest'
 import {
   CORRECT,
@@ -30,7 +23,6 @@ const FIELD = 'テクノロジ系'
 const EXAM = '2024r06'
 const REGISTRY = targets as unknown as Record<string, { mockMinutes: number }>
 
-/** 論点ドリルの範囲に count 問の過去問を持つ学び。 */
 async function drillWorld(count: number): Promise<{ w: World; topicId: number; ids: string[] }> {
   const w = await openWorld()
   const ids = seedQuestions(w, EXAM, count, FIELD)
@@ -51,7 +43,6 @@ describe('演習の出題の件数（POST /api/sessions。UC-004）', () => {
   })
 })
 
-/** session_questions への行の追加を、位置 idx の行で失敗させる（実装が 1 行ずつ足しても一括で足しても同じ所で落ちる）。 */
 function failQuestionsAt(w: World, idx: number) {
   w.db.exec(
     `CREATE TRIGGER fail_sq BEFORE INSERT ON session_questions WHEN NEW.idx = ${idx} BEGIN SELECT RAISE(ABORT, '出題の保存に失敗した'); END;`,
@@ -67,7 +58,6 @@ describe('テストを作る途中で出題の保存に失敗したとき（POST
       { label: '模試（回を指定）で 3 問目の出題の保存が落ちる', body: () => ({ kind: 'mock', exam: EXAM }), failAt: 2 },
     ]
     for (const { label, body, failAt } of cases) {
-      // 空振り対策: 仕込みの無い同じ学びでは作れる
       const { w: plain } = await drillWorld(5)
       await startOk(plain, body(plain))
 
@@ -79,7 +69,6 @@ describe('テストを作る途中で出題の保存に失敗したとき（POST
       expect(countOf(w, 'sessions'), `${label}: テストの行が残っている`).toBe(0)
       expect(countOf(w, 'session_questions'), `${label}: 出題の行が残っている`).toBe(0)
 
-      // 残っていないので、進行中のテストに阻まれずに始め直せる
       w.db.exec('DROP TRIGGER fail_sq')
       const again = await (await as(w)).start(body(w))
       expect(again.status, `${label}: 落ちたあとに始め直せない（テストが残っている）`).toBe(201)
@@ -87,7 +76,6 @@ describe('テストを作る途中で出題の保存に失敗したとき（POST
   })
 })
 
-/** 契約 getCurrentQuestion の session が持つ鍵（テストが終わっていてもこの 5 つだけ）。 */
 const SESSION_KEYS = ['id', 'kind', 'questionCount', 'scopeLabel', 'sourceExam']
 
 function expectSessionRecord(session: Record<string, unknown>, created: { id: string; kind: string; scopeLabel: string; questionCount: number }, sourceExam: string | null, label: string) {
@@ -119,7 +107,6 @@ describe('現在の問題の応答に添えるテストの記録（GET /api/sess
 
   // @covers REQ-346#finished-record
   it('終わっているテスト（未回答なし・締めた・時間切れ）の応答に添う記録も、同じ 5 つの鍵だけ', async () => {
-    // 未回答が無い進行中の演習
     const all = await drillWorld(2)
     const a = await startOk(all.w, { kind: 'drill', topicId: all.topicId })
     await answerCurrent(all.w, a.id)
@@ -128,7 +115,6 @@ describe('現在の問題の応答に添えるテストの記録（GET /api/sess
     expect(ac.finished, '未回答なしが終わりとして返らない（この検査の前提）').toBe(true)
     expectSessionRecord(ac.session, a, null, '未回答なし')
 
-    // 締めた演習
     const done = await drillWorld(3)
     const f = await startOk(done.w, { kind: 'drill', topicId: done.topicId })
     expect((await (await as(done.w)).finish(f.id)).status).toBe(200)
@@ -136,7 +122,6 @@ describe('現在の問題の応答に添えるテストの記録（GET /api/sess
     expect(fc.finished, '締めたテストが終わりとして返らない（この検査の前提）').toBe(true)
     expectSessionRecord(fc.session, f, null, '締めた')
 
-    // 残り時間が 0 に達した模試
     const late = await drillWorld(3)
     const m = await startOk(late.w, { kind: 'mock', exam: EXAM })
     const START = 1_759_276_800
@@ -160,7 +145,6 @@ describe('同じ問題への同時の回答（POST /api/sessions/:id/answer。UC
       const created = await startOk(w, body(w))
       const cur = await currentOk(w, created.id)
       const idx = cur.question!.idx
-      // 2 つの要求の D1 への読み書きを 1 回ずつ交互に通す。両方が「まだ答えていない」を読んでから書き込む順になる
       const [first, second] = await interleaved(w, [
         async (view) => (await as(view)).answer(created.id, idx, CORRECT),
         async (view) => (await as(view)).answer(created.id, idx, WRONG),

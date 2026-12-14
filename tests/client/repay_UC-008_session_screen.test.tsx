@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** UC-008 模試（通し受験）の出題の画面（始めた直後の範囲の名前・問題数・制限時間、未回答を残した締めの確かめ）。
- *  fetch を偽物にして本物の React で描く（session.test.tsx の作法）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -66,7 +63,6 @@ const Q = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-/** 模試のテスト（UC-004 の契約 getCurrentQuestion の session は 5 鍵だけ）。 */
 const MOCK = (over: Record<string, unknown> = {}) => ({
   id: 's-1',
   kind: 'mock',
@@ -88,7 +84,6 @@ const CUR = (over: Record<string, unknown> = {}) => ({
 function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   const base: Record<string, Reply> = {
     'GET /api/sessions/s-1/current': { body: CUR() },
-    // 模試の回答の応答は残りの未回答の件数と終わったかだけ（REQ-343）
     'POST /api/sessions/s-1/answer': { body: { remaining: 99, finished: false } },
     'POST /api/sessions/s-1/finish': { body: { ok: true, correct: 1, total: 3 } },
     ...over,

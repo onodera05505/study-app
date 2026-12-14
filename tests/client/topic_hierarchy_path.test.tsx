@@ -1,18 +1,10 @@
 // @vitest-environment jsdom
-/** 論点の画面の階層の道筋（src/client/pages/TopicDetail.tsx）。本物の React で描く。
- *
- *  対象は読み込み時に決まる（VITE_EXAM）ので、描くたびに差し替えて読み込み直す。
- *  資格対策とロードマップ型の対象の集合は登録簿（src/shared/targets.json の kind）だけから作る。
- *  階層の道筋は、用語集の語「階層の道筋」を名前（aria-label か aria-labelledby）に持つ要素で探す。 */
-
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import targets from "../../src/shared/targets.json";
 
 type Over = Record<string, unknown>;
 
-/** 用語集の語。画面の読み上げの名前に使う。 */
 const PATH_NAME = "階層の道筋";
-/** 道筋の起点の画面の名前（用語集の語）。 */
 const ROOT_STOP = "単元の一覧";
 
 const REGISTRY = targets as unknown as Record<string, { kind?: string }>;
@@ -23,7 +15,6 @@ const kindOf = (kind: string) =>
 const EXAM_TARGETS = kindOf("exam");
 const ROADMAP_TARGETS = kindOf("roadmap");
 
-/** 論点の値の変種。分野・単元・論点の名前は互いに含み合わない文字にする。 */
 const TOPICS = [
   {
     id: 231,
@@ -92,7 +83,6 @@ function stubApi(body: Over) {
   });
 }
 
-/** 名前が「階層の道筋」の要素（aria-label か aria-labelledby で名付けたもの）を集める。 */
 function pathElements(host: HTMLElement): HTMLElement[] {
   const all = [
     ...host.querySelectorAll<HTMLElement>("[aria-label], [aria-labelledby]"),
@@ -110,7 +100,6 @@ function pathElements(host: HTMLElement): HTMLElement[] {
   });
 }
 
-/** 対象を差し替えて読み込み直し、論点の画面を描く。 */
 async function drawFor(target: string, topicId: number) {
   vi.stubEnv("VITE_EXAM", target);
   vi.resetModules();
@@ -164,7 +153,6 @@ afterEach(() => {
 });
 
 describe("資格対策の論点の画面の階層の道筋（UC-002）", () => {
-  // 対象が無ければ下の検査が 1 本も作られず空振りになる
   if (!EXAM_TARGETS.length) throw new Error("登録簿に資格対策の対象が無い");
 
   const cases = EXAM_TARGETS.flatMap((target) =>
@@ -197,7 +185,6 @@ describe("資格対策の論点の画面の階層の道筋（UC-002）", () => {
           at[i],
           `道筋で「${stops[i - 1]}」の後に「${stops[i]}」が来ていない（道筋の文字: ${s}）`,
         ).toBeGreaterThan(at[i - 1]);
-      // 選んでいない論点の分野・単元を道筋に出さない
       for (const other of TOPICS.filter((o) => o.id !== t.id)) {
         expect(
           s,
@@ -214,7 +201,6 @@ describe("資格対策の論点の画面の階層の道筋（UC-002）", () => {
 });
 
 describe("ロードマップ型の論点の画面の階層の道筋（UC-009）", () => {
-  // 対象が無ければ下の検査が 1 本も作られず空振りになる
   if (!ROADMAP_TARGETS.length)
     throw new Error("登録簿にロードマップ型の対象が無い");
 

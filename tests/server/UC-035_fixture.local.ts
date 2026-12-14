@@ -1,14 +1,3 @@
-/** UC-035「テストを回して実行の記録を書き出す」のテストの土台。
- *
- *  入口は `CLAUDE.md` の「操作 → 入口」の節: 記録つきの実行は `node tests/support/coverage/run.mjs`、小さな置き場は `TEST_RECORD_ROOT=<置き場>`
- *  （置き場に `scripts/`・`tests/*.test.ts`・`node_modules` へのリンク。記録は `<置き場>/coverage/lcov.info`）、Python の記録の環境の置き場は
- *  `TEST_RECORD_VENV`、子プロセスの生の記録の置き場は子に渡る `NODE_V8_COVERAGE` と `TEST_RECORD_RAW`（その下の `py/`・`sh/`）。
- *  リポジトリ全体は記録つきで回さない（数分かかる）。小さな置き場（recordPlace）を作り、その置き場だけを回す。
- *
- *  置き場の道具（Python・シェル・Node の 3 つ）は、動く関数と動かない関数を持ち、標準出力・標準エラー・終了の状態・書き出すファイルを持つ。
- *  置き場のテストは、道具を置き場の `scripts/` から回す物と、写しの置き場（一時の置き場の `scripts/`）へ写して回す物があり、
- *  道具が出した物を環境変数 `UC035_OBSERVED` のファイルに書く（記録つきと記録なしで同じかを外から比べるため）。 */
-
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
@@ -21,12 +10,10 @@ const RUNNER = join(ROOT, 'tests', 'support', 'coverage', 'run.mjs')
 
 const temps: string[] = []
 
-/** 作った置き場をすべて消す。 */
 export async function removeTemps(): Promise<void> {
   await Promise.all(temps.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 }
 
-/** 置き場の道具。動く関数（used・copied）と動かない関数（unused）を持つ。 */
 export const TOOLS: Record<string, string> = {
   'scripts/uc035_tool.py': [
     'import sys',
@@ -101,11 +88,9 @@ export const TOOLS: Record<string, string> = {
   ].join('\n'),
 }
 
-/** 写しの置き場にだけある道具（写し元に同じファイルが無い）。 */
 export const COPY_ONLY = 'scripts/uc035_only_in_copy.py'
 const COPY_ONLY_BODY = ['def only():', "    print('only in copy')", '', '', "if __name__ == '__main__':", '    only()', ''].join('\n')
 
-/** 置き場のテスト: 道具を回し、出した物を UC035_OBSERVED に書く。 */
 const TOOLS_TEST = `import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -167,10 +152,8 @@ check('一度だけの道具を回す', () => {
 })
 `
 
-/** 読めない記録の数（Node・Python）。置き場のテストが記録つきのときに書く。 */
 export const BROKEN = { node: 4, python: 3 }
 
-/** 置き場のテスト: 打ち切られたか書けなかった子プロセスの代わりに、生の記録の置き場へ読めない記録を書く（UC035_BROKEN があり、記録つきのときだけ）。 */
 const BROKEN_TEST = `import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it as check } from 'vitest'
@@ -202,9 +185,7 @@ export type Place = {
   remove: (rel: string) => void
 }
 
-/** 小さな置き場を作る。scripts/ に道具、tests/ に置き場のテスト、node_modules はリポジトリへのリンク。 */
 export function recordPlace(): Place {
-  // 一時の置き場はリンクを解いた本当のパスで渡す（macOS の /var は /private/var へのリンク）
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'uc035-place-')))
   temps.push(base)
   const dir = join(base, 'place')
@@ -224,7 +205,6 @@ export function recordPlace(): Place {
 
 export type RecordRun = { status: number | null; stdout: string; stderr: string; out: string; seconds: number }
 
-/** 置き場を記録つきで回す（入口 run.mjs、作業の場所はリポジトリ）。 */
 export function runRecorded(place: Place, env: Record<string, string> = {}, timeoutMs = 240_000): RecordRun {
   const started = Date.now()
   const r = spawnSync('node', [RUNNER], {
@@ -239,7 +219,6 @@ export function runRecorded(place: Place, env: Record<string, string> = {}, time
   return { status: r.status, stdout, stderr, out: `${stdout}\n${stderr}`, seconds: (Date.now() - started) / 1000 }
 }
 
-/** 置き場を記録なしで回す（vitest をそのまま、置き場を根にして）。 */
 export function runPlain(place: Place, env: Record<string, string> = {}): RecordRun {
   const started = Date.now()
   const r = spawnSync(join(ROOT, 'node_modules', '.bin', 'vitest'), ['run', '--root', place.dir], {
@@ -254,12 +233,8 @@ export function runPlain(place: Place, env: Record<string, string> = {}): Record
   return { status: r.status, stdout, stderr, out: `${stdout}\n${stderr}`, seconds: (Date.now() - started) / 1000 }
 }
 
-// ---------------------------------------------------------------------------
-// 実行の記録（lcov）を読む
-
 export type FileRecord = { sf: string; lines: Map<number, number>; functions: Map<string, number> }
 
-/** lcov の節を読む（SF ごと。同じ SF の節が 2 つあれば 2 つとも返す）。 */
 export function readLcov(text: string): FileRecord[] {
   const out: FileRecord[] = []
   let cur: FileRecord | null = null
@@ -278,22 +253,18 @@ export function readLcov(text: string): FileRecord[] {
   return out
 }
 
-/** 置き場の記録（`<置き場>/coverage/lcov.info`）。無ければ null。 */
 export const placeRecord = (place: Place): FileRecord[] | null =>
   existsSync(place.path('coverage/lcov.info')) ? readLcov(readFileSync(place.path('coverage/lcov.info'), 'utf8')) : null
 
-/** rel（置き場からの相対）を指す節。SF は相対でも絶対でも、置き場の中のそのファイルを指していればよい。 */
 export const sectionsOf = (place: Place, records: FileRecord[], rel: string) =>
   records.filter((r) => r.sf === rel || r.sf === place.path(rel) || r.sf.endsWith(`/${rel}`))
 
-/** 道具のソースの、その文字列を含む行の番号（1 始まり）。 */
 export const lineOf = (rel: string, needle: string): number => {
   const i = TOOLS[rel].split('\n').findIndex((l) => l.includes(needle))
   if (i < 0) throw new Error(`仕込み: ${rel} に「${needle}」が無い`)
   return i + 1
 }
 
-/** 節の中でその行が動いた回数（どの節にも行が無ければ undefined）。 */
 export const hitsOf = (sections: FileRecord[], line: number): number | undefined => {
   const hits = sections.map((s) => s.lines.get(line)).filter((h): h is number => h !== undefined)
   return hits.length ? Math.max(...hits) : undefined

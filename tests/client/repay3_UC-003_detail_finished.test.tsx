@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-/** 次に学ぶの候補が無いときの論点の画面（UC-003）。本物の React で描く。
- *  サーバの応答は fetch を偽物にして与える（形は UC-002 の契約の getTopicDetail の response。
- *  候補が無いことは nextTopic が null であることで表す）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'

@@ -1,16 +1,4 @@
 // @vitest-environment jsdom
-/** 上部のヘッダー（src/client/App.tsx）の縮みと戻り（BR-046）。
- *
- *  対象は読み込み時に決まる（VITE_EXAM）ので、対象ごとに読み込み直して描く。
- *  資格対策とロードマップ型の対象の集合は登録簿（src/shared/targets.json の kind）だけから作る。
- *  見た目の大きさ（px）は見ない。縮んだかどうかは、観測できる形（要素が無い・hidden・aria-hidden・inert・
- *  インラインの display / visibility）で、タブの段の外の文字と導線が見えなくなることで見る。
- *  ヘッダーは banner の目印（header か role="banner"）、タブの段はその中の navigation の目印で探す。
- *  読み位置は window の scrollY を変えて scroll を起こすことで与える。
- *  画面の幅は、タブの段が別の段に並ぶか（ヘッダーの中の要素の上端の位置 getBoundingClientRect）と、
- *  window.innerWidth と、その幅で評価する matchMedia（min-width / max-width）と、resize の知らせで与える。
- *  jsdom にはレイアウトが無いので位置は差し替え、狭い画面は 360、広い画面は 1440 の両端の幅で与える。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import targets from '../../src/shared/targets.json'
 
@@ -22,9 +10,7 @@ const kindOf = (kind: string) =>
 const EXAM_TARGETS = kindOf('exam')
 const ROADMAP_TARGETS = kindOf('roadmap')
 
-/** 状態になるまで待つ上限（並行して別の検査が走って遅い時も足りる長さ）。 */
 const WAIT = { timeout: 5000, interval: 20 }
-/** 1 本のテストの上限（対象の全画面を読み込み直して描くので既定の 5 秒では足りないことがある）。 */
 const TEST_TIMEOUT = 60_000
 
 const NARROW = 360
@@ -75,7 +61,6 @@ function stubApi() {
   })
 }
 
-/** 端末の条件（画面の幅と動きを減らす設定）。matchMedia はこれで評価する。 */
 const device = { width: NARROW, reduce: false }
 type Mql = {
   matches: boolean
@@ -85,7 +70,6 @@ type Mql = {
 }
 let mqls: Mql[] = []
 
-/** 1 つの条件（括弧 1 組）を今の端末で評価する。知らない条件は一致しないとする。 */
 function evalFeature(f: string): boolean {
   const m = f.match(/^\(\s*(min|max)-width\s*:\s*([\d.]+)\s*(px|em|rem)?\s*\)$/)
   if (m) {
@@ -97,7 +81,6 @@ function evalFeature(f: string): boolean {
   return false
 }
 
-/** メディア問い合わせ（「,」は または、「and」は かつ、先頭の not は否定）を今の端末で評価する。 */
 function evalQuery(q: string): boolean {
   return q.split(',').some((part) => {
     let s = part.trim()
@@ -129,15 +112,11 @@ function stubDevice() {
   stubLayout()
 }
 
-/** ヘッダーの段の高さ（位置の差し替えに使う。どちらの判定にも曖昧でない値）。 */
 const ROW = 48
 
 const rect = (top: number, height: number, width: number) =>
   ({ x: 0, y: top, top, left: 0, right: width, bottom: top + height, width, height, toJSON: () => ({}) }) as DOMRect
 
-/** jsdom は位置を持たないので、ヘッダーの中の要素の上端の位置を差し替える。
- *  狭い画面: タブの段（navigation）はヘッダーの上端から ROW 下（ヘッダーの高さ 2 ROW の半分）の別の段。
- *  広い画面: タブの段も学びの名前・アカウントも同じ上端（同じ段）。ヘッダーの外の要素は 0。 */
 function stubLayout() {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const w = device.width
@@ -151,7 +130,6 @@ function stubLayout() {
   })
 }
 
-/** 端末の条件を変え、変わった問い合わせに change を、幅が変われば resize を送る。 */
 function applyDevice() {
   Object.defineProperty(window, 'innerWidth', { value: device.width, configurable: true })
   for (const m of mqls) {
@@ -165,14 +143,12 @@ function applyDevice() {
   window.dispatchEvent(new Event('resize'))
 }
 
-/** name を持つトークン（画面は中身だけを見る）。 */
 function jwtWith(payload: Record<string, unknown>): string {
   const b64 = (s: string) =>
     btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   return `${b64('{"alg":"HS256"}')}.${b64(JSON.stringify(payload))}.sig`
 }
 
-/** 観測できる形で隠れているか（文書に無い・hidden・aria-hidden・inert・インラインの display / visibility）。 */
 function isHidden(el: Element, host: Element): boolean {
   if (!host.contains(el)) return true
   for (let e: Element | null = el; e && e !== host.parentElement; e = e.parentElement) {
@@ -186,19 +162,14 @@ function isHidden(el: Element, host: Element): boolean {
 
 type View = Awaited<ReturnType<typeof drawApp>>
 
-/** 開いている描画。テストが途中で落ちても afterEach で必ず片付ける（古い描画が window の知らせを拾い続けないように）。 */
 const openViews = new Set<{ close: () => Promise<void> }>()
 
-/** 読み位置を 0 に戻す。 */
 function resetScroll() {
   Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
   Object.defineProperty(window, 'pageYOffset', { value: 0, configurable: true })
   document.documentElement.scrollTop = 0
 }
 
-/** 対象を決めて App を描く。 */
-/** いま走っているテストの印。afterEach で取り替える。上限時間で打ち切られたテストの続き（非同期の残り）が
- *  次のテストの最中に対象の差し替え・読み込み直し・描画・読み位置や幅の変更をしないよう、印が古ければ止める。 */
 let currentRun = {}
 
 function guardOf(run: object) {
@@ -232,12 +203,10 @@ async function drawApp(exam: string, entry: string) {
     const nav = tabRow()
     return !!nav && (nav === el || nav.contains(el) || el.contains(nav))
   }
-  /** タブの段の項目（文字と行き先）のうち見えているもの。 */
   const tabs = () =>
     [...(tabRow()?.querySelectorAll('a') ?? [])]
       .filter((a) => !isHidden(a, host))
       .map((a) => `${(a.textContent ?? '').trim()} -> ${a.getAttribute('href') ?? ''}`)
-  /** タブの段の外にある、ヘッダーの見えている文字と導線。 */
   const outsideTabs = () => {
     const b = banner()
     if (!b) return []
@@ -247,12 +216,10 @@ async function drawApp(exam: string, entry: string) {
       .filter((el) => !isHidden(el, host))
       .map((el) => (el.tagName === 'A' ? `導線 ${el.getAttribute('href') ?? ''} ` : '') + (el.textContent ?? '').trim())
   }
-  /** タブの段の外の、フォーカスを受けられる部品。 */
   const outsideFocusables = () =>
     [...(banner()?.querySelectorAll<HTMLElement>('a[href], button, summary, input, select, [tabindex]') ?? [])].filter(
       (el) => !inTabRow(el) && !isHidden(el, host) && el.getAttribute('tabindex') !== '-1',
     )
-  /** アカウントのメニューを開く操作（タブの段の外で、利用者の名前を持つか、メニューを開くと名乗る押せる部品）。 */
   const accountOpener = () =>
     [...(banner()?.querySelectorAll<HTMLElement>('button, summary, [role="button"]') ?? [])].find(
       (el) =>
@@ -261,7 +228,6 @@ async function drawApp(exam: string, entry: string) {
           (el.getAttribute('aria-label') ?? '').includes('アカウント') ||
           el.hasAttribute('aria-haspopup')),
     ) ?? null
-  /** アカウントのメニューが開いているか（押した部品の aria-expanded か、包む details の open で見る）。 */
   const accountOpen = () => {
     const o = accountOpener()
     if (!o) return false
@@ -270,8 +236,6 @@ async function drawApp(exam: string, entry: string) {
     return !!d && d.hasAttribute('open')
   }
 
-  /** 起こした知らせの処理が終わるまで待つ。時間ではなく順番で待つ（次の 2 フレームと、その後のタスク）。
-   *  間引きにフレームやタスクを使う作りでも、知らせの後に予約された処理はこの間に必ず走る。 */
   const settle = async () => {
     await new Promise((r) => setTimeout(r, 0))
     if (typeof window.requestAnimationFrame === 'function')
@@ -286,7 +250,6 @@ async function drawApp(exam: string, entry: string) {
     })
   }
 
-  /** 読み位置を y にする（window の scrollY を変えて scroll を起こし、反映を待つ）。 */
   const scrollTo = async (y: number) => {
     guard()
     Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
@@ -298,12 +261,10 @@ async function drawApp(exam: string, entry: string) {
     })
   }
 
-  /** 下へ読み進める（少しずつ下げて 600 まで）。 */
   const readDown = async () => {
     for (const y of [100, 200, 400, 600]) await scrollTo(y)
   }
 
-  /** 画面の幅を変える。 */
   const resize = async (width: number) => {
     guard()
     device.width = width
@@ -334,7 +295,6 @@ async function drawApp(exam: string, entry: string) {
   return view
 }
 
-/** 描いた直後のヘッダーが、縮む前の姿（学びの名前とタブの段が見える）になっていることを確かめる。 */
 async function expectFull(v: View, where: string, target: string) {
   await vi.waitFor(() => expectFullNow(v, where, target), WAIT)
 }
@@ -347,7 +307,6 @@ function expectFullNow(v: View, where: string, target: string) {
   expect(v.outsideTabs().join(' / '), `${where} の縮む前のヘッダーに学びの名前「${brand}」が無い`).toContain(brand)
 }
 
-/** 縮んだ姿（タブの段の外が見えず、タブの段の項目と行き先は縮む前と同じ）になっていることを確かめる。 */
 async function expectShrunk(v: View, where: string, tabsBefore: string[]) {
   await vi.waitFor(() => expectShrunkNow(v, where, tabsBefore), WAIT)
 }
@@ -357,7 +316,6 @@ function expectShrunkNow(v: View, where: string, tabsBefore: string[]) {
   expect(v.tabs(), `${where} で縮んだあとのタブの段の項目か行き先が縮む前と違う`).toEqual(tabsBefore)
 }
 
-/** 縮む前の姿のままか、元の姿に戻っていることを確かめる。 */
 async function expectFullAgain(v: View, where: string, full: string[], tabsBefore: string[]) {
   await vi.waitFor(() => expectFullAgainNow(v, where, full, tabsBefore), WAIT)
 }
@@ -367,7 +325,6 @@ function expectFullAgainNow(v: View, where: string, full: string[], tabsBefore: 
   expect(v.tabs(), `${where} でタブの段の項目か行き先が縮む前と違う`).toEqual(tabsBefore)
 }
 
-/** タブの段の行き先を、確かめる画面の集合にする（どの画面でも）。 */
 async function screensOf(target: string): Promise<string[]> {
   const v = await drawApp(target, '/')
   const hrefs = [...(v.tabRow()?.querySelectorAll('a') ?? [])]
@@ -377,7 +334,6 @@ async function screensOf(target: string): Promise<string[]> {
   return [...new Set(['/', ...hrefs])]
 }
 
-/** 対象と画面を描き、縮む前の姿を確かめて、その姿を返す。 */
 async function open(target: string, entry: string) {
   const v = await drawApp(target, entry)
   const where = `幅 ${device.width}${device.reduce ? '・動きを減らす設定' : ''} の ${target} の ${entry}`
@@ -406,7 +362,6 @@ afterEach(async () => {
   vi.unstubAllEnvs()
 })
 
-/** 狭い画面で下へ読み進めると縮む。タブの段の中にフォーカスがあっても縮む（D-2）。 */
 async function checkNarrowShrinks(target: string) {
   for (const entry of await screensOf(target)) {
     const { v, where, before } = await open(target, entry)
@@ -423,7 +378,6 @@ async function checkNarrowShrinks(target: string) {
   await v.close()
 }
 
-/** 縮んだあと、直前の読み位置から少しでも上へ動くと戻る（600→595、D-1 の 600→604→601）。 */
 async function checkNarrowRestores(target: string) {
   for (const entry of await screensOf(target)) {
     const { v, where, full, before } = await open(target, entry)
@@ -442,7 +396,6 @@ async function checkNarrowRestores(target: string) {
   await v.close()
 }
 
-/** 広い画面では下へ読み進めても縮まない。 */
 async function checkWideKeeps(target: string) {
   device.width = WIDE
   stubDevice()
@@ -452,7 +405,6 @@ async function checkWideKeeps(target: string) {
   await v.close()
 }
 
-/** 縮んでいる間に画面が広がると戻る。 */
 async function checkWideningRestores(target: string) {
   const { v, where, full, before } = await open(target, '/')
   await v.readDown()
@@ -462,7 +414,6 @@ async function checkWideningRestores(target: string) {
   await v.close()
 }
 
-/** アカウントのメニューを開いている間は、下へ読み進めても縮まない。 */
 async function checkAccountMenuKeeps(target: string) {
   const { v, where } = await open(target, '/')
   const opener = v.accountOpener()
@@ -482,7 +433,6 @@ async function checkAccountMenuKeeps(target: string) {
   await v.close()
 }
 
-/** タブの段の外の部品にフォーカスがある間は、下へ読み進めても縮まない。 */
 async function checkOutsideFocusKeeps(target: string) {
   const { v, where, full, before } = await open(target, '/')
   const parts = v.outsideFocusables()
@@ -499,7 +449,6 @@ async function checkOutsideFocusKeeps(target: string) {
   await v.close()
 }
 
-/** 動きを減らす設定でも、狭い画面で縮みと戻りが切り替わる。 */
 async function checkReducedMotion(target: string) {
   device.reduce = true
   stubDevice()
@@ -511,7 +460,6 @@ async function checkReducedMotion(target: string) {
   await v.close()
 }
 
-/** アカウントのメニューを開く。開いた形になるまで待つ。 */
 async function openAccountMenu(v: View, where: string) {
   const opener = v.accountOpener()
   expect(opener, `${where} のヘッダーにアカウントのメニューを開く操作が無い`).toBeTruthy()
@@ -525,8 +473,6 @@ async function openAccountMenu(v: View, where: string) {
   )
 }
 
-/** アカウントのメニューを閉じる。閉じ方は作りによるので、開く操作をもう一度押す・Esc・メニューの外を押す の順に試し、
- *  閉じた形になったところで止める。どれでも閉じなければ落とす（この検査が空振りにならないように）。 */
 async function closeAccountMenu(v: View, where: string) {
   const tries: (() => void)[] = [
     () => v.accountOpener()?.click(),
@@ -549,17 +495,14 @@ async function closeAccountMenu(v: View, where: string) {
   expect(v.accountOpen(), `${where} でアカウントのメニューを閉じられない（この検査は空振りになる）`).toBe(false)
 }
 
-/** その場で何も動かさずに、知らせの処理が何巡か済むのを待つ（閉じた瞬間・外れた瞬間に遅れて縮む作りを拾う）。 */
 async function idle(v: View) {
   for (let i = 0; i < 3; i++) await v.act(() => {})
 }
 
-/** 次に下へ読み進める（読み位置 600 から、さらに下へ）。 */
 async function readFurtherDown(v: View) {
   for (const y of [700, 800]) await v.scrollTo(y)
 }
 
-/** Esc でアカウントのメニューを閉じる（フォーカスのある部品と文書の両方に送る）。閉じなければ落とす。 */
 async function closeAccountMenuByEscape(v: View, where: string) {
   await v.act(() => {
     const t = (document.activeElement as HTMLElement | null) ?? document.body
@@ -571,9 +514,6 @@ async function closeAccountMenuByEscape(v: View, where: string) {
   expect(v.accountOpen(), `${where} で Esc を押してもアカウントのメニューが閉じない`).toBe(false)
 }
 
-/** メニューを開く部品にフォーカスを置いて開き、Esc で閉じて、フォーカスがその部品に残った状態にする。
- *  ブラウザでは押した部品にフォーカスが残るので、閉じたあとフォーカスがどこにも無ければ（メニューの項目が消えて
- *  body に落ちた）その部品へ戻して同じ状態を作る。ヘッダーの別の部品へ移っていれば落とす（この状態が作れない）。 */
 async function openThenEscapeWithFocusOnOpener(v: View, where: string) {
   const opener = v.accountOpener()
   expect(opener, `${where} のヘッダーにアカウントのメニューを開く操作が無い`).toBeTruthy()
@@ -588,10 +528,6 @@ async function openThenEscapeWithFocusOnOpener(v: View, where: string) {
   return now
 }
 
-/** 狭い画面で、メニューを開いたまま読み進めたあとに閉じても、その瞬間には縮まず、次に下へ読み進めたときに縮む。
- *  閉じ方は、フォーカスを動かさずに閉じる（値の変種 1）と、メニューを開く部品にフォーカスを置いて開き Esc で閉じ、
- *  フォーカスがその部品に残る（値の変種 2。残ったフォーカスは縮むのを止めない）と、メニューの項目にフォーカスを
- *  移して Esc で閉じ、項目が消えてフォーカスがどこにも無くなる（値の変種 3。フォーカスを開く部品へ戻さない）。 */
 async function checkMenuCloseWaits(target: string) {
   {
     const { v, where, full, before } = await open(target, '/')
@@ -623,7 +559,6 @@ async function checkMenuCloseWaits(target: string) {
     expect(document.activeElement, `${where} でメニューの項目「${itemName}」にフォーカスを置けていない`).toBe(item)
     await v.readDown()
     await closeAccountMenuByEscape(v, where)
-    // フォーカスは開く部品へ戻さない（項目が消えてどこにも無くなった状態のまま見る）
     await idle(v)
     expectFullAgainNow(v, `${where}（メニューの項目「${itemName}」にフォーカスを置いて読み進め、Esc で閉じた瞬間）`, full, before)
     const active = document.activeElement
@@ -637,8 +572,6 @@ async function checkMenuCloseWaits(target: string) {
   }
 }
 
-/** 本文（画面の main の目印）の先頭にフォーカスがあるか。main そのものか、main の中で、それより前に
- *  見えている文字もフォーカスを受ける部品も無い要素なら先頭とする。 */
 function focusAtBodyStart(v: View): { ok: boolean; why: string } {
   const main = v.host.querySelector<HTMLElement>('main, [role="main"]')
   if (!main) return { ok: false, why: '画面に本文の目印（main か role="main"）が無い' }
@@ -660,8 +593,6 @@ function focusAtBodyStart(v: View): { ok: boolean; why: string } {
   return { ok: true, why: '' }
 }
 
-/** 狭い画面で、メニューを閉じた後にメニューを開く部品に残ったフォーカスのまま次に下へ読み進めて縮むと、
- *  縮むと操作できなくなるその部品にあったフォーカスは本文の先頭へ移り、失われない。 */
 async function checkFocusMovedToBodyStart(target: string) {
   const { v, where, before } = await open(target, '/')
   await openThenEscapeWithFocusOnOpener(v, where)
@@ -674,8 +605,6 @@ async function checkFocusMovedToBodyStart(target: string) {
   await v.close()
 }
 
-/** 狭い画面で、タブの段の外の部品にフォーカスを置いて読み進めたあとにフォーカスが外れても、その瞬間には縮まず、
- *  次に下へ読み進めたときに縮む。外れ方は、どこにもフォーカスが無くなる（全部品）と、タブの段の中へ移る（先頭の部品）。 */
 async function checkOutsideBlurWaits(target: string) {
   const { v, where, full, before } = await open(target, '/')
   const count = v.outsideFocusables().length
@@ -708,7 +637,6 @@ async function checkOutsideBlurWaits(target: string) {
   await v.close()
 }
 
-/** 広い画面では、メニューを閉じても、タブの段の外の部品からフォーカスが外れても、次に下へ読み進めても縮まない。 */
 async function checkWideCloseOrBlurKeeps(target: string) {
   device.width = WIDE
   stubDevice()
@@ -735,7 +663,6 @@ async function checkWideCloseOrBlurKeeps(target: string) {
 }
 
 describe('資格対策の上部のヘッダーの縮みと戻り（UC-001）', () => {
-  // 対象が無ければ下の検査が 1 本も作られず空振りになる
   if (!EXAM_TARGETS.length) throw new Error('登録簿に資格対策の対象が無い')
 
   for (const target of EXAM_TARGETS) {
@@ -797,7 +724,6 @@ describe('資格対策の上部のヘッダーの縮みと戻り（UC-001）', (
 })
 
 describe('ロードマップ型の上部のヘッダーの縮みと戻り（UC-009）', () => {
-  // 対象が無ければ下の検査が 1 本も作られず空振りになる
   if (!ROADMAP_TARGETS.length) throw new Error('登録簿にロードマップ型の対象が無い')
 
   for (const target of ROADMAP_TARGETS) {

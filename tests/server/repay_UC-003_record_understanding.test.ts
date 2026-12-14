@@ -1,15 +1,3 @@
-/** 理解度の記録と、その記録が一覧のおすすめ順・次に学ぶの候補に反映されること（UC-003）。
- *
- *  記録の結果（残る・上書き・本人だけ・残らない）と並びは、空の偽の D1 では観測できないので、
- *  Node 標準の SQLite（node:sqlite）に `migrations/*.sql` を当てた実体を D1 の口（prepare → bind →
- *  run / all / first / raw、batch、exec）で包んで渡す。観測はすべて HTTP の境界で行う:
- *  記録は PUT /api/topics/:id/progress、読み返しは GET /api/topics/:id・GET /api/topics・GET /api/me。
- *  学びの種類は資格対策（EXAM=ip）。回答の履歴は置かないので、記録した段階がそのまま理解度になり（BR-050）、
- *  記録の無い論点は未になる（BR-029）。
- *
- *  論点は ID の順・名前の順・出題頻度の順が互いに一致しないように置く（並びの観測が
- *  どれか 1 つの順でたまたま緑にならないため）。 */
-
 import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
@@ -22,10 +10,8 @@ const MIGRATIONS_DIR = fileURLToPath(new URL('../../migrations/', import.meta.ur
 
 type Row = Record<string, unknown>
 
-/** D1 に束ねられる値を node:sqlite が受ける形にする（真偽値は 0/1、undefined は NULL）。 */
 const toParam = (v: unknown) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v)
 
-/** 実 SQLite を D1 の口で包む。 */
 function d1Of(db: DatabaseSync) {
   const statement = (sql: string, params: unknown[] = []) => ({
     bind: (...bound: unknown[]) => statement(sql, bound.map(toParam)),
@@ -58,7 +44,6 @@ function d1Of(db: DatabaseSync) {
   }
 }
 
-/** 空の DB にマイグレーションを当てる（drizzle の区切りで 1 文ずつ）。 */
 function migrated(): DatabaseSync {
   const db = new DatabaseSync(':memory:')
   for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort()) {
@@ -73,8 +58,6 @@ const SECRET = 'test-secret'
 const ME = { id: 'u-1', name: '学ぶ人', role: 'MEMBER' }
 const OTHER = { id: 'u-2', name: '別の人', role: 'MEMBER' }
 
-/** 論点。ID の順（A<B<C<D<E）・名前の順・出題頻度の順（B>D>C>A>E）が互いに一致しない。
- *  Z は過去問が 1 件も紐づかない論点。 */
 const TOPICS = [
   { id: 101, term: '原価計算', questions: 3 },
   { id: 102, term: '損益分岐点', questions: 9 },
@@ -86,7 +69,6 @@ const TOPICS = [
 const [A, B, C, D, E, Z] = TOPICS.map((t) => t.id)
 const WITH_QUESTIONS = TOPICS.filter((t) => t.questions > 0).map((t) => t.id)
 const UNKNOWN_TOPIC = 999999
-/** 資格対策の未（回答も理解度の記録も無い。契約の listTopics の status=0）。 */
 const UNANSWERED = 0
 
 function seed(db: DatabaseSync) {
@@ -148,7 +130,6 @@ async function headersFor(who: Who) {
   return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
 }
 
-/** recordUnderstanding。本文は形を外した値も送れるように unknown。 */
 async function record(topicId: number | string, body: unknown, who: Who = ME) {
   return app.request(
     `/api/topics/${topicId}/progress`,
@@ -167,20 +148,16 @@ type Detail = { topic: { id: number; status: number | null }; nextTopic: { id: n
 type Listed = { id: number; status: number | null; questionCount: number }
 type Me = { topics: { total: number; understood: number; partly: number }; nextTopics: { id: number; questionCount: number }[] }
 
-/** 論点の画面が示す理解度（getTopicDetail の topic.status）。 */
 const detailStatus = async (topicId: number, who: Who = ME) =>
   (await getJson<Detail>(`/api/topics/${topicId}`, who)).topic.status
-/** 論点の一覧の行が示す理解度（listTopics の status）。 */
 async function listedStatus(topicId: number, who: Who = ME) {
   const { topics } = await getJson<{ topics: Listed[] }>('/api/topics', who)
   const row = topics.find((t) => t.id === topicId)
   expect(row, `論点 ${topicId} が一覧に無い`).toBeDefined()
   return row!.status
 }
-/** ホームの集計（getHomeSummary の topics）。 */
 const counts = async (who: Who = ME) => (await getJson<Me>('/api/me', who)).topics
 
-/** 記録の表に残っている (利用者, 論点) の行の数。保存先の正本（schema）の progress 表で見る。 */
 const storedRows = (userId: string, topicId: number) =>
   (db.prepare('SELECT COUNT(*) AS n FROM progress WHERE user_id = ? AND topic_id = ?').get(userId, topicId) as { n: number }).n
 
@@ -198,7 +175,6 @@ describe('理解度の記録が残ること（UC-003）', () => {
       expect(await detailStatus(topicId), `論点の画面の理解度が status=${status} でない`).toBe(status)
       expect(await listedStatus(topicId), `一覧の行の理解度が status=${status} でない`).toBe(status)
     }
-    // 記録も回答も無い論点は未のまま（BR-029）
     expect(await detailStatus(B)).toBe(UNANSWERED)
   })
 
@@ -207,11 +183,9 @@ describe('理解度の記録が残ること（UC-003）', () => {
     for (const status of [3, 2, 1]) expect((await record(B, { status })).status).toBe(200)
     expect(await detailStatus(B)).toBe(1)
     expect(await listedStatus(B)).toBe(1)
-    // 以前の「理解」「やや理解」が集計に残っていない
     expect(await counts()).toMatchObject({ understood: 0, partly: 0 })
     expect(storedRows(ME.id, B), '同じ論点の記録が 2 件以上残っている').toBe(1)
 
-    // もう一度「理解」にすると、集計もそれだけになる
     expect((await record(B, { status: 3 })).status).toBe(200)
     expect(await detailStatus(B)).toBe(3)
     expect(await counts()).toMatchObject({ understood: 1, partly: 0 })
@@ -226,7 +200,6 @@ describe('理解度の記録が残ること（UC-003）', () => {
     expect(await counts(OTHER)).toMatchObject({ understood: 0, partly: 0 })
     expect(storedRows(OTHER.id, B)).toBe(0)
 
-    // 別の利用者が同じ論点に記録しても、本人の記録は変わらない
     expect((await record(B, { status: 1 }, OTHER)).status).toBe(200)
     expect(await detailStatus(B, ME)).toBe(3)
     expect(await detailStatus(B, OTHER)).toBe(1)
@@ -243,7 +216,6 @@ describe('理解度の記録が残ること（UC-003）', () => {
     }
     expect(await counts()).toMatchObject({ understood: 0, partly: 1 })
 
-    // 記録も回答も無い論点は、断られたあとも未のまま
     expect((await record(A, { status: 4 })).status).toBe(400)
     expect(await detailStatus(A)).toBe(UNANSWERED)
     expect(storedRows(ME.id, A)).toBe(0)
@@ -264,13 +236,11 @@ describe('理解度の記録が残ること（UC-003）', () => {
     for (const status of [1, 2, 3]) expect((await record(UNKNOWN_TOPIC, { status })).status).toBe(404)
     expect(storedRows(ME.id, UNKNOWN_TOPIC), '存在しない論点に理解度の行が残っている').toBe(0)
     expect(await counts()).toEqual(before)
-    // 在る論点の理解度にも影響しない
     for (const id of WITH_QUESTIONS) expect(await detailStatus(id)).toBe(UNANSWERED)
   })
 })
 
 describe('おすすめ順の一覧（UC-003）', () => {
-  /** B=理解・D=やや理解・A=未理解、C と E は回答も記録も無い未（BR-029）。回答が無いので記録した段階がそのまま理解度になる（BR-050）。 */
   async function recordMixed() {
     expect((await record(B, { status: 3 })).status).toBe(200)
     expect((await record(D, { status: 2 })).status).toBe(200)
@@ -289,12 +259,10 @@ describe('おすすめ順の一覧（UC-003）', () => {
     expect(new Set(ids)).toEqual(new Set(WITH_QUESTIONS))
   })
 
-  /** 理解にした論点（status=3）か。未・未理解・やや理解はまだ理解していない論点（BR-029・BR-030）。 */
   const isUnderstood = (t: Listed) => t.status === 3
 
   // @covers REQ-042#not-understood-first
   it('まだ理解していない論点（未理解・やや理解・記録なし）がすべて先に、理解にした論点がすべて最後に並ぶ', async () => {
-    // 理解にしたのは出題頻度の最も高い B。頻度の順のままなら先頭に来る論点を選ぶ
     await recordMixed()
     const listed = await recommended()
     const firstUnderstood = listed.findIndex(isUnderstood)
@@ -309,11 +277,8 @@ describe('おすすめ順の一覧（UC-003）', () => {
 
   // @covers REQ-042#not-understood-one-order
   it('まだ理解していない論点は、未理解とやや理解を分けず、資格対策の並び（出題頻度の降順）の 1 つの並びになる', async () => {
-    // 記録も回答も無い: 全件が未で、出題頻度の降順 B(9)→D(7)→C(5)→A(3)→E(1)
     expect((await recommended()).map((t) => t.id)).toEqual([B, D, C, A, E])
 
-    // 未理解の B(9)・やや理解の D(7)・未の C(5) と A(3)・やや理解の E(1) が、出題頻度の降順の 1 つの並びになる
-    // （未理解とやや理解を分けると B,C,A,D,E になる）
     expect((await record(B, { status: 1 })).status).toBe(200)
     expect((await record(D, { status: 2 })).status).toBe(200)
     expect((await record(E, { status: 2 })).status).toBe(200)
@@ -322,12 +287,9 @@ describe('おすすめ順の一覧（UC-003）', () => {
 
   // @covers REQ-042#understood-follow-learning-type
   it('理解にした論点どうしも、最後の塊の中で資格対策の並び（出題頻度の降順）に従う', async () => {
-    // 理解にするのを A(3)・C(5)・D(7) の順で記録する。ID の順（A,C,D）・名前の順（C,D,A）・記録した順（A,C,D）の
-    // どれとも違う出題頻度の降順 D→C→A になる
     for (const id of [A, C, D]) expect((await record(id, { status: 3 })).status).toBe(200)
     expect((await recommended()).map((t) => t.id)).toEqual([B, E, D, C, A])
 
-    // 全件を理解にしても、除かれずに出題頻度の降順のまま
     for (const id of [B, E]) expect((await record(id, { status: 3 })).status).toBe(200)
     expect((await recommended()).map((t) => t.id)).toEqual([B, D, C, A, E])
   })
@@ -350,18 +312,15 @@ describe('次に学ぶの候補（UC-003）', () => {
     expect((await record(B, { status: 3 })).status).toBe(200)
     expect((await record(D, { status: 2 })).status).toBe(200)
     const { nextTopics } = await getJson<Me>('/api/me')
-    // D(7 問・やや理解) → C(5 問・未) → A(3 問・未) → E(1 問・未)。B は理解にしたので入らない
     expect(nextTopics.map((t) => t.id)).toEqual([D, C, A, E])
   })
 
   // @covers REQ-045#excludes-current-topic
   it('論点の画面に添える候補の先頭は、いま開いている論点自身を除いたものになる', async () => {
-    // 記録なし: 候補の先頭は出題頻度が最も高い B
     const onB = await getJson<Detail>(`/api/topics/${B}`)
     expect(onB.nextTopic, '候補があるのに添えられていない').not.toBeNull()
     expect(onB.nextTopic!.id, 'いま開いている論点自身が次に学ぶになっている').not.toBe(B)
     expect(onB.nextTopic!.id).toBe(D)
-    // B 以外の論点を開いているときは、先頭の B がそのまま添えられる
     const onD = await getJson<Detail>(`/api/topics/${D}`)
     expect(onD.nextTopic?.id).toBe(B)
   })
@@ -391,8 +350,6 @@ describe('整数として読めない論点の ID（UC-003）', () => {
   })
 })
 
-/* ---------- ホームの集計（getHomeSummary） ---------- */
-
 type Visits = { today: string; streak: number; longest: number; total: number }
 type Recent = {
   id: string
@@ -404,28 +361,23 @@ type Recent = {
 }
 type Summary = { visits: Visits; recentSessions: Recent[] }
 
-/** ホームの集計を求める（それ自体が本人として学びを使うことになる）。 */
 const summary = async (who: Who = ME) => getJson<Summary>('/api/me', who)
 
-/** 本人として学びを使い、そのあとに読み返したホームの集計。 */
 async function useThenSummary(who: Who = ME) {
   await summary(who)
   return summary(who)
 }
 
-/** 'YYYY-MM-DD' の暦日から n 日前の暦日。 */
 function daysBefore(day: string, n: number): string {
   const d = new Date(`${day}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() - n)
   return d.toISOString().slice(0, 10)
 }
 
-/** 学びを開いた日の記録を前の日に置く（保存先の正本は schema の daily_visits 表）。 */
 function visitedOn(userId: string, ...days: string[]) {
   for (const day of days) db.prepare('INSERT INTO daily_visits (user_id, day) VALUES (?, ?)').run(userId, day)
 }
 
-/** 応答の今日（日本時間の暦日）。 */
 const today = async () => (await summary()).visits.today
 
 describe('学びを開いた日の記録（UC-003）', () => {
@@ -478,11 +430,9 @@ describe('連続記録と開いた日数（UC-003）', () => {
   // @covers REQ-271#broken-streak
   it('間に開いていない日があれば、連続記録は今日に続く分だけで、最も長い連続記録は過去の分が残り、合計はすべての日数', async () => {
     const day = await today()
-    // 今日・1 日前（今日に続く 2 日）／4〜7 日前（過去の 4 日連続）。2・3 日前は開いていない
     visitedOn(ME.id, daysBefore(day, 1), ...[4, 5, 6, 7].map((n) => daysBefore(day, n)))
     const { visits } = await useThenSummary()
     expect({ streak: visits.streak, longest: visits.longest, total: visits.total }).toEqual({ streak: 2, longest: 4, total: 6 })
-    // 他の利用者の記録は数えない
     visitedOn(OTHER.id, daysBefore(day, 2), daysBefore(day, 3))
     expect((await summary()).visits).toMatchObject({ streak: 2, longest: 4, total: 6 })
   })
@@ -491,7 +441,6 @@ describe('連続記録と開いた日数（UC-003）', () => {
 describe('ホームの集計の最近の結果（UC-003）', () => {
   const STARTED = 1_760_000_000
 
-  /** 締めたテストの行（保存先の正本は schema の sessions 表）。n が大きいほど新しく締めた。 */
   function finishedSession(n: number, over: Row = {}) {
     const row: Row = {
       id: `done-${String(n).padStart(3, '0')}`,
@@ -514,7 +463,6 @@ describe('ホームの集計の最近の結果（UC-003）', () => {
     return row
   }
 
-  /** 最近の結果の上限（契約の getHomeSummary の応答の recentSessions.maxItems）。 */
   function limitFromContract(): number {
     const yaml = readFileSync(
       new URL('../../docs/goals/GOAL-01-learn-topics/UC-003-record-understanding/contract.yaml', import.meta.url),
@@ -525,7 +473,6 @@ describe('ホームの集計の最近の結果（UC-003）', () => {
     return Number(m[1])
   }
 
-  /** 受験履歴の一覧（UC-007 の契約の listExamHistory）の並び。 */
   const historyIds = async (who: Who = ME) =>
     (await getJson<{ sessions: { id: string }[] }>('/api/sessions', who)).sessions.map((s) => s.id)
 

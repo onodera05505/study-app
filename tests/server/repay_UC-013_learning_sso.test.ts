@@ -3,17 +3,6 @@ import app from '../../src/server/index'
 import type { Bindings } from '../../src/server/lib/db'
 import { learningD1, sqliteOf, type DatabaseSync } from '../portal/repay_UC-014_sqlite_d1'
 
-/**
- * UC-013 まなびばから権限のある学びに入る — 学び側がコードを換えて本人を受け入れるところ
- * （REQ-191・192・193・196・205・206・207・208）。
- *
- * 契約 signInWithCode（POST /api/auth/sso）を境界から叩く。まなびばは fetch を差し替えた偽物で、
- * 契約 exchangeCode の応答（本人のメールと名前、または断り）を返す。
- * 本人の記録は migrations を当てたメモリの SQLite（users・progress）で観測し、
- * 引き継ぎは契約 getMyHome（GET /api/me）と recordUnderstanding（PUT /api/topics/:id/progress）の境界で見る。
- */
-
-/** 契約 signInWithCode / exchangeCode の examples の値。 */
 const CODE = '3f1c9a52-7b0e-4a1d-9c3e-2f5b8d6a1e40'
 const PERSON = { email: 'yudai@example.com', name: '山田 太郎' }
 const OTHER_PERSON = { email: 'hanako@example.com', name: '鈴木 花子' }
@@ -27,7 +16,6 @@ type UserRow = { id: string; email: string; name: string; role: string }
 
 const json = (body: unknown) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
-/** まなびばの代わり。呼ばれた要求を記録し、決めた応答を返す（投げれば「届かない」）。 */
 const fakePortal = (reply: () => Response | never) => {
   const calls: Array<{ url: string; init?: RequestInit }> = []
   const orig = globalThis.fetch
@@ -57,14 +45,12 @@ describe('UC-013 学び側がコードを換えて本人を受け入れる', () 
     expect(res.status, '/api/me').toBe(200)
     return (await res.json()) as Me
   }
-  /** 理解度の記録に要る最小の論点（契約 recordUnderstanding の対象）。 */
   const seedTopic = () => {
     sqlite
       .prepare('insert into syllabus_items (id, name, field, major_no, major, middle_no, middle) values (1, ?, ?, 1, ?, 4, ?)')
       .run('会計と財務', 'ストラテジ系', '企業と法務', '事業の指標')
     sqlite.prepare('insert into topics (id, term, syllabus_item_id, is_new, explanation, detail, question_count) values (?, ?, 1, 0, ?, NULL, 3)').run(TOPIC, '原価計算', '説明')
   }
-  /** その学びに本人の記録がすでにある状態。 */
   const seedExistingPerson = (id: string, person = PERSON) => {
     sqlite.prepare('insert into users (id, email, name, password_hash, role) values (?, ?, ?, ?, ?)').run(id, person.email, person.name, 'not-used-for-login', 'MEMBER')
   }

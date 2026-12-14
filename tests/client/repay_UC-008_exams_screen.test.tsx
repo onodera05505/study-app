@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** UC-008 模試（通し受験）の入口の画面（両方の入口・出題できる問題が無いときの表示・進行中の案内の中身）。
- *  fetch を偽物にして本物の React で描く（exams.test.tsx の作法）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -53,7 +50,6 @@ const EXAMS = {
 }
 const CREATED = { id: 's-1', kind: 'mock', scopeLabel: '令和6年度 を通しで受験', questionCount: 100, timeLimitSec: 7200 }
 
-/** 進行中のテスト（契約 UC-006 getCurrentSession の例 okInProgress の値）。 */
 const IN_PROGRESS = {
   session: {
     id: '7b1e3d50-9c42-4a8f-bd21-6e0f5a39c714',
@@ -81,12 +77,10 @@ function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   return (key) => base[key] ?? { body: EMPTY }
 }
 
-/** 一覧は [] ・進行中は null。どの一覧を引かれても「空」で返す。 */
 const EMPTY = { fields: [], categories: [], topics: [], exams: [], sessions: [], glossary: [], items: [], session: null }
 
 const Where = () => h('div', null, `PATH:${useLocation().pathname}`)
 
-/** 1 件のテストの中で応答を替えて描き直すので、毎回根を捨てて作り直す（描き直しで取り直させる）。 */
 async function draw() {
   await act(async () => {
     root.unmount()
@@ -141,7 +135,6 @@ describe('模擬試験の入口の画面（UC-008）', () => {
     await draw()
     const count = els('button').length
     expect(count, '受験を始める導線が無い').toBeGreaterThan(0)
-    // 押すと画面を離れるので、導線を 1 つずつ、描き直しては押す
     const bodies: Record<string, unknown>[] = []
     for (let i = 0; i < count; i++) {
       const calls = stubApi(replies())
@@ -158,7 +151,6 @@ describe('模擬試験の入口の画面（UC-008）', () => {
   it('出題できる問題が無くて作れなかったときは、始めようとした画面にその旨が出て、画面を離れない', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const REASON = '出題できる過去問がありません'
-    // UC-004 の契約 startSession の NOT_FOUND（選んだ範囲に出題できる問題が 1 問も無い）
     const calls = stubApi(replies({ 'POST /api/sessions': { status: 404, body: { error: REASON } } }))
     await draw()
     expect(text(), '押す前から出ている（出しっぱなしの文を拾っている）').not.toContain(REASON)
@@ -174,7 +166,6 @@ describe('模擬試験の入口の画面（UC-008）', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     stubApi(
       replies({
-        // 断りの本文は契約の ErrorBody だけ。進行中のテストは getCurrentSession で取り直す
         'POST /api/sessions': { status: 409, body: { error: '進行中のテストがあります' } },
         'GET /api/sessions/current': { body: IN_PROGRESS },
       }),

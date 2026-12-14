@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-/** ホーム（src/client/pages/Home.tsx）。おすすめ・前回の続き・進行中のテストの案内。
- *
- *  応答の形は scripts/check_api.py の ME・SESSION_CURRENT_SOME と同じ。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -21,7 +17,6 @@ const me = (over: Over = {}) => ({
   ...over,
 })
 
-/** 進行中のテスト。問数は他の数字とぶつからない値にしておく。 */
 const IN_PROGRESS = {
   session: {
     id: 's-1',

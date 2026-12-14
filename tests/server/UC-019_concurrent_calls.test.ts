@@ -4,14 +4,8 @@ import {
   type Json, type Run, type Workspace,
 } from './uc019_fixture'
 
-/** UC-019 同じ学びの同じ周について、パックを作る呼び出し・採点する呼び出しが同時に進むとき。
- *  入口（buildLearnerPack・gradeLearnerAnswers）を同じ作業場所で同時に何本も起こし、終了コード・標準出力の JSON・
- *  学びの置き場の eval の下の写しと周の結果・各呼び出しの出力先だけを見る。どの呼び出しが勝つかは問わない。 */
-
-/** パックを作る 1 回は図を描くブラウザの起動を含むので、同時に数本走らせる 1 本のテストには長めの見積もりを渡す。 */
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 })
 
-/** 同時に起こす呼び出しの数と、競り合いを起こす回の数。 */
 const BUILDERS = 3
 const GRADERS = 6
 const ROUNDS = 3
@@ -20,7 +14,6 @@ const parse = (s: string): Json => JSON.parse(s)
 const winners = (rs: Run[]) => rs.filter((r) => r.status === 0)
 const losers = (rs: Run[]) => rs.filter((r) => r.status !== 0)
 
-/** 同じ周 8 について、出力先だけ違うパックを作る呼び出しを同時に起こす。 */
 async function buildTogether(): Promise<{ ws: Workspace; outs: string[]; rs: Run[] }> {
   const ws = makeWorkspace()
   ws.write('packs/.keep', '')
@@ -29,7 +22,6 @@ async function buildTogether(): Promise<{ ws: Workspace; outs: string[]; rs: Run
   return { ws, outs, rs }
 }
 
-/** 同じ周 8 について、同じ写しと同じ答えで採点する呼び出しを同時に起こす。 */
 async function gradeTogether(): Promise<{ ws: Workspace; rs: Run[] }> {
   const ws = makeWorkspace()
   prepareGrade(ws, { answers: { 't5-1': 'イ', 't5-2': 'イ', 't2-1': 'ア' }, units: [{ topic_id: 5, minutes: 5, understood: 3 }] }, SNAPSHOT_8)

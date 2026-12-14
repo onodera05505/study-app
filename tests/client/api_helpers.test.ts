@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// api.ts はモジュールの中で memo を持つので、テストごとに読み直す
 async function load() {
   vi.resetModules()
   return await import('../../src/client/lib/api')
@@ -15,7 +14,6 @@ function jwtWith(payload: Record<string, unknown>): string {
 const okJson = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-/** 端末に入っている値の一覧。鍵の名前に頼らずに「保存されたか」だけを見る。 */
 function storedValues(s: Storage): string[] {
   return Array.from({ length: s.length }, (_, i) => s.getItem(s.key(i)!) ?? '')
 }
@@ -34,7 +32,6 @@ describe('トークンの保存（UC-013）', () => {
     const m = await load()
     m.setToken('tok-1')
     expect(storedValues(localStorage)).toContain('tok-1')
-    // 読み直しても残る（モジュールの中の変数ではなく端末に置いてある）
     const reloaded = await load()
     expect(reloaded.getToken()).toBe('tok-1')
   })

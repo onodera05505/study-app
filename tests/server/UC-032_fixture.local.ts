@@ -1,28 +1,3 @@
-/** UC-032 の投入の手続き（`scripts/seed_remote.sh <学び> [--local]`）と学び側の配備の手続き（`scripts/deploy-pages.sh <学び>`）を、
- *  本番の保存先と配信先に届かない囲いの中で回す土台。
- *
- *  手続きは本物を回し、外の世界と、別の契約が形を持つ道具だけを偽物にする。リポジトリの写し（影の根）を一時の場所に作り、
- *  - 配備の道具（wrangler）: 影の根の node_modules（固定した版の位置）と PATH・npx の先に偽物を置く。呼ばれた引数を記録し、
- *    保存先は本番（`--remote` を付けたとき）と手元（付けないとき。本物の既定と同じ）の 2 つの SQLite で受ける。
- *    - `d1 migrations list`: 影の根の `migrations/*.sql` と、その保存先の `d1_migrations` の表を比べて、当たっていない構造の変更を本物と同じ形で示す
- *    - `d1 execute --command`: その保存先の SQLite で問い合わせを実行して、本物と同じ形（`--json` なら結果の配列）で返す
- *    - `d1 execute --file`: 投入として記録する。決めた回数だけ失敗する。`STUB_APPLY_FILE=1` のときはその保存先に当てる
- *    - `d1 export`: 控えとして記録する。決めたときは失敗する
- *    - `whoami`: 決めたアカウント・別のアカウント・確かめられない（失敗）のどれかを答える
- *    - `pages deploy`: 配信として記録する（配信はしない）
- *  - 組み立ての道具（vite）: 配信物の置き場を作るだけの偽物
- *  - curl: 外へ出さずに記録する
- *  - 別の契約が形を持つ道具（UC-027 の checkSeed・verifySeedRemote・checkRender、UC-032 の checkSource・checkRoadmapRegistry、
- *    文書の索引の門 `check_docs.py`、控えの道具 `backup_d1.sh`）: 影の根の写しを、呼ばれたことを記録して決めた終了の状態で返す
- *    包みに差し替える。`real` を選ぶと記録したうえで写しの本物に渡す
- *  子のプロセスでは外への通信を塞ぐ（届かない代理・無効のトークン・node の外向きの接続を断る前置き）。
- *
- *  影の根は、書き込みうる場所（scripts・src、配備では public・portal も）を写し、それ以外を元の場所へのリンクにする。
- *  `data` はディレクトリを作って学びごとにリンクし、投入を置く学びだけはディレクトリを作って中身をリンクし、投入（seed.sql）は写さずに仕込む。
- *  `backups` は空のディレクトリを作る（控えが元のリポジトリに書かれない）。
- *
- *  学ぶ順と回の置き場は DB のスキーマ（ADR-0004 の正本の migrations）の `topics.sort_order` と `topics.round`。 */
-
 import { execFile } from 'node:child_process'
 import {
   chmodSync,
@@ -46,12 +21,9 @@ import { fileURLToPath } from 'node:url'
 
 export const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
 
-/** 決めた配備のアカウント（正本は scripts/pages_projects.json の account_id）。 */
 export const ACCOUNT = (JSON.parse(readFileSync(join(ROOT, 'scripts', 'pages_projects.json'), 'utf8')) as { account_id: string }).account_id
-/** 決めたアカウントと違う、ログイン中のアカウント。 */
 export const OTHER_ACCOUNT = '0123456789abcdef0123456789abcdef'
 
-/** 登録簿（src/shared/targets.json）の学びの key。 */
 export const REGISTRY_KEYS = Object.keys(JSON.parse(readFileSync(join(ROOT, 'src', 'shared', 'targets.json'), 'utf8')) as Record<string, unknown>).filter(
   (k) => !k.startsWith('_'),
 )
@@ -60,12 +32,10 @@ const PINNED_VERSION = (
   JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8')) as { packages: Record<string, { version?: string }> }
 ).packages['node_modules/wrangler']?.version ?? '0.0.0'
 
-/** 構造の変更（migrations）のファイル名。名前の順が当てる順。 */
 export const MIGRATIONS = readdirSync(join(ROOT, 'migrations'))
   .filter((n) => n.endsWith('.sql'))
   .sort()
 
-/** 外向きの接続を断る前置き（NODE_OPTIONS の --require で子の node に入れる）。手元（loopback と UNIX ソケット）だけ通す。 */
 const NET_GUARD = `const net = require('node:net')
 const connect = net.Socket.prototype.connect
 const LOCAL = new Set(['localhost', '127.0.0.1', '::1'])
@@ -82,7 +52,6 @@ net.Socket.prototype.connect = function (...args) {
 }
 `
 
-/** 偽の wrangler。tool は 'pinned'（固定した版の位置に置いた物）か 'unpinned'（別の版）。 */
 const wranglerStub = (tool: 'pinned' | 'unpinned') => `#!${process.execPath}
 const fs = require('node:fs')
 const path = require('node:path')
@@ -261,7 +230,6 @@ if (argv[0] === 'd1' && (argv[1] === 'list' || argv[1] === 'info')) console.log(
 process.exit(0)
 `
 
-/** 偽の vite。build で配信物の置き場を作り、public の中身と入口を置く。 */
 const VITE_STUB = `#!${process.execPath}
 const fs = require('node:fs')
 const path = require('node:path')
@@ -277,8 +245,6 @@ fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><title>stub</titl
 process.exit(0)
 `
 
-/** 偽の npx。今いる場所から上へ node_modules/.bin を探して見つかればそれを使い、無ければ wrangler は別の版の偽物、
- *  それ以外は本物の npx に渡す（本物の npx も外への接続は断たれている）。 */
 const NPX_STUB = `#!/usr/bin/env bash
 orig=("$@")
 no_install=0
@@ -315,7 +281,6 @@ for a in "$@"; do [ "$a" = -w ] && { printf '200'; exit 0; }; done
 printf '{}'
 `
 
-/** 差し替える道具（影の根の scripts の中のファイル名 → 記録の名前）。 */
 export const TOOLS = {
   check_seed: 'check_seed.py',
   verify_seed_remote: 'verify_seed_remote.py',
@@ -326,7 +291,6 @@ export const TOOLS = {
   check_render: 'check_render.sh',
 } as const
 export type Tool = keyof typeof TOOLS
-/** 道具の振る舞い。pass は記録して 0、fail は記録して 1、real は記録して写しの本物に渡す。 */
 export type ToolMode = 'pass' | 'fail' | 'real'
 
 const pythonWrapper = (tool: Tool, real: string) => `#!/usr/bin/env python3
@@ -353,13 +317,11 @@ if [ "$mode" = fail ]; then echo "テストの囲い: ${tool} が問題を示し
 exit 0
 `
 
-/** 保存先の仕込み。applied は当てた構造の変更の数（既定は全部）。topics は論点の行（学ぶ順と回）。 */
 export type StorageSpec = {
   applied?: number
   topics?: Array<{ sortOrder: number | null; round: string | null }>
 }
 
-/** migrations を先頭から applied 本当てた SQLite を作り、d1_migrations にその名前を記録し、論点の行を入れる。 */
 export function makeStorage(file: string, spec: StorageSpec = {}): void {
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: false })
   db.exec('CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)')
@@ -374,11 +336,8 @@ export function makeStorage(file: string, spec: StorageSpec = {}): void {
 }
 
 export type ShadowOptions = {
-  /** 写す場所。配備は public と portal も書くので写す。 */
   copy: Array<'scripts' | 'src' | 'public' | 'portal'>
-  /** 中身をリンクしたディレクトリを作る学び（その学びの seed.sql は写さない）。 */
   ownData?: string[]
-  /** 学び → 仕込む投入（seed.sql）の中身。 */
   seeds?: Record<string, string>
   remote?: StorageSpec
   local?: StorageSpec
@@ -396,7 +355,6 @@ const writeExecutable = (path: string, body: string) => {
 
 const shadows: string[] = []
 
-/** リポジトリの影の根を作る。 */
 export function makeShadow(name: string, opts: ShadowOptions): Shadow {
   const dir = mkdtempSync(join(tmpdir(), `uc032-${name}-`))
   shadows.push(dir)
@@ -416,7 +374,6 @@ export function makeShadow(name: string, opts: ShadowOptions): Shadow {
     } else symlinkSync(from, join(root, entry))
   }
   mkdirSync(join(root, 'backups'))
-  // 学びの置き場: 学びごとにリンクし、投入を置く学びだけはディレクトリを作る
   const data = join(root, 'data')
   mkdirSync(data)
   const own = new Set([...(opts.ownData ?? []), ...Object.keys(opts.seeds ?? {})])
@@ -434,7 +391,6 @@ export function makeShadow(name: string, opts: ShadowOptions): Shadow {
   for (const key of own) if (!existsSync(join(data, key))) mkdirSync(join(data, key))
   for (const [key, sql] of Object.entries(opts.seeds ?? {})) writeFileSync(join(data, key, 'seed.sql'), sql)
 
-  // 別の契約が形を持つ道具を包みに差し替える（写しの本物は _real_ を付けて残す）
   if (copied.has('scripts')) {
     for (const [tool, file] of Object.entries(TOOLS) as Array<[Tool, string]>) {
       const at = join(root, 'scripts', file)
@@ -444,7 +400,6 @@ export function makeShadow(name: string, opts: ShadowOptions): Shadow {
     }
   }
 
-  // 配備の道具と組み立ての道具
   const modules = join(root, 'node_modules')
   const dotBin = join(modules, '.bin')
   mkdirSync(dotBin, { recursive: true })
@@ -481,8 +436,6 @@ export function makeShadow(name: string, opts: ShadowOptions): Shadow {
   return { dir, root, bin, log, guard, tmp }
 }
 
-/** 影の根から固定した版の配備の道具（node_modules/wrangler と node_modules/.bin/wrangler・wrangler2）を除き、別の版の道具だけがある状態にする。
- *  PATH の wrangler と npx wrangler の先は別の版の偽物のまま。npx は呼ばれたこと（tool 'npx'）を記録してから、もとの偽の npx に渡す。 */
 export function withoutPinnedTool(shadow: Shadow): void {
   rmSync(join(shadow.root, 'node_modules', 'wrangler'), { recursive: true, force: true })
   for (const name of ['wrangler', 'wrangler2']) rmSync(join(shadow.root, 'node_modules', '.bin', name), { force: true })
@@ -500,20 +453,15 @@ exec "${inner}" "$@"
   )
 }
 
-/** 1 回の呼び出しの外の世界の決め方。 */
 export type World = {
   modes?: Partial<Record<Tool, ToolMode>>
-  /** ログイン中のアカウント（偽の whoami の答え）。'several' は 2 つを並べ、1 番目は決めたアカウントと違う物、2 番目は決めたアカウント */
   whoami?: 'decided' | 'other' | 'fail' | 'several'
-  /** 子に渡す CLOUDFLARE_ACCOUNT_ID（向け先のアカウントの環境変数）。null は渡さない（親の環境の値も外す）。
-   *  省くと whoami に合わせた値（'other' なら違う値、'fail' なら渡さない、ほかは決めたアカウント） */
   accountEnv?: string | null
   migrationsFail?: boolean
   queryFail?: boolean
   seedFails?: number
   backupFail?: boolean
   applySeed?: boolean
-  /** 代理を通さない宛先（手元の代わりの相手に向ける回だけ）。既定は空で、どの宛先も閉じた代理を通る */
   noProxy?: string
 }
 
@@ -534,12 +482,10 @@ const REAL_NPX = (process.env.PATH ?? '')
   .map((p) => join(p, 'npx'))
   .find((p) => existsSync(p)) ?? 'npx'
 
-/** 影の根で scripts の手続き（bash）を 1 回回す。 */
 export function runProcedure(shadow: Shadow, script: string, args: string[], world: World = {}): Promise<Run> {
   return runCommand(shadow, 'bash', [join(shadow.root, 'scripts', script), ...args], world)
 }
 
-/** 影の根を作業の場所にして、囲いの中でコマンドを 1 回回す。 */
 export function runCommand(shadow: Shadow, command: string, args: string[], world: World = {}): Promise<Run> {
   return new Promise((resolve) => {
     writeFileSync(shadow.log, '')
@@ -574,7 +520,6 @@ export function runCommand(shadow: Shadow, command: string, args: string[], worl
       ALL_PROXY: 'http://127.0.0.1:9',
       https_proxy: 'http://127.0.0.1:9',
       http_proxy: 'http://127.0.0.1:9',
-      // 親の環境の値を引き継がない（代理を通さない宛先が本番の名前に当たると、閉じた代理を迂回して外へ届く）
       NO_PROXY: world.noProxy ?? '',
       no_proxy: world.noProxy ?? '',
       TMPDIR: shadow.tmp,
@@ -606,27 +551,19 @@ export function runCommand(shadow: Shadow, command: string, args: string[], worl
 const isWrangler = (e: LogEntry) => e.tool === 'pinned' || e.tool === 'unpinned'
 const argvOf = (e: LogEntry): string[] => (Array.isArray(e.argv) ? e.argv : [e.argv])
 
-/** 保存先に向けた操作（wrangler の d1）の記録。 */
 export const storageCalls = (r: Run) => r.log.filter((e) => isWrangler(e) && argvOf(e)[0] === 'd1')
-/** 投入（d1 execute --file）の記録。 */
 export const seedRuns = (r: Run) => r.log.filter((e) => isWrangler(e) && e.seed !== undefined)
-/** 控え（控えの道具か、d1 export）の記録。 */
 export const backupRuns = (r: Run) => r.log.filter((e) => e.tool === 'backup_d1' || (isWrangler(e) && e.backup === true))
-/** 配信（pages deploy）の記録。 */
 export const deployRuns = (r: Run) => r.log.filter((e) => isWrangler(e) && e.deploy === true)
-/** 包みに差し替えた道具の呼ばれた記録。 */
 export const toolRuns = (r: Run, tool: Tool) => r.log.filter((e) => e.tool === tool)
-/** 記録の中の位置。 */
 export const indexOf = (r: Run, e: LogEntry) => r.log.indexOf(e)
 export const argsOf = argvOf
 export const tail = (r: Run) => r.out.split('\n').slice(-40).join('\n')
 
-/** 作った影の根をすべて消す。 */
 export async function removeShadows(): Promise<void> {
   await Promise.all(shadows.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 }
 
-/** 本数を絞って並べて回す（影の根の写しと手続きが重いので一度に全部は回さない）。 */
 export async function inBatches<T>(tasks: Array<() => Promise<T>>, size = 4): Promise<T[]> {
   const out: T[] = []
   for (let i = 0; i < tasks.length; i += size) out.push(...(await Promise.all(tasks.slice(i, i + size).map((t) => t()))))

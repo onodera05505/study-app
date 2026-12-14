@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-/** 練習テストの画面（UC-006）の、進行中のテストの案内の有無・再開・破棄の了承と取り消し・有無の取得の失敗。
- *  fetch を偽物にして本物の React で描く（tests/client/practice.test.tsx の作法）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -26,7 +23,6 @@ async function click(el: HTMLElement | undefined, what: string) {
 type Reply = { status?: number; body?: unknown }
 type Call = { url: string; method: string }
 
-/** 「<メソッド> <path>」ごとに応答を決める偽の fetch。呼ばれた (url, method) を集める。 */
 function stubApi(replyOf: (key: string) => Reply) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -46,7 +42,6 @@ const FIELDS = {
     { field: 'マネジメント系', topics: 5, questions: 40, understood: 1, partly: 1, untouched: 3 },
   ],
 }
-/** 進行中のテスト（契約 getCurrentSession の例 okInProgress の値）。 */
 const IN_PROGRESS = {
   session: {
     id: '7b1e3d50-9c42-4a8f-bd21-6e0f5a39c714',
@@ -64,10 +59,8 @@ const IN_PROGRESS = {
   },
 }
 
-/** 一覧は [] ・進行中は null。どの一覧を引かれても「空」で返す（未取得と空を混ぜない）。 */
 const EMPTY = { fields: [], categories: [], topics: [], exams: [], sessions: [], glossary: [], items: [], session: null }
 
-/** 画面が引きうる一覧の既定。テストごとに要る「<メソッド> <path>」だけ上書きする。 */
 function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
   const base: Record<string, Reply> = {
     'GET /api/fields': { body: FIELDS },
@@ -83,7 +76,6 @@ function replies(over: Record<string, Reply> = {}): (key: string) => Reply {
 const Where = () => h('div', null, `PATH:${useLocation().pathname}`)
 const path = () => (text().match(/PATH:(\/\S*)/) ?? [])[1] ?? ''
 
-/** 1 件のテストの中で応答を替えて描き直すので、毎回根を捨てて作り直す。 */
 async function draw() {
   await act(async () => {
     root.unmount()
@@ -182,7 +174,6 @@ describe('練習テストの画面（UC-006。進行中のテストの案内・�
     await draw()
     expect(text()).toMatch(/確認できていません|確認できません|取得できません|取れません|失敗/)
     expect(btn(/再読み込み|読み直/), '読み直す手段が無い').toBeTruthy()
-    // 取れていないのに「無い」と見せない（再開・破棄の導線は出ないが、進行中が無いという案内にもならない）
     expect(btn(/再開/), '取れていないのに再開の導線がある').toBeUndefined()
     expect(btn(/破棄/), '取れていないのに破棄の導線がある').toBeUndefined()
   })

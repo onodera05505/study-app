@@ -22,10 +22,6 @@ import {
   unitOf,
 } from './UC-025_fixture'
 
-/** UC-025 書き直した世代の様式の門（checkMaterialStyle ＝ `python3 scripts/check_material_style.py --data <学びの置き場> [--dir <世代>]`）の境界。
- *  観測するのは終了コードと標準出力の JSON（exitCode・topics・stops・warnings・limits）だけ。
- *  仕込みは UC-025_fixture.ts の一時の作業場の上で作る。 */
-
 vi.setConfig({ testTimeout: 60_000 })
 
 const made: Workspace[] = []
@@ -38,11 +34,9 @@ afterEach(() => {
   for (const ws of made.splice(0)) fs.rmSync(ws.dir, { recursive: true, force: true })
 })
 
-/** 一致させたい並びを、前後に別の字を挟んで差し込める形にする（並びの外へ一致が伸びないため）。 */
 const guarded = (ws: Workspace, s: string) => `${ws.fresh(1)}${s}${ws.fresh(1)}`
 const out = (r: Run) => `${r.stdout}\n${r.stderr}`
 
-/** 門が結果を返したこと（契約の response の欄がそろい、終了コードが response の exitCode と同じ）。 */
 function expectResponse(r: Run): Json {
   expect(r.json, out(r)).toBeTypeOf('object')
   for (const k of ['exitCode', 'topics', 'stops', 'warnings', 'limits']) expect(r.json, out(r)).toHaveProperty(k)
@@ -167,7 +161,6 @@ describe('UC-025 書き直した世代の様式の門', () => {
   })
 
   describe('REQ-663 引数の誤りは何も確かめずに断る', () => {
-    /** 断ったこと（標準出力の ToolError 1 つの INVALID_INPUT、終了コード 2、止める理由も警告も返さない）。 */
     const expectRefused = (r: Run) => {
       expect(r.status, out(r)).toBe(2)
       expect(r.json, out(r)).toBeTypeOf('object')
@@ -176,7 +169,6 @@ describe('UC-025 書き直した世代の様式の門', () => {
       expect(r.json.stops).toBeUndefined()
       expect(r.json.warnings).toBeUndefined()
     }
-    /** 止める理由と警告に当たる物を仕込んだ置き場（断るなら何も確かめないことを見るため）。 */
     const noisyWorkspace = () => {
       const ws = ws0()
       ws.model.figures[311][1].after = 'explanation'
@@ -210,7 +202,6 @@ describe('UC-025 書き直した世代の様式の門', () => {
     it('引数を誤り、しかもシラバスの無い学びの置き場を渡すと、NOT_FOUND でなく INVALID_INPUT で断る（場合ごと。契約の errors の順）', () => {
       const ws = noisyWorkspace()
       ws.remove(`data/${ws.model.key}/syllabus.json`)
-      // 仕込みの確かめ: 引数が正しければ、この置き場はシラバスの欠けで NOT_FOUND で断られる
       const control = ws.gate()
       expect(control.json?.error?.code, `仕込み: シラバスの無い置き場が NOT_FOUND で断られない:\n${out(control)}`).toBe('NOT_FOUND')
       for (const [label, args] of [
@@ -239,7 +230,6 @@ describe('UC-025 書き直した世代の様式の門', () => {
   })
 
   describe('REQ-453 断る入力', () => {
-    /** 断ったこと（標準出力の ToolError 1 つ、終了コード 2、止める理由も警告も返さない）。 */
     const expectRefused = (r: Run, code: 'INVALID_INPUT' | 'NOT_FOUND') => {
       expect(r.status, out(r)).toBe(2)
       expect(r.json, out(r)).toBeTypeOf('object')
@@ -248,7 +238,6 @@ describe('UC-025 書き直した世代の様式の門', () => {
       expect(r.json.stops).toBeUndefined()
       expect(r.json.warnings).toBeUndefined()
     }
-    /** 止める理由と警告に当たる物を置き場に仕込む（断るなら何も確かめないことを見るため）。 */
     const noisy = (ws: Workspace) => {
       ws.model.figures[311][1].after = 'explanation'
       v4Material(ws, 312).explanation += `\n- ${ws.fresh(3)}${EXAM_PHRASES[0]}${ws.fresh(3)}です。`
@@ -301,7 +290,6 @@ describe('UC-025 書き直した世代の様式の門', () => {
       }
     })
 
-    /** 書き直した世代の名前の前後に改行・空白・タブが付いた形と、番号が全角の形。契約の形は文字列の全体に当たり、どれも当たらない。 */
     const FULLWIDTH = (n: number) => String(n).replace(/[0-9]/g, (d) => String.fromCharCode(0xff10 + Number(d)))
     /** @covers REQ-453#not-generation-name */
     it.each([
@@ -513,12 +501,10 @@ describe('UC-025 書き直した世代の様式の門', () => {
       expect(j.warnings).toEqual([])
     })
 
-    /** 単元の構成の前提で、2 つの単元の論点を互いに先に読む側として指し、学びの全部の構成をたどると循環させる。 */
     const crossCycle = (ws: Workspace, a: number, b: number) => {
       ws.model.plans[unitOf(a)].prerequisites = { [String(a)]: [b] }
       ws.model.plans[unitOf(b)].prerequisites = { [String(b)]: [a] }
     }
-    /** 書き直した世代から、ある単元の束をすべて除く。 */
     const dropUnitBundles = (ws: Workspace, unitNo: number) => {
       for (const name of Object.keys(ws.model.v4)) if (Number(name.split('-')[0]) === unitNo) delete ws.model.v4[name]
     }

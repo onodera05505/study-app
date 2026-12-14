@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { JAPANESE, USER_ID, post, postRaw, type Sent } from './feedback_sqlite_fixture'
 
-/** フィードバックの受け口（UC-010 の表 3）。受け付けた送信が残ること・断った送信が残らないこと・
- *  直近 1 日の上限を、migrations を当てた本物の SQLite（feedback_sqlite_fixture.ts）で見る。
- *  「残る」「残らない」は、送ったあとに保存先の feedback 表を読み戻して見る。
- *  本文・添え先のクラスは種類（kind）を契約の許す値で添えて送る（種類の欠けで先に断られると、
- *  そのクラスの理由で断られたことを観測できない）。 */
-
-/** 契約 `submitFeedback` の `overDailyLimit` の例（21 件目が断られる）が示す 1 日の上限。 */
 const DAILY_LIMIT = 20
 
 async function expectJapaneseReason(res: Response, label: string) {
@@ -17,7 +10,6 @@ async function expectJapaneseReason(res: Response, label: string) {
   expect(data.id, `${label}: 断ったのに受付の id が返っている`).toBeUndefined()
 }
 
-/** 形の正しい送信が 201 で受け付けられ、受付の id だけが返ること（本文以外のクラスの対照）。 */
 async function expectAccepted(payload: unknown, dailyCount = 0): Promise<Sent> {
   const sent = await post(payload, dailyCount)
   expect(sent.res.status, `形の正しい ${JSON.stringify(payload)} が受け付けられない`).toBe(201)
@@ -31,7 +23,6 @@ describe('フィードバックの受け口の保存と上限（UC-010）', () =
     const data = (await res.json()) as Record<string, unknown>
     expect(typeof data.id).toBe('string')
     expect(String(data.id).length).toBeGreaterThan(0)
-    // 返すのは受付の id だけ（その場の応答は返さない）
     expect(Object.keys(data)).toEqual(['id'])
 
     expect(stored, 'フィードバックが 1 件だけ残っていない').toHaveLength(1)
@@ -141,7 +132,6 @@ describe('フィードバックの受け口の保存と上限（UC-010）', () =
       await expectJapaneseReason(res, JSON.stringify(extra))
       expect(stored).toEqual([])
     }
-    // 上限ちょうどの長さは通る
     await expectAccepted({ body: '分かりにくかった', kind: 'improve', page: 'a'.repeat(200) })
     await expectAccepted({ body: '分かりにくかった', kind: 'improve', questionId: 'q'.repeat(64) })
   })

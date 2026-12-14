@@ -1,16 +1,3 @@
-/** UC-037（文書の検査）と UC-038（取り込み・分類・書き直し・手順書の結果の検査）のテストの土台。
- *
- *  入口は `CLAUDE.md` の「操作 → 入口」の「道具を回す操作」の行: 操作名を snake_case にした `scripts/<名前>.py` を子プロセスで回す
- *  （checkDocs ＝ `scripts/check_docs.py`、checkFeedbackLedger ＝ `scripts/check_feedback_ledger.py` ほか）。
- *  request の各欄は同じ名前の引数（契約の先頭の決まり）。観測するのは、終了の状態と、標準出力と標準エラーの文だけ。
- *
- *  影の根（toolShadow）は、リポジトリを一時の置き場に写した物。重い置き場（data・public・node_modules など）はリンクにし、
- *  ほかは写す（APFS では複製の印だけの写し）。前提はその上で書き換えて作り、リポジトリは書き換えない。
- *  道具は影の根の写しを、影の根を作業の場所にして回す（道具が自分の置き場から根を引いても、作業の場所から引いても、影の根を読む）。
- *  道具を回す関数（runTool・runReal・crashed）は UC-037_tool_fixture.ts。
- *  git を指定した影の根は git の作業ツリーで、索引にはリポジトリが追跡するパス（リポジトリの索引の並び）だけを入れる
- *  （リンクにした置き場の下のパスも、リポジトリが追跡していれば索引にある。写した追跡しないファイルは索引に無い）。 */
-
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
@@ -20,12 +7,10 @@ import { ROOT, crashed, runReal, runTool, type ToolRun } from './UC-037_tool_fix
 
 export { ROOT, crashed, runReal, type ToolRun }
 
-/** 写さずにリンクにする最上位の置き場（重いか、道具が書かない物）。 */
 const LINKED = new Set(['coverage', 'data', 'public', 'node_modules', '.harness', 'apm_modules', 'backups', 'full', 'dist', '.wrangler'])
 
 const temps: string[] = []
 
-/** 作った影の根をすべて消す。 */
 export async function removeTemps(): Promise<void> {
   await Promise.all(temps.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 }
@@ -36,13 +21,9 @@ export type Shadow = {
   read: (rel: string) => string
   write: (rel: string, content: string) => void
   remove: (rel: string) => void
-  /** 道具を回す（`python3 scripts/<script> <args>`。作業の場所は影の根） */
   run: (script: string, args?: string[], env?: Record<string, string>) => ToolRun
 }
 
-/**
- * 影の根を作る。copyData は、リンクでなく写しにする学びの置き場の中の物（`data/` からの相対。`ap/classified` のように学びの中の 1 つの置き場でもよい）。
- */
 export function toolShadow(opts: { copyData?: string[]; git?: boolean } = {}): Shadow {
   const base = mkdtempSync(join(tmpdir(), 'uc037-'))
   temps.push(base)
@@ -65,7 +46,6 @@ export function toolShadow(opts: { copyData?: string[]; git?: boolean } = {}): S
   }
   cp(cloned, root)
   if (copyData.length) {
-    /** dir（data からの相対）を、写す物の親の段だけディレクトリにして作る。 */
     const build = (dir: string) => {
       const from = join(ROOT, 'data', dir)
       const to = join(root, 'data', dir)
@@ -95,7 +75,6 @@ export function toolShadow(opts: { copyData?: string[]; git?: boolean } = {}): S
   }
 }
 
-/** git を、手元の git の設定を読まずに回す。 */
 function git(cwd: string, args: string[], input?: string): string {
   const r = spawnSync('git', args, {
     cwd,
@@ -108,7 +87,6 @@ function git(cwd: string, args: string[], input?: string): string {
   return r.stdout
 }
 
-/** root を git の作業ツリーにし、索引にリポジトリの索引の並び（パス・種類・中身の名前）をそのまま入れる。 */
 function trackLikeRepository(root: string): void {
   git(root, ['init', '-q'])
   git(root, ['update-index', '-z', '--index-info'], git(ROOT, ['ls-files', '-s', '-z']))

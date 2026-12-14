@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/** 用語集の取得（src/client/lib/glossary.ts の ensureGlossary / useGlossary）。
- *
- *  用語集はモジュールの中に覚えられるので、テストごとに読み直す。読み直した側の
- *  React で描かないと hook がずれるため、react も動的に読み込む。 */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const GLOSSARY = [
@@ -13,7 +8,6 @@ const GLOSSARY = [
 
 let container: HTMLElement
 
-/** モジュールを読み直して、描く道具と検査の対象をまとめて返す。 */
 async function load() {
   vi.resetModules()
   const React = await import('react')
@@ -27,7 +21,6 @@ async function load() {
       root.render(React.createElement(MemoryRouter, { initialEntries: ['/topics/1'] }, node as never))
     })
   }
-  /** useGlossary の結果を文字にして出す（未取得は「未取得」）。 */
   const Probe = () => {
     const g = useGlossary()
     return React.createElement(
@@ -69,7 +62,6 @@ describe('用語集の取得（UC-001）', () => {
       await new Promise((r) => setTimeout(r, 0))
     })
     expect(calls.filter((u) => u.includes('/glossary'))).toHaveLength(1)
-    // 以後は覚えたものを返す（取りに行かずに引ける）
     await m.draw(m.React.createElement(m.Probe))
     expect(probe()).toContain('1 人の顧客が生涯で払う金額。')
     expect(calls.filter((u) => u.includes('/glossary'))).toHaveLength(1)
@@ -109,7 +101,6 @@ describe('用語集の取得（UC-001）', () => {
       m.ensureGlossary()
       await new Promise((r) => setTimeout(r, 0))
     })
-    // 未取得（null）ではなく空の用語集になる
     await m.draw(m.React.createElement(m.Probe))
     expect(probe()).toBe('件数 0 / 無し')
     await m.draw(m.React.createElement(m.Markdown, { source: '売上は [[LTV]] で見る。' }))

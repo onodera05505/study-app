@@ -7,10 +7,6 @@ import { LEARNINGS, REGISTRY, ROOT, type Run, type Shadow39, jsonFiles, outOf, o
 import { crashed, runTool } from './UC-039_fixture.local'
 import { DEFAULT_ENV_FILE } from './UC-042_fixture.local'
 
-/** UC-042 書き手と担当に渡す束・図を付ける論点・教材の手入れ・学びの追加の道具の境界（入口は CLAUDE.md の「道具を回す操作」の行）。
- *  道具は影の根（UC-042_fixture.ts）で、OS の囲いの中で回す。書き出しは影の根の中の出力先へ向け、学びの置き場の原本は書き換えない。
- *  配備先の一覧の値は表示しない（比べるのは鍵と真偽だけ）。 */
-
 vi.setConfig({ testTimeout: 300_000 })
 
 afterAll(async () => {
@@ -19,11 +15,8 @@ afterAll(async () => {
 
 type Json = Record<string, any>
 
-/** ip の論点（id と問題数）。 */
 const IP_TOPICS = (readJson(join(ROOT, 'data', 'ip', 'topics.json')).topics as Json[]).map((t) => ({ id: t.id as number, count: t.question_count as number }))
-/** 問題を持つ論点を n 個（id の順）。 */
 const topicsWithQuestions = (n: number) => IP_TOPICS.filter((t) => t.count > 0).slice(0, n)
-/** 問題数がどれも違う論点を n 個（id の順に選ぶ）。 */
 const topicsWithDistinctCounts = (n: number) => {
   const seen = new Set<number>()
   const out: typeof IP_TOPICS = []
@@ -31,16 +24,12 @@ const topicsWithDistinctCounts = (n: number) => {
   return out.slice(0, n)
 }
 const topicsOf = (files: string[]) => files.flatMap((f) => readJson(f).topics as Json[])
-/** 出力先の束のファイル（束の一覧 index.json を除く。名前の順）。 */
 const bundleFiles = (dir: string) => jsonFiles(dir).filter((f) => basename(f) !== 'index.json')
-/** 束のファイルの名前の番号（bundle_03.json・expl_03.json の 3）。 */
 const bundleNo = (f: string) => Number(/(\d+)\.json$/.exec(basename(f))?.[1] ?? NaN)
 const numbersOf = (files: string[]) => files.map(bundleNo).sort((a, b) => a - b)
 const idsOf = (files: string[]) => topicsOf(files).map((t) => t.topic_id as number).sort((a, b) => a - b)
 const sorted = (ids: number[]) => [...ids].sort((a, b) => a - b)
-/** ファイル名 → 中身。 */
 const contentsOf = (files: string[]) => Object.fromEntries(files.map((f) => [basename(f), readFileSync(f, 'utf8')]))
-/** 名前の無い例外で止まらず、0 でない終了の状態で、name を含む行を出した。 */
 const failedNaming = (r: Run, name: string) => {
   expect(crashed(r), `名前の無い例外で止まった:\n${outOf(r)}`).toBe(false)
   expect(r.code, outOf(r)).not.toBe(0)
@@ -135,7 +124,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       expect(index.length).toBe(files.length)
     })
 
-    /** 前の束（論点 3 つを 1 つずつ）を書いてから、別の論点 2 つで 2 回目を回す。 */
     const buildTwice = async (name: string, fresh: boolean) => {
       const s = shadow42(name)
       const [before, now] = [topicsWithQuestions(5).slice(0, 3).map((t) => t.id), topicsWithQuestions(5).slice(3).map((t) => t.id)]
@@ -201,7 +189,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       }
     })
 
-    /** 前の束（論点 3 つ）を書いてから、別の論点 2 つで 2 回目を回す。 */
     const buildTwice = async (name: string, fresh: boolean) => {
       const s = shadow42(name)
       const [before, now] = [topicsWithQuestions(5).slice(0, 3).map((t) => t.id), topicsWithQuestions(5).slice(3).map((t) => t.id)]
@@ -325,7 +312,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
   describe('読み直しの指摘を集計し、何も書き換えず、指摘が無ければ失敗で終える（REQ-648）', () => {
     // @covers REQ-648#summary-shown
     it('学びの読み直しの指摘を集計して示し、成功で終える', async () => {
-      // 指摘の数が決まった読み直しを置く: 型「役割分担」2 件・「硬い語」1 件、重さ「中」2 件・「低」1 件
       const s = shadow42('review')
       ownLearning(s, 'mkt')
       const dir = s.path('data/mkt/review')
@@ -379,7 +365,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       writeFileSync(file, JSON.stringify(body, null, 2))
       return { s, file }
     }
-    /** 置き場の JSON の文字列の値に含まれる空白（半角・全角）の数。 */
     const spacesIn = (dir: string) => {
       const walk = (v: unknown): number =>
         typeof v === 'string' ? (v.match(/[ \u3000]/g) ?? []).length : v && typeof v === 'object' ? Object.values(v).reduce((n: number, x) => n + walk(x), 0) : 0
@@ -398,7 +383,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       const text = readFileSync(file, 'utf8')
       const tightened = PLANTED.filter((p) => !text.includes(p))
       expect(tightened.length, `足した空白が 1 つも詰まっていない:\n${outOf(r)}`).toBeGreaterThan(0)
-      // 示した数（「n 箇所」）は、学びの置き場の文字列から実際に消えた空白の数と合う
       expect(countOf(r.out), `詰めた数が実際に詰まった数と合わない:\n${outOf(r)}`).toBe(spaces - spacesIn(s.path('data/mkt')))
     })
 
@@ -439,7 +423,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       '--pass-rule',
       '総合で 6 割',
     ]
-    /** 影の根を git の作業ツリーにし（まだなら）、rels を git の索引に足す。手元の git の設定は読まない。 */
     const gitIn = (s: Shadow39, args: string[]) =>
       spawnSync('git', args, { cwd: s.root, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } })
     const track = (s: Shadow39, rels: string[]) => {
@@ -448,7 +431,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       if (rels.length) expect(gitIn(s, ['add', '-f', '--', ...rels]).status, '索引に足せない').toBe(0)
     }
     const tracked = (s: Shadow39, rel: string) => gitIn(s, ['ls-files', '--error-unmatch', '--', rel]).status === 0
-    /** 画面の組み立ての設定のファイルの代わり（中身の無い物）を、登録簿の学びごとに置き、リポジトリが追跡する物にする（untracked に挙げた学びは追跡しない）。 */
     const fakeEnv = (s: Shadow39, keys: string[], untracked: string[] = []) => {
       for (const k of keys) writeFileSync(s.path(`.env.${k}`), 'UC042_PLACEHOLDER=1\n')
       track(s, keys.filter((k) => !untracked.includes(k)).map((k) => `.env.${k}`))
@@ -498,7 +480,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       expect(Object.keys(added ?? {}).filter((k) => /signup|code/i.test(k)), '登録の鍵の項目を書いた').toEqual([])
     })
 
-    /** 一時の HOME（手元の共通の置き場）。central を渡すと、中央の質疑応答の検査の道具の偽物（未回答の質問を 1 つ示す）を置く。 */
     const withHome = async <T>(central: string | null, f: (home: string) => Promise<T>): Promise<T> => {
       const home = mkdtempSync(join(tmpdir(), 'uc042-home-'))
       try {
@@ -572,7 +553,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
     // @covers REQ-651#existing-key-registry-fields
     it('登録簿に既にある学びの分野が既定と違うとき、既定の分野には合うが登録簿の分野に無い分野の比率を渡すと、理由を示して失敗で終え、何も書かない', async () => {
       const s = shadow42('new-existing-registry-fields')
-      // 既定の分野は、今の資格型の学びが登録簿に持つ分野（どれも道具の既定と同じ）。写しの登録簿で、1 つの学びだけ別の分野にする
       const key = LEARNINGS.find((k) => REGISTRY[k].kind === 'exam')!
       const defaults = REGISTRY[key].fields as string[]
       const registry = read(s, REG)
@@ -582,7 +562,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       const before = files.map((f) => readFileSync(s.path(f), 'utf8'))
       const dataBefore = readdirSync(s.path('data')).sort()
       const wasLink = lstatSync(s.path(`data/${key}`)).isSymbolicLink()
-      // 既定の分野だけで、合計がその学びの問題数（登録簿の値。渡す問題数も同じにする）に合う比率。分野は渡さず、道具の既定に任せる
       const size = REGISTRY[key].mockSize as number
       const share = Math.floor(size / defaults.length)
       const ratio = defaults.map((f, i) => `${f}=${i === 0 ? size - share * (defaults.length - 1) : share}`).join(',')
@@ -602,7 +581,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       const s = shadow42('new-existing-registry-size')
       const key = LEARNINGS.find((k) => REGISTRY[k].kind === 'exam')!
       const fields = REGISTRY[key].fields as string[]
-      // 道具に渡す問題数は、今の登録簿の値。写しの登録簿で、その学びの問題数だけを別の値にする
       const size = REGISTRY[key].mockSize as number
       const registry = read(s, REG)
       registry[key].mockSize = size + 11
@@ -611,7 +589,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       const before = files.map((f) => readFileSync(s.path(f), 'utf8'))
       const dataBefore = readdirSync(s.path('data')).sort()
       const wasLink = lstatSync(s.path(`data/${key}`)).isSymbolicLink()
-      // 登録簿の分野だけで、合計が道具に渡す問題数に合う比率。分野は渡さず、登録簿の分野に任せる
       const share = Math.floor(size / fields.length)
       const ratio = fields.map((f, i) => `${f}=${i === 0 ? size - share * (fields.length - 1) : share}`).join(',')
       const args = EXAM_ARGS(ratio, String(size)).slice(1)
@@ -625,7 +602,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
       expect(lstatSync(s.path(`data/${key}`)).isSymbolicLink(), '学びの置き場を書き換えた').toBe(wasLink)
     })
 
-    /** 配備先の一覧の、登録の鍵の項目を外す（with に挙げた学びにだけ、偽の登録の鍵を残す）。 */
     const withCodes = (s: Shadow39, keep: string[]) => {
       const proj = read(s, PROJ)
       for (const [k, v] of Object.entries(proj)) {
@@ -657,18 +633,14 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
     })
 
     describe('登録簿のどれかの学びの画面の組み立ての設定のファイルが無いか、リポジトリが追跡していないか、置き場が追跡を確かめられなければ、その学びか確かめられない理由を挙げて失敗で終える（REQ-681）', () => {
-      /** 既定の学び（知らない key を倒す先。REQ-096）。 */
       const DEFAULT = 'ip'
-      /** 名指しを見分けやすい、既定でない学び（key の長い物）。 */
       const OTHER = LEARNINGS.filter((k) => k !== DEFAULT).sort((a, b) => b.length - a.length)[0]
-      /** key を語として含む行がある（ほかの語の一部としては数えない）。 */
       const namesLearning = (r: Run, key: string) => r.out.split('\n').some((l) => new RegExp(`(^|[^A-Za-z0-9_])${key}([^A-Za-z0-9_]|$)`).test(l))
       const failedNamingLearning = (r: Run, key: string) => {
         expect(crashed(r), outOf(r)).toBe(false)
         expect(r.code, outOf(r)).not.toBe(0)
         expect(namesLearning(r, key), `学び ${key} を挙げていない:\n${outOf(r)}`).toBe(true)
       }
-      /** 登録の鍵を持たない（REQ-654 の側は整っている）影の根。 */
       const prepared = (name: string) => {
         const s = shadow42(name)
         withCodes(s, [])
@@ -731,7 +703,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
           const s = prepared(`env-unverifiable-${kind}`)
           for (const k of LEARNINGS) writeFileSync(s.path(`.env.${k}`), 'UC042_PLACEHOLDER=1\n')
           expect(existsSync(s.path('.git')), `仕込み: ${kind} の影の根は git の作業ツリーでない`).toBe(false)
-          // refused: .git を、無い先を指す gitdir の 1 行にする（git が索引の読み出しを断る）
           if (kind === 'refused') writeFileSync(s.path('.git'), `gitdir: ${s.path('no-such-git-dir')}\n`)
           const r = await run42(s, 'new_target.py', ['--check'])
           expect(crashed(r), `${kind}\n${outOf(r)}`).toBe(false)
@@ -743,7 +714,6 @@ describe('UC-042 書き手と担当に渡す束を作り、教材の手入れと
   })
 
   describe('束・図の選び方・禁じた語・空白の詰めは、学びの置き場か読む物が無ければ、無い物を 1 行で示して失敗で終える（REQ-670）', () => {
-    /** 学びの置き場を影の根の写しにして、読む物を 1 つ外す。 */
     const without = (name: string, key: string, rel: string) => {
       const s = shadow42(name)
       ownLearning(s, key)

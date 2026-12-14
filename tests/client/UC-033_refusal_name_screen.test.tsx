@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/** UC-033 の REQ-573（画面側）: 断りの応答が種類の名前（`code`）を持っても、画面が示す理由の文は応答の `error` の文のまま。
- *  失敗を受ける画面の 1 つとして学習の画面（分野の集計 listFields を取る画面）を本物の React で描き、
- *  分野の集計の取得を、名前を持つ断り（ErrorBody の `error` と `code`）で返す。サーバの応答は fetch を偽物にして与える。
- *  名前は、どの経路にも立つ断り（ADR-0011）のうち、画面がログインへ戻さない 2 つ（INTERNAL・NOT_CONFIGURED）を取る。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -11,7 +6,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { Topics } from '../../src/client/pages/Topics'
 import { invalidateCached } from '../../src/client/lib/api'
 
-/** 断りの応答（状態の番号・理由の文・名前）。 */
 const REFUSALS = [
   { status: 500, error: 'サーバで処理できませんでした。時間をおいてやり直してください。', code: 'INTERNAL' },
   { status: 503, error: 'この配備ではまだ使えません。', code: 'NOT_CONFIGURED' },
@@ -20,7 +14,6 @@ const REFUSALS = [
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-/** 分野の集計だけを名前を持つ断りで返す偽の fetch。ほかの取得は空の成功。 */
 function stubApi(refusal: (typeof REFUSALS)[number]) {
   vi.stubGlobal('fetch', async (raw: string) => {
     const p = new URL(String(raw), 'http://localhost').pathname

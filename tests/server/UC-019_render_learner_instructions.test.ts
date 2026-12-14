@@ -4,27 +4,17 @@ import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { RENDER_SCRIPT, ROOT, copyFixture, makeWorkspace, toolError, type Json, type Run, type Workspace } from './uc019_fixture'
 
-/** UC-019 学びの学習者役への指示を雛形から描き出す入口（renderLearnerInstructions ＝
- *  `python3 scripts/render_prompts.py --data <学びの置き場>`）の境界。
- *  request の欄は長い名前の引数、response は標準出力の JSON 1 つと終了コード（成功 0、errors に当たれば 1）。
- *  コマンドは一時の作業場所を起点に呼び、描き出した指示はその中の <学びの置き場>/prompts/roadmap_learner.md を読む。
- *  雛形（scripts/prompts/roadmap_learner.md）・登録簿（src/shared/targets.json）・契約（contract.yaml）は、
- *  入口が読むのと同じリポジトリのファイルから期待値を取る。 */
-
 const CONTRACT = path.join(ROOT, 'docs/goals/GOAL-12-measure-with-learner-role/UC-019-measure-with-learner-pack/contract.yaml')
 const TEMPLATE = readFileSync(path.join(ROOT, 'scripts/prompts/roadmap_learner.md'), 'utf8')
 const REGISTRY: Record<string, Json> = JSON.parse(readFileSync(path.join(ROOT, 'src/shared/targets.json'), 'utf8'))
 const LEARNER_ANSWERS: Json = JSON.parse(
   spawnSync('python3', ['-c', 'import json,sys,yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1], encoding="utf-8"))["schemas"]["LearnerAnswers"]))', CONTRACT], { encoding: 'utf8' }).stdout,
 )
-/** 登録簿のうちロードマップを持たない学び。 */
 const NOT_ROADMAP = Object.keys(REGISTRY).filter((k) => !k.startsWith('_') && REGISTRY[k].roadmap === false)
 const INSTRUCTIONS = (data: string) => `${data}/prompts/roadmap_learner.md`
 const HISTORY = '## 改訂履歴'
 
-/** 雛形の節の見出し（# で始まる行）。 */
 const headingsOf = (md: string) => md.split('\n').filter((l) => /^#{1,6} /.test(l))
-/** 雛形の改訂履歴の節の中身の行（見出しの次から、同じか上の段の次の見出しの前まで、空でない行）。 */
 const historyBody = (md: string) => {
   const lines = md.split('\n')
   const at = lines.indexOf(HISTORY)
@@ -32,23 +22,15 @@ const historyBody = (md: string) => {
   const end = rest.findIndex((l) => /^#{1,2} /.test(l))
   return (end === -1 ? rest : rest.slice(0, end)).map((l) => l.trim()).filter((l) => l.length > 0)
 }
-/** 雛形の差し込みの名前。 */
 const placeholdersOf = (md: string) => [...new Set([...md.matchAll(/\{\{\s*([A-Za-z_][\w]*)\s*\}\}/g)].map((m) => m[1]))]
-/** 雛形の日で束ねる学びだけの塊（{{#byDay}} と {{/byDay}} に挟んだ文。行の中に置けて入れ子にしない）。 */
 const BY_DAY = /\{\{#byDay\}\}([\s\S]*?)\{\{\/byDay\}\}/g
-/** 雛形のうち日で束ねる学びだけの塊を持つ行。 */
 const byDayLines = (md: string) => md.split('\n').filter((l) => /\{\{#byDay\}\}[\s\S]*?\{\{\/byDay\}\}/.test(l))
-/** 差し込みを値で埋める。 */
 const fill = (s: string, values: Record<string, string>) =>
   s.replace(/\{\{\s*([A-Za-z_]\w*)\s*\}\}/g, (m, name: string) => (name in values ? values[name] : m))
-/** 章で束ねる学びで期待する行（塊を印ごと除き、残りの差し込みを埋める）。 */
 const chapterLine = (line: string, values: Record<string, string>) => fill(line.replace(BY_DAY, ''), values)
-/** 日で束ねる学びで期待する行（塊の印だけを除き、塊の中も含めて差し込みを埋める）。 */
 const dayLine = (line: string, values: Record<string, string>) => fill(line.replace(BY_DAY, (_m, inner: string) => inner), values)
-/** 雛形の差し込みも塊の印も含む、{{ }} の書き方すべて。 */
 const ANY_MUSTACHE = /\{\{[^{}]*\}\}/
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-/** 塊の文が、塊の後に続く文（次の差し込みの前まで）の直前に出ているかを見る正規表現（塊の中の差し込みは任意の文字に当てる）。 */
 function blockThenAfter(line: string): RegExp[] {
   const out: RegExp[] = []
   for (const m of line.matchAll(new RegExp(BY_DAY.source, 'g'))) {
@@ -59,7 +41,6 @@ function blockThenAfter(line: string): RegExp[] {
   return out
 }
 
-/** 指示の中の、answers と units を持つ JSON の書き方（囲みのコードと行の中のコードのうち、JSON として読める物）。 */
 function answerFormats(md: string): Json[] {
   const fenced = [...md.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1])
   const outside = md.replace(/```[a-z]*\n[\s\S]*?```/g, '')
@@ -73,7 +54,6 @@ function answerFormats(md: string): Json[] {
     }
   })
 }
-/** answers と units を名に持つが JSON として読めない書き方の候補（読めない書き方を見落とさないため）。 */
 function unparsedFormatCandidates(md: string): string[] {
   const fenced = [...md.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1])
   const outside = md.replace(/```[a-z]*\n[\s\S]*?```/g, '')
@@ -88,8 +68,6 @@ function unparsedFormatCandidates(md: string): string[] {
   })
 }
 
-/** 契約の型（JSON Schema の type・enum・minimum・properties・additionalProperties・items・required）に値が合うかを見て、
- *  合わない所を挙げる。properties を持ち additionalProperties を持たない型では、契約に無い欄の名前も挙げる。 */
 function mismatches(v: Json, s: Json, at: string): string[] {
   const out: string[] = []
   const types: string[] = s.type === undefined ? [] : Array.isArray(s.type) ? s.type : [s.type]
@@ -123,7 +101,6 @@ function render(ws: Workspace, args: string[]): Run {
   return { status: r.status, stdout: r.stdout, stderr: r.stderr, json, code: e && typeof e.code === 'string' ? e.code : undefined }
 }
 
-/** 日で束ねるロードマップ型の学び（itc）の置き場を作る。days を持たないロードマップも作れる。 */
 function itcWorkspace(opts: { prefix?: string; days?: number | null; key?: string } = {}) {
   const ws = makeWorkspace()
   const data = `${opts.prefix ? `${opts.prefix}/` : ''}data/${opts.key ?? 'itc'}`
@@ -135,7 +112,6 @@ function itcWorkspace(opts: { prefix?: string; days?: number | null; key?: strin
   ws.write(`${data}/roadmap.json`, { target: '作り物の学び', per_day: 2, ...(opts.days === null ? {} : { days: opts.days ?? 9 }), units })
   return { ws, data }
 }
-/** 章で束ねるロードマップ型の学び（eng）の置き場を作る。ロードマップは group_by が chapter で、days を持たない。 */
 function engWorkspace() {
   const ws = makeWorkspace()
   const data = 'data/eng'
@@ -147,24 +123,20 @@ function engWorkspace() {
   ws.write(`${data}/roadmap.json`, { target: '作り物の学び', group_by: 'chapter', units })
   return { ws, data }
 }
-/** 章で束ねる学びの描き出しに成功し、指示の中身を返す。 */
 function renderedChapter() {
   const { ws, data } = engWorkspace()
   const r = render(ws, ['--data', data])
   expect(r.status, r.stdout + r.stderr).toBe(0)
   return { ws, data, r, md: ws.read(INSTRUCTIONS(data)) }
 }
-/** 登録簿の学びの語（差し込みの値）。 */
 const wordsOf = (key: string): Record<string, string> => ({ learnerRole: REGISTRY[key].roadmapSpec.learnerRole, goalVerb: REGISTRY[key].roadmapSpec.goalVerb })
 
-/** 描き出しに成功し、指示の中身を返す。 */
 function rendered(opts: Parameters<typeof itcWorkspace>[0] = {}) {
   const { ws, data } = itcWorkspace(opts)
   const r = render(ws, ['--data', data])
   expect(r.status, r.stdout + r.stderr).toBe(0)
   return { ws, data, r, md: ws.read(INSTRUCTIONS(data)) }
 }
-/** 断ったときの共通の観測: 終了 1・INVALID_INPUT・理由・作業場所のファイルが 1 つも変わらない。 */
 function expectRefused(r: Run, ws: Workspace, before: Record<string, string>) {
   expect(r.status, r.stdout + r.stderr).toBe(1)
   expect(r.code, r.stdout).toBe('INVALID_INPUT')
@@ -273,7 +245,6 @@ describe('UC-019 学習者役への指示を雛形から描き出す（renderLea
   })
 
   describe('入口の引数が契約の形の外（REQ-411）', () => {
-    /** 断ったうえで、挙げた引数（BR-055 の並び）と、作業場所のファイルが 1 つも変わらないこと。 */
     const refusedArgs = (args: string[], names: string[]) => {
       const { ws } = itcWorkspace()
       const before = ws.snapshotTree()

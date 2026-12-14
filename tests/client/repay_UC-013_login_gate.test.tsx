@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/** UC-013 まなびばから権限のある学びに入る — 学び側の画面がトークンの有無で何を出すか（REQ-190・194・195・198）。
- *
- *  App をそのまま描き、トークンが無い端末では学びのどの場所でもログイン画面（まなびばへの導線だけ）になること、
- *  トークンがある端末ではその場所が出ることを、まなびばへの導線（契約 startSso の経路 `/sso/start?app=<key>`）の
- *  有無で見る。fetch は偽物。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -17,14 +11,10 @@ let root: Root
 
 const text = () => container.textContent ?? ''
 
-/** 契約 getAuthConfig の examples（まなびばの場所がある配備）。 */
 const SSO_CONFIG = { sso: true, portal: 'https://manabiba.example', app: 'ip' }
-/** ログイン画面の印: まなびばへの導線（契約 startSso の経路に受け持つ学びの key を付けた href）。 */
 const PORTAL_LINK = `a[href="${SSO_CONFIG.portal}/sso/start?app=${SSO_CONFIG.app}"]`
-/** 契約 UC-013 の学びの場所。ホーム・一覧・テスト・履歴。 */
 const ROUTES = ['/', '/topics', '/exams', '/history']
 
-/** ホームが読む /api/me の応答。 */
 const ME = {
   user: { id: 'u-1', name: '寺田テスト', role: 'MEMBER' },
   topics: { total: 10, understood: 3, partly: 2 },
@@ -33,7 +23,6 @@ const ME = {
   visits: { today: 1, streak: 2, longest: 5, total: 7 },
 }
 
-/** 呼ばれた url を集める偽の fetch。path ごとの応答を決める。 */
 function stubApiCalls(replyOf: (url: string) => { status?: number; body: unknown }) {
   const calls: string[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -45,13 +34,9 @@ function stubApiCalls(replyOf: (url: string) => { status?: number; body: unknown
   return calls
 }
 
-/** 中身の無い応答（どの場所の問い合わせにも形だけ合う）。 */
 const EMPTY = { fields: [], categories: [], topics: [], exams: [], sessions: [], glossary: [], items: [], session: null }
-/** 設定と /api/me は答え、他は中身の無い応答を返す（トークンがある端末の通常の応答）。 */
 const replyOk = (url: string) => ({ body: url.includes('/auth/config') ? SSO_CONFIG : url.includes('/api/me') ? ME : EMPTY })
-/** その場所の中身の問い合わせ（学び側の API のうち、認証の形の問い合わせを除く）。 */
 const contentCalls = (calls: string[]) => calls.filter((u) => u.includes('/api/') && !u.includes('/auth/config'))
-/** 設定だけ答え、他はすべて 401 で断る。 */
 const replyRefused = (url: string) => (url.includes('/auth/config') ? { body: SSO_CONFIG } : { status: 401, body: { error: '認証が必要です' } })
 
 function jwtWith(payload: Record<string, unknown>): string {

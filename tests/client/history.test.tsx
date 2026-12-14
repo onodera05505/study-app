@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-/** 履歴の画面（完了したテストの一覧と結果への導線・取得前と空と失敗の区別・読み直し）。 */
-
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -14,12 +12,10 @@ let root: Root
 const text = () => container.textContent ?? ''
 const els = (sel: string) => Array.from(container.querySelectorAll(sel)) as HTMLElement[]
 const btn = (re: RegExp) => els('button,a,[role="button"]').find((b) => re.test(b.textContent ?? ''))
-/** その文字列を持つ、いちばん内側の要素（＝一覧の行）。 */
 const innermost = (s: string) =>
   els('*')
     .filter((e) => (e.textContent ?? '').includes(s))
     .sort((a, b) => (a.textContent ?? '').length - (b.textContent ?? '').length)[0]
-/** 子要素を持たない要素の文字（画面に出ている文の最小単位）。 */
 const leaves = () =>
   els('*')
     .filter((e) => e.children.length === 0)
@@ -45,8 +41,6 @@ function stubApi(reply: Reply) {
   vi.stubGlobal('fetch', async () => respond(reply))
 }
 
-/** 受験履歴（/api/sessions）の要求だけ、1 回目は `first`、2 回目からは `then` で応える。
- *  他の要求は空の 200。履歴の要求の回数を返す。 */
 function stubHistorySequence(first: Reply, then: Reply) {
   let calls = 0
   vi.stubGlobal('fetch', async (input: unknown) => {
@@ -75,7 +69,6 @@ const HISTORY = { sessions: [session({})] }
 const Where = () => h('div', null, `PATH:${useLocation().pathname}`)
 const path = () => (text().match(/PATH:(\/\S*)/) ?? [])[1] ?? ''
 
-/** 1 件のテストの中で応答を替えて描き直すので、毎回根を捨てて作り直す（描き直しで取り直させる）。 */
 async function draw() {
   await act(async () => {
     root.unmount()
@@ -134,7 +127,6 @@ describe('履歴の画面（UC-007）', () => {
 
   // @covers REQ-095#newest-first
   it('締めた時刻の違う複数の締めたテストを、締めた時刻の新しい順に並べる', async () => {
-    // 応答は契約どおり新しい順。始めた時刻は逆順にして、締めた時刻で並んでいることを見分ける
     const base = 1789000000000
     stubApi({
       body: {
@@ -167,7 +159,6 @@ describe('履歴の画面（UC-007）', () => {
     })
     await draw()
     expect(path(), '一覧を出した時点で別の場所へ移っている').toBe('')
-    // 2 件のうち 2 行目を選び、移った先が選んだ 1 件（先頭ではない）を指すことを見る
     await click(innermost('分野「テクノロジ系」'), '履歴の行')
     expect(path()).toMatch(/result/)
     expect(path()).toContain('s-1')
@@ -189,7 +180,6 @@ describe('履歴の画面（UC-007）', () => {
 
   // @covers REQ-099#not-yet-fetched-stays-silent
   it('まだ取れていない間は、締めたテストが無いことを示さない', async () => {
-    // 「無い」と伝える文 ＝ 0 件のときだけに出て、1 件以上のときには出ない文（文言の正本は画面のコード）
     stubApi({ body: HISTORY })
     await draw()
     const whenListed = new Set(leaves())
@@ -207,7 +197,6 @@ describe('履歴の画面（UC-007）', () => {
 
   // @covers REQ-100#fetch-failed-shows-reason-and-reload
   it('取得に失敗したときは理由と読み直しを出す', async () => {
-    // サーバーが返す理由は、汎用の失敗の文と取り違えない独自の文にする
     const reason = 'uc007-理由-履歴の保存先が応えない'
     stubApi({ status: 500, body: { error: reason } })
     await draw()

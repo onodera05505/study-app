@@ -1,9 +1,3 @@
-/** UC-027 流す前の投入の検査（checkSeed）が、検査する投入が無いときに断ることを、資格対策の学び（ip）の写しを置いた一時の作業場を
- *  cwd にしたコマンドとして呼んで見る。
- *
- *  入口は契約の先頭のコメントの決まり（request の欄は同じ名前の引数）から `python3 scripts/check_seed.py --data <置き場> [--sql <投入>]`。
- *  断ったときは終了コードが 0 でなく、標準出力（全体が 1 つ、または最後の行）に契約の ToolError を出す。 */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -27,7 +21,6 @@ function jsonOf(stdout: string): Json | null {
   try {
     return JSON.parse(stdout.trim())
   } catch {
-    /* 最後の行を読む */
   }
   for (const line of stdout.split('\n').reverse()) {
     const t = line.trim()
@@ -48,7 +41,6 @@ function expectNotFound(r: Out, label: string) {
   expect(String(e?.error?.reason ?? '').length, `${label}: 理由が無い`).toBeGreaterThan(0)
 }
 
-/** 作業場の data の下のファイルの一覧（相対パス・大きさ・更新時刻）。何も書き出していないことを見る。 */
 function treeOf(ws: Ws): string[] {
   const out: string[] = []
   const walk = (abs: string) => {
