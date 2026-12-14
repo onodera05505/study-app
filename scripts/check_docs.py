@@ -4,14 +4,14 @@
     python3 scripts/check_docs.py              # このリポジトリ
     python3 scripts/check_docs.py --root DIR   # 変異テスト用（壊した複製を指す）
 
-## なぜ要るか
+\x23# なぜ要るか
 
 文書は索引から辿れないと存在しないのと同じ（全部を読むと context rot になる）。
 そして「不変条件と門」の表は、名指ししたスクリプトが消えた瞬間に嘘になる。
 どちらも人が気づけないので機械で見る。社用側のプロトコル層（doc-layout ゲート）の
 型を、CI ではなく deploy-pages.sh の前段に置く形で持ち帰ったもの（2026-09-10）。
 
-## 見るもの
+\x23# 見るもの
 
 - **docs/ の索引網羅** — `docs/*.md` の全ファイル名が `docs/文書の索引.md` に載っているか
 - **brain の索引網羅** — `brain/reports/*.md` の全ファイル名が `brain/INDEX.md` に載っているか
@@ -47,7 +47,6 @@ from pathlib import Path
 CENTRAL_RETURN_LINE = Path(os.path.expanduser("~/.claude/brain/check_return_line.py"))
 
 INVARIANTS_DOC = "docs/不変条件と門.md"
-# 根からの相対の書き方の物だけを読む。`/` で始まる物（画面や API の経路）・`~/` で始まる物（家の置き場）・`://` を含む物（URL）は読まない
 PATH_IN_BACKTICKS = re.compile(r"`(?!~/)(?![^`\s]*://)([^`\s/][^`\s]*/[^`\s]*)`")
 
 
@@ -113,7 +112,6 @@ def check_gate_paths(root: Path, errors: list[str]) -> int:
         elif tracked is not None and not is_tracked(p, tracked):
             errors.append(f"門を追跡していない: {INVARIANTS_DOC} が名指しする {p} は手元にあるが、リポジトリが追跡していない（git が無視する物を含む）")
         elif p.endswith(".py"):
-            # 存在しても壊れていれば門ではない（docstring の閉じ忘れで 1 度も走らない門があった。2026-09-17 受入の所見）
             import ast
             try:
                 ast.parse((root / p).read_text(encoding="utf-8"))
@@ -142,7 +140,6 @@ DECISION_FROM = "2026-09-27"
 DECISION_LINE = re.compile(r"^- \*{0,2}(\d{4}-\d{2}-\d{2})[^\n]*?決定")
 
 
-# 本文を現在形だけにした仕様書（統合が済んだものから足す。2026-09-27 本人「保つ前提で可能な限り統合していく」）
 SPEC_CURRENT_FORM = [
     "scripts/prompts/material_figures_spec.md",
     "scripts/prompts/write_question_explanations.md",
@@ -173,7 +170,6 @@ def check_spec_current_form(root: Path, errors: list[str]) -> int:
             errors.append(f"{rel}: 末尾に `## 改訂履歴` の節が無い（経緯はそこへ）")
         body = text[: m.start()] if m else text
         for i, line in enumerate(body.splitlines(), 1):
-            # `…` の中（ファイル名・コマンド）は名指しなので見ない（作業ログのファイル名に日付が入る）
             if SPEC_STALE.search(re.sub(r"`[^`]*`", "", line)):
                 errors.append(f"{rel}:{i}: 本文に経緯が残っている（書き換えて履歴へ）: {line.strip()[:70]}")
     return n
@@ -239,7 +235,6 @@ def main() -> int:
     n_dec = check_premises_decisions(root, errors)
     n_specs = check_spec_current_form(root, errors)
     check_trace_copies(root, errors)
-    # 対象の登録簿と .env / wrangler env / pages_projects / kickoff の整合（対象を足す場所は 1 か所、の門）
     r = subprocess.run([sys.executable, str(root / "scripts" / "new_target.py"), "--check"], capture_output=True, text=True)
     r2 = subprocess.run([sys.executable, str(root / "scripts" / "check_feedback_ledger.py")], capture_output=True, text=True)
     if r2.returncode != 0: errors.append("フィードバックの審議台帳（scripts/check_feedback_ledger.py）:\n" + (r2.stdout + r2.stderr).strip())

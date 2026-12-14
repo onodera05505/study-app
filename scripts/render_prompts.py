@@ -16,23 +16,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE  # noqa: E402
-from learner_eval import Refused, contract_args, read_roadmap, registered_roadmap, run  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE
+from learner_eval import Refused, contract_args, read_roadmap, registered_roadmap, run
 
 PROMPTS = ROOT / "scripts" / "prompts"
 LEARNER = "roadmap_learner.md"
-# 学習者役への指示の雛形（契約の readLearnerTemplate の path。リポジトリの根からのパス）
 LEARNER_TEMPLATE = f"scripts/prompts/{LEARNER}"
 TEMPLATES = ("roadmap_materials.md", "roadmap_questions.md", LEARNER, "roadmap_explain_grader.md")
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
-# 日で束ねる学びだけの塊。行の中に置き、入れ子にしない（改行をまたがない）
 BY_DAY = re.compile(r"\{\{#byDay\}\}(.*?)\{\{/byDay\}\}")
 BY_DAY_MARK = re.compile(r"\{\{[#/]byDay\}\}")
 HISTORY = "## 改訂履歴"
 
 
-# @implements REQ-359, REQ-579
 def read_learner_template(*, path: str) -> dict:
     """学習者役への指示の雛形（契約の readLearnerTemplate。path はリポジトリの根からのパス）。節の見出し・差し込みの名前・
     日で束ねる学びだけの塊の中の差し込みの名前と、描き出しに使う本文 text。"""
@@ -57,7 +54,6 @@ def _is_chapter(rm: dict) -> bool:
     return rm.get("group_by") == "chapter"
 
 
-# @implements REQ-359
 def by_day_blocks(text: str, chapter: bool) -> str:
     """日で束ねる学びだけの塊を、日で束ねる学びでは印を除いて中身を残し、章で束ねる学びでは印ごと外す。
     対にならない印が残るのは雛形の誤りとして止める。"""
@@ -79,7 +75,6 @@ def _outside_fences(text: str) -> list[str]:
     return out
 
 
-# @implements REQ-359
 def without_history(text: str) -> str:
     """雛形の改訂履歴の節（見出しから、同じか上の段の次の見出しの前まで）を外す。"""
     lines = text.split("\n")
@@ -106,7 +101,6 @@ def _answer_format(text: str) -> dict:
     raise RuntimeError(f"{LEARNER}: 答えと自己申告の書き方（answers と units を持つ JSON の囲み）が無い")
 
 
-# @implements REQ-526
 def roadmap_or_empty(d: Path) -> dict:
     """差し込みの値を取るロードマップ（read_roadmap を通して読む）。置き場に無いか JSON の object として読めないときは空で、
     object として読めて単位の並びを持たないときはその object。"""
@@ -116,7 +110,6 @@ def roadmap_or_empty(d: Path) -> dict:
         return e.detail.get("roadmap", {})
 
 
-# @implements REQ-412
 def values(key: str, brand: str | None, spec: dict, rm: dict) -> dict:
     """差し込みの値。targetName は roadmapSpec が持たなければ登録簿の学びの名前 brand。days は日で束ねる学びのロードマップの days だけが埋め、章で束ねる学びでは埋めない。"""
     v = dict(spec)
@@ -129,7 +122,6 @@ def values(key: str, brand: str | None, spec: dict, rm: dict) -> dict:
     if "per_day" in rm:
         v.setdefault("perDay", rm["per_day"])
     v.setdefault("perDay", 3)
-    # 到達基準の数（確認問題の tests_goal の上限）はロードマップの単位の goals の最大の番号
     units = rm.get("units") if isinstance(rm.get("units"), list) else []
     v.setdefault("goalCount", max((g for u in units if isinstance(u, dict) for g in u.get("goals", []) if type(g) is int), default=6))
     for k in ("reader", "taboo"):
@@ -138,14 +130,12 @@ def values(key: str, brand: str | None, spec: dict, rm: dict) -> dict:
     return {k: x for k, x in v.items() if x is not None}
 
 
-# @implements REQ-412
 def fill(text: str, v: dict) -> tuple[str, list[str]]:
     """差し込みを埋め、埋まらなかった差し込みの名前を雛形に現れる順に返す。"""
     out = PLACEHOLDER.sub(lambda m: str(v[m.group(1)]) if m.group(1) in v else m.group(0), text)
     return out, list(dict.fromkeys(PLACEHOLDER.findall(out)))
 
 
-# @implements REQ-412
 def render_all(key: str, brand: str | None, spec: dict, rm: dict) -> dict[str, str]:
     """全テンプレートを描き出した本文（テンプレートの名前 → 本文）。埋まらない差し込みが残れば、その名前を挙げて断る。"""
     v = values(key, brand, spec, rm)
@@ -164,7 +154,6 @@ def render_all(key: str, brand: str | None, spec: dict, rm: dict) -> dict[str, s
     return texts
 
 
-# @implements UC-019, REQ-411
 def main() -> dict:
     a = contract_args("render_prompts.py", {"data": "data"}, ("data",))
     d = Path(a.data)
@@ -174,7 +163,6 @@ def main() -> dict:
     return write_instructions(d, texts)
 
 
-# @implements REQ-360
 def write_instructions(d: Path, texts: dict[str, str]) -> dict:
     """描き出した全テンプレートを <学びの置き場>/prompts/ に書く（学習者役への指示は write_learner_instructions を通して書く）。
     学習者役への指示が答えと自己申告の書き方を持たないときは、何も書かずに雛形の誤りとして止める。"""
@@ -190,7 +178,6 @@ def write_instructions(d: Path, texts: dict[str, str]) -> dict:
     return {"path": (out / LEARNER).as_posix()}
 
 
-# @implements REQ-360, REQ-579
 def write_learner_instructions(*, path: str, body: str) -> dict:
     """描き出した学習者役への指示 body を path にそのまま書く（契約の writeLearnerInstructions）。書くファイルの親の置き場が無ければ作る。
     body が答えと自己申告の書き方を持つことは、呼ぶ側（write_instructions）が何も書く前に確かめる。"""

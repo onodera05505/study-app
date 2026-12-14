@@ -1,15 +1,4 @@
 #!/usr/bin/env bash
-# 対象の Pages プロジェクト・D1 のマイグレーション・secret を個人アカウントに用意する（対話端末で人が回す）。
-#
-#   npx wrangler login            # 個人アカウント（scripts/pages_projects.json の account_id）を選ぶ
-#   bash scripts/bootstrap_personal.sh fe [ap …]   # 対象の ID は scripts/targets.py keys
-#
-# JWT_SECRET は毎回新しい乱数を入れ直すので、**出し直す対象だけを明示して渡す**
-# （既に動いている対象に回すと、その学びのログイン済みの端末が一斉に切れる）。
-#
-# 対話が要る操作だけをここに集めた（Pages 作成・migrations apply の確認・secret の入力）。
-# 終わったら、デプロイと投入は `bash scripts/finish_remote.sh <試験>`（Claude 側でも回せる）。
-# D1 そのものは先に `wrangler d1 create` 済み（ID は wrangler.jsonc）。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CFG=scripts/pages_projects.json
@@ -27,7 +16,6 @@ for EXAM in "${EXAMS[@]}"; do
   if grep -q "│ ${PROJECT} " <<< "$PROJECTS"; then
     echo "  既にある"
   elif ! npx wrangler pages project create "$PROJECT" --production-branch main; then
-    # 名前が世界で一意なので、社用側に残っている名前は取れない。-app を付けて pages_projects.json を書き換える
     PROJECT="${PROJECT}-app"
     echo "  名前が取れないので ${PROJECT} にする"
     npx wrangler pages project create "$PROJECT" --production-branch main

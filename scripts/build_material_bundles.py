@@ -25,7 +25,7 @@ import shutil
 import sys
 from pathlib import Path
 
-BUNDLE_SIZE = 8  # これ以上増やすと出力量オーバーで担当が落ちる。prompts 側にも書いてある
+BUNDLE_SIZE = 8
 
 
 def load_materials(d: Path) -> dict[int, dict]:
@@ -42,10 +42,7 @@ def load_materials(d: Path) -> dict[int, dict]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/ip", type=Path)
-    # 既定は <data>/material_bundles。固定値だと試験を取り違える（--data data/ap を
-    # 指定したのに IT パスポート側へ出る）。--out と --exam-name で同じ事故が起きている。
     ap.add_argument("--out", default=None, type=Path)
-    # 既存のバンドルを消して 01 から振り直す。**執筆中の担当がいるときに使わないこと。**
     ap.add_argument("--fresh", action="store_true",
                     help="出力先を空にして bundle_01 から振り直す（既存バンドルは消える）")
     ap.add_argument("--limit", type=int, help="先頭から何論点ぶんだけ作るか")
@@ -55,7 +52,6 @@ def main() -> int:
     d = args.data
     args.out = args.out or (d / "material_bundles")
 
-    # 読む物が欠けたら、例外の跡でなく、無い物を 1 行で名指して止める
     for name in ("topics.json", "answer_keys.json", "exam_labels.json",):
         if not (d / name).is_file():
             sys.exit(f"{d / name} がありません")
@@ -72,7 +68,6 @@ def main() -> int:
     keys = json.loads((d / "answer_keys.json").read_text(encoding="utf-8"))
     labels = json.loads((d / "exam_labels.json").read_text(encoding="utf-8"))
 
-    # 対象を絞る
     targets = topics
     if args.only:
         want = set(args.only)
@@ -82,7 +77,6 @@ def main() -> int:
     else:
         targets = [t for t in targets if not materials.get(t["id"], {}).get("_v2")]
 
-    # 出題頻度の降順。同数なら ID 順にして、実行ごとに並びが変わらないようにする
     targets.sort(key=lambda t: (-t["question_count"], t["id"]))
     if args.limit:
         targets = targets[: args.limit]
@@ -91,10 +85,6 @@ def main() -> int:
         print("対象の論点はありません。")
         return 0
 
-    # 既定では既存バンドルを残し、**続きの番号**から振る。
-    # 以前は無条件に出力先を rmtree して 01 から振り直していた。回を追加するたびに
-    # 走らせるスクリプトなので、これだと執筆済みバンドル（応用情報では77個）が消え、
-    # 実行中の担当が読んでいるファイルまで入れ替わる。--fresh のときだけ従来どおり。
     if args.fresh and args.out.exists():
         shutil.rmtree(args.out)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -121,8 +111,6 @@ def main() -> int:
                     "number": q["number"],
                     "text": q["text"],
                     "choices": q["choices"],
-                    # 正解は必ず入れる。どの選択肢を選ばせたかが分からないと
-                    # 「出題パターン」を書けない
                     "answer": keys.get(link["exam"], {}).get(str(q["number"])),
                     "figure_description": q.get("figure_description"),
                 })

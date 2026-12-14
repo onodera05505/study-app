@@ -71,7 +71,6 @@ def _start() -> None:
             data = cov.get_data()
             data.write()
         except BaseException:
-            # 書けなかった記録は捨てる（後片付けでもう一度失敗しないよう、閉じる物も手放す）
             try:
                 cov._data_to_close.clear()
             except Exception:
@@ -82,7 +81,6 @@ def _start() -> None:
         except Exception:
             return
 
-    # coverage 自身の後片付け（止めるだけ。保存はしない）より先に、ここで保存する
     atexit.register(_save)
 
 

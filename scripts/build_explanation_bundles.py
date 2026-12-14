@@ -31,22 +31,20 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from build_seed import (  # 計算の定義は1か所に持つ（content_key がずれると解説が迷子になる）
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from build_seed import (
     EXPLANATION_DIR,
     content_key_of,
     exam_rank,
 )
-from learning_parts import load_materials  # noqa: E402
+from learning_parts import load_materials
 
-TOPICS_PER_BUNDLE = 8  # これ以上増やすと出力量オーバーで担当が落ちる（教材と同じ）
+TOPICS_PER_BUNDLE = 8
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/ip", type=Path)
-    # 既定は <data>/explanation_bundles。固定値だと試験を取り違える
-    # （--data data/ap を指定したのに IT パスポート側へ出る事故が実際に起きている）。
     ap.add_argument("--out", default=None, type=Path,
                     help="出力先。既定は <data>/explanation_bundles")
     ap.add_argument("--topics-per-bundle", type=int, default=TOPICS_PER_BUNDLE)
@@ -62,7 +60,6 @@ def main() -> int:
     d = args.data
     out_dir = args.out or (d / "explanation_bundles")
 
-    # 読む物が欠けたら、例外の跡でなく、無い物を 1 行で名指して止める
     for name in ("topics.json", "exam_labels.json", "answer_keys.json",):
         if not (d / name).is_file():
             sys.exit(f"{d / name} がありません")
@@ -72,9 +69,8 @@ def main() -> int:
     labels = json.loads((d / "exam_labels.json").read_text(encoding="utf-8"))
     keys = json.loads((d / "answer_keys.json").read_text(encoding="utf-8"))
 
-    # --- 過去問と content_key ------------------------------------------
     questions: dict[str, dict] = {}
-    groups: dict[str, list[str]] = {}  # content_key → 問題 ID（新しい回が先）
+    groups: dict[str, list[str]] = {}
     for path in sorted((d / "questions").glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         for qq in data["questions"]:
@@ -85,13 +81,9 @@ def main() -> int:
             questions[qid] = qq
             groups.setdefault(qq["_key"], []).append(qid)
     for ids in groups.values():
-        # 代表は最新の回。直近の本試験の表記に慣れておくほうが実戦的（dedupe と同じ）
         ids.sort(key=lambda i: (exam_rank(questions[i]["_exam"]), -questions[i]["number"]),
                  reverse=True)
 
-    # --- content_key を1つの論点に割り当てる ----------------------------
-    # 同じ問題が複数の論点にぶら下がることがある。両方のバンドルに入れると
-    # 2人が同じ解説を書く。頻度の高い論点（同数なら ID の小さいほう）にだけ入れる。
     by_id = {t["id"]: t for t in topics}
     owner: dict[str, int] = {}
     for t in topics:
@@ -114,7 +106,6 @@ def main() -> int:
                 if e.get("content_key"):
                     written_keys.add(e["content_key"])
 
-    # --- 論点ごとの担当範囲 ---------------------------------------------
     def keys_of(t: dict) -> list[str]:
         seen: list[str] = []
         for link in t["questions"]:
@@ -124,7 +115,6 @@ def main() -> int:
             if args.missing and qq["_key"] in written_keys:
                 continue
             seen.append(qq["_key"])
-        # バンドルの中の並びは新しい回が先。読む側の目が最近の問題から入る
         seen.sort(key=lambda k: exam_rank(questions[groups[k][0]]["_exam"]), reverse=True)
         return seen
 
@@ -132,7 +122,6 @@ def main() -> int:
     if args.only:
         want = set(args.only)
         targets = [t for t in targets if t["id"] in want]
-    # 出題頻度の降順。同数なら ID 順にして、実行ごとに並びが変わらないようにする
     targets = sorted(targets, key=lambda t: (-t["question_count"], t["id"]))
 
     plan: list[tuple[dict, list[str]]] = []
@@ -147,8 +136,6 @@ def main() -> int:
         print("対象の論点はありません。")
         return 0
 
-    # 既定では既存バンドルを残し、**続きの番号**から振る。無条件に振り直すと、
-    # 執筆済みバンドルが消え、実行中の担当が読んでいるファイルまで入れ替わる。
     if args.fresh and out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -158,8 +145,6 @@ def main() -> int:
 
     size = args.topics_per_bundle
     max_q = args.max_questions
-    # 論点数の上限と問題数の上限の両方で区切る。頻度順に並ぶので先頭のバンドルほど
-    # 問題が多く、8 論点で 85 問になった。解説 85 本は 1 体の出力量を超える
     chunks: list[list] = []
     cur: list = []
     cur_q = 0
@@ -188,12 +173,9 @@ def main() -> int:
                     "number": rep["number"],
                     "stem": rep["text"],
                     "choices": rep["choices"],
-                    # 正解は必ず入れる。どの選択肢が正解かが分からないと
-                    # 「正解の根拠」も「誤答が何の説明か」も書けない
                     "answer": keys.get(rep["_exam"], {}).get(str(rep["number"])),
                     "has_figure": bool(rep.get("has_figure")),
                     "figure_description": rep.get("figure_description"),
-                    # 同一内容が何回出題されたか。多いほど誤答の潰し甲斐がある
                     "times_asked": len(ids),
                     "other_question_ids": ids[1:],
                 })
@@ -205,7 +187,6 @@ def main() -> int:
                 "middle": t["middle"],
                 "syllabus_item_name": t["syllabus_item_name"],
                 "question_count": t["question_count"],
-                # 教材は書き換えない。解説と重複させないために読ませる
                 "explanation": m.get("explanation"),
                 "detail": m.get("detail"),
                 "questions": qs,
@@ -222,8 +203,6 @@ def main() -> int:
             "question_ids": [q["question_id"] for it in items for q in it["questions"]],
         })
 
-    # 一覧。どのバンドルが誰の担当かを親が見るためのもの。--fresh でなければ
-    # 既存の index に足す（続きの番号で作った回を消さない）。
     index_path = out_dir / "index.json"
     if index_path.exists():
         old = json.loads(index_path.read_text(encoding="utf-8")).get("bundles", [])

@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# 本番 D1 の app_settings（模試の問題数・制限時間）を、その試験の設定（scripts/build_seed.py の EXAM_SETTINGS =
-# src/shared/exam.ts の mockSize / mockMinutes）に合わせる。seed は既存の行を触らないので、古い DB はこれで揃える。
-#
-#   bash scripts/align_app_settings.sh ap          # 応用情報 午前: 80 問・150 分
-#   bash scripts/align_app_settings.sh ap --local  # ローカル D1
-#
-# 列の既定値（100 問 / 7200 秒）は試験の設定を上書きするので、古い DB はここで揃える（brain/reports/23）。
-# 本番を書き換えるので許可リストに入れない。先に `npx wrangler whoami` が通ること。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 EXAM="${1:-}"

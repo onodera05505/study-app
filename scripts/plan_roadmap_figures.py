@@ -22,7 +22,6 @@ def classify(text: str) -> tuple[int, str, str]:
 def main() -> int:
     ap = argparse.ArgumentParser(); ap.add_argument("--data", default="data/itc", type=Path); ap.add_argument("--top", type=int, default=16); ap.add_argument("--out", type=Path, default=None); ap.add_argument("--ids", default=None, help="人が選んだ topic_id をカンマ区切りで（型の自動判定を上書き。順序も維持）")
     a = ap.parse_args(); d = a.data
-    # 読む物が欠けたら、例外の跡でなく、無い物を 1 行で名指して止める
     if not (d / "roadmap.json").is_file(): sys.exit(f"{d / 'roadmap.json'} がありません")
     rm = json.loads((d / "roadmap.json").read_text(encoding="utf-8")); n = rm["unit_count"]
     mats = {}
@@ -35,7 +34,7 @@ def main() -> int:
         body = (m.get("explanation") or "") + "\n" + (m.get("detail") or "")
         b, kind, tmpl = classify(body)
         if b == 0: continue
-        order_w = 1.0 + (n - u["order"]) / n  # 前ほど高い（1.0〜2.0）
+        order_w = 1.0 + (n - u["order"]) / n
         pr = round(b * (1 + 0.3 * len(u["goals"])) * order_w * 10)
         figs.append({"topic_id": u["topic_id"], "term": u["term"], "field": u["field"], "middle": u["middle"], "order": u["order"], "goals": u["goals"],
                      "kind": kind, "template": tmpl, "benefit": b, "priority": pr, "idea": ""})

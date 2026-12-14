@@ -24,12 +24,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from material_generations import GENERATION_DIR, generation_dirs  # noqa: E402
-from tool_refusal import CODE, Refused, RefusingArgumentParser, tool_error_line  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from material_generations import GENERATION_DIR, generation_dirs
+from tool_refusal import CODE, Refused, RefusingArgumentParser, tool_error_line
 
 REGISTRY = Path("src/shared/targets.json")
-# 門が使う閾値と表示の制約（契約の limits）
 LIMITS = {
     "quoteLength": 30,
     "quoteStep": 10,
@@ -42,8 +41,6 @@ LIMITS = {
 }
 
 MARKDOWN = re.compile(r"(^#{1,6}\s|\*\*|^\s*[-*]\s|\[.+?\]\(.+?\))", re.M)
-# 見出しを持つ教材で使ってはいけない記法。Markdown.tsx が解釈しないものをすべて挙げる。
-# 表は通るようになったので外してある（代わりに構造を check_tables で見る）。
 FORBIDDEN_V2 = [
     (re.compile(r"^#{1,2}\s", re.M), "見出し # / ##（画面の見出しと衝突する）"),
     (re.compile(r"^#{4,}\s", re.M), "見出し #### 以下（### だけ使う）"),
@@ -55,25 +52,17 @@ FORBIDDEN_V2 = [
     (re.compile(r"\^"), "べき乗の ^（画面で記号のまま出る。「M の n 乗」と書く）"),
     (re.compile(r"~~"), "取り消し線 ~~"),
 ]
-# 役割分担の戻り。誤答のケアは解説 note の持ち場
 SOLVING_HINT = re.compile(r"ではありません|限定もありません|絞れません|絞れます|落とせます|見分けられます|仕分けてください|判断材料になりません|決め手になりません|引っかけは|選択肢")
 POLITE_END = re.compile(r"(です|ます|ません|でしょう|ました|ください|でした)[。）)]*$")
 TERM_BOLD = re.compile(r"\*\*([^*\[\]]{2,30})\*\*")
 HEADING = re.compile(r"^###\s+(.*\S)\s*$", re.M)
 LIST_ITEM = re.compile(r"^(?:-\s|\d+[.)]\s)")
-# 選択肢の記号（ア・イ・ウ・エ）の直書き。問題を差し替えると誤りになる。
-# 「正解はウィザード」のようなカタカナ語の先頭に当たらないよう、記号の直後にカタカナが続くものは除く。
 CHOICE_SYMBOL = re.compile(
     r"((?:正解|正答|答え|解答|誤答)(?:は|が|の|に)?|選択肢)\s*[「『]?([アイウエ])(?![ァ-ヴー])[」』]?"
 )
-# 説明が計算に触れているか（「計算で問われる」「計算で求める」「算出」など）
 CALC_CLAIM = re.compile(r"計算|算出|求めさせ")
-# 式らしい記述か（記号でも日本語でも可）
 FORMULA_LIKE = re.compile(r"[÷×]|＝|を[^。\n]{0,12}で割|から[^。\n]{0,12}を(引|差し引)|の積")
 
-# --- 表 ---------------------------------------------------------------
-# Markdown.tsx と同じ判定にしておくこと。ここで通したものが画面で崩れると、
-# 検証を通ったのに表示が壊れる、という一番たちの悪い状態になる。
 DELIM_CELL = re.compile(r"^:?-+:?$")
 
 
@@ -188,7 +177,6 @@ def check_tables(stop, where: str, text: str) -> None:
         head = split_row(block[0])
         label = block[0][:24]
         if len(block) < 2:
-            # 表示側は1行だけの塊を表と見なさない（段落として出る）
             if block[0].startswith("|"):
                 stop("brokenTable", where, f"表が1行しかない『{label}…』（区切り行 | --- | が要る）")
             continue
@@ -209,10 +197,7 @@ def check_tables(stop, where: str, text: str) -> None:
             stop("tableTooWide", where, f"表が {len(head)} 列『{label}…』（{lim_c['min']}〜{lim_c['max']} 列）")
 
 
-# --- 図の画像行 -------------------------------------------------------
-# 画像は書き手が入れるものではない。論点ごとの図をスクリプトが差し込む。
 def image_pattern(exam: str) -> re.Pattern:
-    # 説明文には角かっこ（「A[1]」など）が入ってよい。`](` だけは入らない（表示側 Markdown.tsx と同じ読み方）。
     return re.compile(rf"^!\[((?:[^\]]|\](?!\())*)\]\((/figures/materials/{re.escape(exam)}/[^)\s]+\.svg)\)$")
 
 
@@ -255,13 +240,11 @@ def check_headed(stop, warn, where: str, generation: str, ex: str, det: str, pat
         warn("explanationHeading", where, "explanation に見出しがある（短いので使わない約束）")
     for mo in CHOICE_SYMBOL.finditer(ex + "\n" + det):
         warn("choiceSymbol", where, f"選択肢の記号を直書きしている『{mo.group(0)}』（内容で書く）")
-    # 「計算で問われる」と言いながら、冒頭に式が無い。detail を開くまで式に辿り着けない
     if CALC_CLAIM.search(ex) and not FORMULA_LIKE.search(ex) and FORMULA_LIKE.search(det):
         warn("calcWithoutFormula", where, "explanation が計算に言及しているのに式が無い（detail にはある）")
 
     headings = HEADING.findall(det)
     if role_split(generation):
-        # 出題パターンの見出しは置かず、explanation にキーワードの行を置く
         if any("出題" in h for h in headings):
             warn("patternHeadingLeft", where, "役割分担後の世代なのに出題パターンの見出しが残っている（問題解説側へ）")
         if LIMITS["requiredExplanationLine"] not in ex:
@@ -278,7 +261,6 @@ def check_headed(stop, warn, where: str, generation: str, ex: str, det: str, pat
             if LIST_ITEM.match(st) and st.endswith("。") and not POLITE_END.search(st):
                 warn("plainListEnding", where, f"箇条書きが常体で終わる『{st[:24]}…』（敬体で）")
                 break
-        # 詳しい解説で素の太字にした語のうち、本文の別の所で [[ ]] にも書いた語
         bare = set(TERM_BOLD.findall(det))
         popped = set(re.findall(r"\[\[([^\]]+)\]\]", ex + det))
         both = bare & popped
@@ -291,7 +273,6 @@ def check_headed(stop, warn, where: str, generation: str, ex: str, det: str, pat
     elif not any("出題" in h for h in headings):
         warn("patternHeadingMissing", where, "detail に出題パターンの見出しが無い")
 
-    # リストの項目は1行で書く約束。折り返すと2行目が別の項目・段落として描画される
     indented = None
     for line in det.split("\n"):
         s = line.strip()
@@ -315,7 +296,6 @@ def main() -> int:
     ap = RefusingArgumentParser(allow_abbrev=False)
     ap.add_argument("--data", default="data/ip")
     ap.add_argument("--dir", action="extend", nargs="+", help="検査するディレクトリの並び（既定は配る本文と同じ教材の世代の全部を古い順に。後勝ち）")
-    # 教材に差し込んだ図の実体を確かめる先。/figures/… はこの下からの絶対パス。
     ap.add_argument("--public", default="public")
     ap.add_argument("--all", action="store_true", help="人が読む行の警告・問題を上位 20 件で打ち切らず全件出す（機械向けの 1 行はいつも全件）")
     args = ap.parse_args()
@@ -328,8 +308,6 @@ def main() -> int:
         return refuse(CODE.INVALID_INPUT, f"資格対策でない学び『{d.name}』")
     if args.dir:
         dirs = [Path(x.rstrip("/")) for x in args.dir]
-        # `--dir data/ap/materials_v2` だけ渡して `--data` を忘れると、応用情報の教材を IT パスポートの論点と突き合わせて
-        # 「全件が論点名不一致」になる。学びの置き場の直下でない置き場は断る
         outside = [x for x in dirs if x.resolve().parent != d.resolve()]
         if outside:
             return refuse(CODE.INVALID_INPUT, f"{outside[0]} は --data（{d}）の直下の置き場でない。学びを切り替えるときは --data も一緒に渡す（例: --data data/ap）")
@@ -345,8 +323,8 @@ def main() -> int:
 
     stops: list[dict] = []
     warns: list[dict] = []
-    stop = lambda k, w, r: stops.append({"kind": k, "where": w, "reason": r})  # noqa: E731
-    warn = lambda k, w, r: warns.append({"kind": k, "where": w, "reason": r})  # noqa: E731
+    stop = lambda k, w, r: stops.append({"kind": k, "where": w, "reason": r})
+    warn = lambda k, w, r: warns.append({"kind": k, "where": w, "reason": r})
 
     try:
         topics = read_topics(path=(d / "topics.json").as_posix())["topics"]
@@ -361,8 +339,6 @@ def main() -> int:
         except Refused:
             stop("unreadableOutput", f"questions/{path.name}", "過去問の形として読めない（本文を欠く問題があるか壊れている）")
 
-    # 世代を並びの順に重ね、後の世代・後のファイル・ファイルの中の後の教材が勝つ。
-    # 同じ世代の中の重なりは、その論点の教材を持つ世代のうち最も後ろの世代のものだけを警告する
     materials: dict[int, tuple[str, str, dict]] = {}
     duplicates: list[tuple[str, int, dict]] = []
     for sub in dirs:
@@ -411,14 +387,11 @@ def main() -> int:
             warn("markupInPlainText", where, "Markdown 記法が混入している（見出しを持たない教材はプレーンテキスト）")
         if "，" in body or "．" in body:
             warn("sourcePunctuation", where, "IPA 原文の句読点（，．）が混入している")
-        # 過去問の原文をそのまま写していないか（本文から間隔おきの位置で取った部分がそのまま現れるか）
         n_q, step = LIMITS["quoteLength"], LIMITS["quoteStep"]
         hit = next((qt[i:i + n_q] for qt in texts for i in range(0, len(qt) - n_q + 1, step) if qt[i:i + n_q] in body), None)
         if hit:
             stop("pastQuestionQuote", where, f"過去問の原文と {n_q} 字以上一致『{hit[:20]}…』")
 
-    # 担当バンドルと出力の突合。バンドル NN を渡した担当が、別の論点を書いて NN として出してくると、その論点が誰にも書かれないまま残る。
-    # 担当の自己申告は当てにならない（実際に、担当外の論点番号を報告してきた例がある）。
     for path in sorted((d / LIMITS["bundleGeneration"]).glob("bundle_*.json")):
         try:
             want = {t["topic_id"] for t in read_material_bundle(path=(d / "material_bundles" / path.name).as_posix())["topics"]}
@@ -429,7 +402,7 @@ def main() -> int:
         try:
             got = {m["topic_id"] for m in read_material_file(path=path.as_posix())["materials"]}
         except Refused:
-            continue  # 読めない教材のファイルは unreadableOutput で挙げた（見る世代の外なら突き合わせない）
+            continue
         if want != got:
             stop("bundleMismatch", f"{LIMITS['bundleGeneration']}/{path.name}",
                  f"担当バンドルと論点が違う（書かれていない {sorted(want - got)} / 担当外 {sorted(got - want)}）")

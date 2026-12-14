@@ -11,7 +11,7 @@
        "figures": [{"id": 1, "type": "blocks", "caption": "…", "after": "explanation", …}]}
 出力: public/figures/materials/<試験>/<topic_id>-<図ID>.svg
 
-## なぜスクリプトで描くか
+\x23# なぜスクリプトで描くか
 
 図は執筆の担当（LLM）が書くが、SVG をそのまま書かせると担当ごとに見た目がばらつき、
 直すときに図形の座標を追う羽目になる。**担当は仕様 JSON だけを書き、様式はここが持つ。**
@@ -22,7 +22,7 @@
 型と絵が仕様書の外に増えるほど担当が迷い、様式がばらつく。
 書き方と `--check` の門の文言は `scripts/prompts/material_figures_spec.md` にまとめてある。
 
-## 様式
+\x23# 様式
 
 - 幅 640 固定、高さは内容から決める（内容が横に広いときは viewBox で縮める）
 - **白背景の角丸カードを焼き込む。** 画面がダークテーマでも図は白いまま出す
@@ -35,7 +35,7 @@
 外部ライブラリは使わない（標準ライブラリだけで SVG 文字列を組む）。
 `--png-dir` を付けたときだけ PyMuPDF で PNG も書く（目視確認用）。
 
-## `--png-dir` の PNG で「壊れて見える」もの（SVG は正しい）
+\x23# `--png-dir` の PNG で「壊れて見える」もの（SVG は正しい）
 
 PyMuPDF（MuPDF）の SVG 描画には次の穴がある。**PNG だけの現象なので直さないこと。**
 ブラウザでは正しく出る。判断に迷ったら SVG をブラウザで開いて確かめる。
@@ -57,36 +57,30 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from material_generations import emit_refusal, learning_refusal, select_materials  # noqa: E402
+from material_generations import emit_refusal, learning_refusal, select_materials
 
-# ---------------------------------------------------------------- 様式（定数）
-
-WIDTH = 640                      # 出力 SVG の幅（固定）
-PAD = 20                         # カードの内側余白
+WIDTH = 640
+PAD = 20
 FONT = "Hiragino Sans, Hiragino Kaku Gothic ProN, Noto Sans JP, Yu Gothic, Meiryo, sans-serif"
-FS_BODY = 14                     # 本文
-FS_SMALL = 12                    # 注記・目盛り・凡例
+FS_BODY = 14
+FS_SMALL = 12
 
-INK = "#1f2937"                  # 線と文字
-MUTED = "#6b7280"                # 注記の文字
-ACCENT = "#2563eb"               # 強調（この1色だけ）
-FILL_ACCENT = "#eff6ff"          # 強調の塗り
-FILL_MUTED = "#f3f4f6"           # 通常の塗り
-CARD = "#ffffff"                 # カードの地
-CARD_EDGE = "#e5e7eb"            # カードの縁・補助線
+INK = "#1f2937"
+MUTED = "#6b7280"
+ACCENT = "#2563eb"
+FILL_ACCENT = "#eff6ff"
+FILL_MUTED = "#f3f4f6"
+CARD = "#ffffff"
+CARD_EDGE = "#e5e7eb"
 
-LINE_H = 20                      # 本文の行送り
-LINE_H_S = 16                    # 小さい文字の行送り
+LINE_H = 20
+LINE_H_S = 16
 
 FIGURE_TYPES = ("blocks", "sequence", "matrix", "chart",
                 "steps", "cycle", "layers", "parts", "timeline", "venn")
 SERIES_COLORS = (ACCENT, INK, "#9ca3af")
-# emphasis の系列があるときは、そこだけを強調色にして他は無彩色にする
-# （既定の1本目も強調色なので、そのままだと同じ色の系列が2本できる）
 SERIES_COLORS_EMPH = (INK, "#6b7280", "#9ca3af")
 
-
-# ---------------------------------------------------------------- 文字幅の見積もり
 
 def _char_width(ch: str, size: float) -> float:
     """1文字の幅。日本語は全角、英数字・記号は半角として見積もる。"""
@@ -105,8 +99,6 @@ def _lines_of(label: str) -> list:
 def _block_width(label: str, size: float = FS_BODY) -> float:
     return max(_text_width(ln, size) for ln in _lines_of(label))
 
-
-# ---------------------------------------------------------------- SVG の部品
 
 def _esc(s) -> str:
     return (str(s).replace("&", "&amp;").replace("<", "&lt;")
@@ -188,8 +180,6 @@ def _polyline(points, stroke=INK, sw=1.2, dashed=False, arrow="to") -> list:
     return out
 
 
-# ---------------------------------------------------------------- 箱の形
-
 def _shape(x, y, w, h, kind="box", emphasis=False) -> list:
     """4種類の箱。中身の文字は呼び出し側が置く。"""
     fill = FILL_ACCENT if emphasis else FILL_MUTED
@@ -219,15 +209,13 @@ def _shape(x, y, w, h, kind="box", emphasis=False) -> list:
     return [_rect(x, y, w, h, fill, stroke, sw, rx=6)]
 
 
-# ---------------------------------------------------------------- blocks
-
 NODE_MIN_W = 96.0
 NODE_MIN_H = 46.0
 COL_GAP = 40.0
 ROW_GAP = 46.0
 CELL_W = 150.0
 CELL_H = 60.0
-SELF_LOOP_W = 24.0   # 自分への輪が箱の右にはみ出す幅
+SELF_LOOP_W = 24.0
 
 
 def _draw_blocks(spec) -> tuple:
@@ -253,11 +241,9 @@ def _draw_blocks(spec) -> tuple:
         col_w[nd["col"]] = max(col_w[nd["col"]], b["w"])
         row_h[nd["row"]] = max(row_h[nd["row"]], b["h"])
 
-    # 横向きの矢印のラベルが隣の箱に掛からないよう、列の間隔を広げる。
-    # 自分への輪は箱の右に描くので、その分も間隔（最終列なら右の余白）で確保する
     col_gap = COL_GAP
     right_pad = 0.0
-    self_need = {}           # 自分への輪が箱の右に食う幅（ノードごと）
+    self_need = {}
     for e in edges:
         if e["from"] != e["to"]:
             continue
@@ -275,7 +261,6 @@ def _draw_blocks(spec) -> tuple:
             continue
         if a["node"]["row"] == z["node"]["row"] \
                 and abs(a["node"]["col"] - z["node"]["col"]) == 1:
-            # 左側のノードに自分への輪があると、その分だけ隙間を余分に要る
             left = e["from"] if a["node"]["col"] < z["node"]["col"] else e["to"]
             col_gap = max(col_gap, _text_width(e["label"], FS_SMALL) + 16
                           + self_need.get(left, 0.0))
@@ -301,8 +286,6 @@ def _draw_blocks(spec) -> tuple:
         b["x"] = b["cx"] - b["w"] / 2
         b["y"] = b["cy"] - b["h"] / 2
 
-    # 同じ2つの箱を結ぶ線が複数あるとき（往復など）は、重ねずにずらす。
-    # ずらさないと線もラベルも上書きされ、片方が黙って消える
     pair_count: dict = {}
     for e in edges:
         if e["from"] != e["to"]:
@@ -311,8 +294,7 @@ def _draw_blocks(spec) -> tuple:
     pair_seen: dict = {}
 
     out = []
-    edge_labels: list = []   # ラベルは箱より後に描く（箱に隠されないように）
-    # 矢印を先に描き、箱で上書きする（線の端が箱に潜っても目立たない）
+    edge_labels: list = []
     for e in edges:
         a, z = box[e["from"]], box[e["to"]]
         style = e.get("style", "solid")
@@ -329,8 +311,6 @@ def _draw_blocks(spec) -> tuple:
                 off = (i - (pair_count[k] - 1) / 2) * 16
 
         if e["from"] == e["to"]:
-            # 自分への線は箱の右に小さく回す（上に出すと、上の行から降りてくる
-            # 矢印とぶつかる）。ラベルは輪のさらに右へ。
             rx = a["x"] + a["w"]
             pts = [(rx, a["cy"] - 9), (rx + SELF_LOOP_W, a["cy"] - 9),
                    (rx + SELF_LOOP_W, a["cy"] + 9), (rx + 3, a["cy"] + 9)]
@@ -342,16 +322,15 @@ def _draw_blocks(spec) -> tuple:
                 pts = [(a["x"] + a["w"], ay), (z["x"], ay)]
             else:
                 pts = [(a["x"], ay), (z["x"] + z["w"], ay)]
-            # 左のノードに自分への輪があるときは、その先にラベルを寄せる
             left = e["from"] if na["col"] < nz["col"] else e["to"]
             lx = (pts[0][0] + pts[-1][0]) / 2 + self_need.get(left, 0.0) / 2
             ly = ay - 8
-        elif na["row"] == nz["row"]:                   # 同じ行で離れている＝下を回す
+        elif na["row"] == nz["row"]:
             drop = max(a["h"], z["h"]) / 2 + 22
             pts = [(a["cx"], a["y"] + a["h"]), (a["cx"], a["cy"] + drop),
                    (z["cx"], z["cy"] + drop), (z["cx"], z["y"] + z["h"])]
             lx, ly = a["cx"] * 0.6 + z["cx"] * 0.4, a["cy"] + drop - 5
-        else:                                          # 行が違う＝上下の辺を直角でつなぐ
+        else:
             down = na["row"] < nz["row"]
             sy = a["y"] + a["h"] if down else a["y"]
             ey = z["y"] if down else z["y"] + z["h"]
@@ -360,7 +339,6 @@ def _draw_blocks(spec) -> tuple:
             lx, ly = (a["cx"] + z["cx"]) / 2, my - 5
             if abs(a["cx"] - z["cx"]) < 0.5:
                 pts = [(a["cx"] + off, sy), (z["cx"] + off, ey)]
-                # ずらした線のラベルは、線の外側（左の線は左、右の線は右）に置く
                 half = (_text_width(e.get("label", ""), FS_SMALL) + 8) / 2 + 2
                 sgn = -1 if off < 0 else 1
                 lx = a["cx"] + off + (sgn * half if off else 0)
@@ -378,7 +356,6 @@ def _draw_blocks(spec) -> tuple:
         out += _item_content(b["cx"], cy, nd["label"], emph, nd.get("icon"))
     out += edge_labels
 
-    # 同じ行を下から回り込む線がはみ出す分の余白
     bottom_pad = 0.0
     for e in edges:
         a, z = box[e["from"]], box[e["to"]]
@@ -388,8 +365,6 @@ def _draw_blocks(spec) -> tuple:
                              - (grid_h - a["cy"]))
     return out, grid_w + right_pad, grid_h + max(0.0, bottom_pad)
 
-
-# ---------------------------------------------------------------- sequence
 
 ACTOR_H = 34.0
 STEP_H = 40.0
@@ -408,7 +383,6 @@ def _draw_sequence(spec) -> tuple:
         x += w + gap
     total_w = x - gap
 
-    # ラベルが矢印より長いときは間隔を広げる（文字が隣のライフラインに掛からない）
     need = 0.0
     for s in steps:
         if s["from"] == s["to"]:
@@ -469,7 +443,6 @@ def _draw_sequence(spec) -> tuple:
             for j, nl in enumerate(_lines_of(s["note"])):
                 out += _label_on_line(nx, ly + 14 + LINE_H_S * j, nl, FS_SMALL, MUTED)
 
-    # 絵記号は登場人物の名前の箱の上に出す。絵記号の分だけ図全体を下げる
     if any(a.get("icon") for a in actors):
         top = ICON + 6
         icons = [_icon_svg(a["icon"], xs[i] - ICON / 2, 0, INK)
@@ -477,8 +450,6 @@ def _draw_sequence(spec) -> tuple:
         return icons + _shift(out, 0, top), total_w, body_h + top
     return out, total_w, body_h
 
-
-# ---------------------------------------------------------------- matrix
 
 AXIS_GUTTER = 26.0
 HEAD_H = 30.0
@@ -505,8 +476,6 @@ def _draw_matrix(spec) -> tuple:
     out = []
     out.append(_text((grid_x + total_w) / 2, AXIS_GUTTER - 8, spec["x"]["label"],
                     FS_SMALL, MUTED, bold=True))
-    # 日本語を 90 度回転させると読みにくい（文字が横倒しになる）ので、
-    # 縦軸ラベルは行見出し列の真上に水平で置く
     out.append(_text(AXIS_GUTTER + head_w / 2, grid_y - HEAD_H - 8 + FS_SMALL,
                     spec["y"]["label"], FS_SMALL, MUTED, bold=True))
 
@@ -530,8 +499,6 @@ def _draw_matrix(spec) -> tuple:
 
     return out, total_w, total_h
 
-
-# ---------------------------------------------------------------- chart
 
 PLOT_H = 210.0
 
@@ -590,7 +557,6 @@ def _nice_ticks(lo: float, hi: float, count: int = 5) -> list:
         if raw <= m * mag:
             step = m * mag
             break
-    # 幅が浮動小数点の刻みより細かいと刻みが 0 になり、目盛りを並べられない
     if not (step > 0 and _is_number(step)):
         return [lo, hi]
     start = math.floor(lo / step) * step
@@ -600,7 +566,6 @@ def _nice_ticks(lo: float, hi: float, count: int = 5) -> list:
     while v <= hi + step * 1e-6 and len(ticks) <= 100:
         ticks.append(round(v, 10))
         nv = v + step
-        # 刻みが値に対して細かすぎて進まない・浮動小数点に収まらない所まで進んだら打ち切る
         if nv == v or not _is_number(nv):
             break
         v = nv
@@ -636,11 +601,11 @@ def _draw_chart(spec) -> tuple:
     ticks = [t for t in ticks if lo - 1e-9 <= t <= hi + 1e-9] or [lo, hi]
 
     tick_lbl_w = max(_text_width(_fmt_num(t), FS_SMALL) for t in ticks)
-    left = 16 + tick_lbl_w + 10          # 縦軸ラベル（回転）＋目盛りの文字
+    left = 16 + tick_lbl_w + 10
     right = 12.0
     plot_w = max(360.0, 600.0 - left - right)
     x0, x1 = left, left + plot_w
-    y0, y1 = 6.0, 6.0 + PLOT_H           # y0=上端, y1=下端
+    y0, y1 = 6.0, 6.0 + PLOT_H
 
     def sy(v: float) -> float:
         return y1 - _ratio(float(v), lo, hi) * (y1 - y0)
@@ -665,7 +630,6 @@ def _draw_chart(spec) -> tuple:
         x_ticks = [(sx_i(i), str(v)) for i, v in enumerate(xv)]
 
     out = []
-    # 目盛り線
     for t in ticks:
         y = sy(t)
         out.append(_line(x0, y, x1, y, CARD_EDGE, 1.0))
@@ -674,7 +638,6 @@ def _draw_chart(spec) -> tuple:
     out.append(_line(x0, y0, x0, y1, INK, 1.2))
     out.append(_line(x0, y1, x1, y1, INK, 1.2))
 
-    # 縦の補助線（損益分岐点など）
     for v in spec.get("vlines", []):
         vx = sx(v["x"])
         out.append(_line(vx, y0, vx, y1, ACCENT, 1.2, dashed=True))
@@ -686,7 +649,6 @@ def _draw_chart(spec) -> tuple:
                     _text(vx + (5 if anchor == "start" else -5), y0 + FS_SMALL,
                          v["label"], FS_SMALL, ACCENT, anchor=anchor)]
 
-    # 系列
     for si, s in enumerate(series):
         color = _series_color(series, si)
         sw = 2.6 if s.get("emphasis") else 1.8
@@ -712,7 +674,6 @@ def _draw_chart(spec) -> tuple:
             for px, py in pts:
                 out.append(f'<circle cx="{_n(px)}" cy="{_n(py)}" r="2.6" fill="{color}"/>')
 
-    # 点への注記
     for a in spec.get("annotations", []):
         ax, ay = sx(a["x"]), sy(a["y"])
         out.append(f'<circle cx="{_n(ax)}" cy="{_n(ay)}" r="3.4" fill="{ACCENT}"/>')
@@ -720,12 +681,9 @@ def _draw_chart(spec) -> tuple:
         left_side = ax + w + 10 > x1
         tx = ax - 8 - w if left_side else ax + 8
         ty = max(y0 + 2, ay - 22)
-        # 線の上に置くことになるので、白で塗ったうえで枠を付ける。
-        # 枠が無いと系列の線が途切れて見える
         out.append(_rect(tx, ty, w, FS_SMALL + 7, CARD, ACCENT, 1.0, rx=4))
         out.append(_text(tx + w / 2, ty + FS_SMALL + 2, a["text"], FS_SMALL, ACCENT))
 
-    # 横軸の目盛りラベル（多いと重なるので間引く）
     stride = 1
     while stride < len(x_ticks):
         widest = max(_text_width(t[1], FS_SMALL) for t in x_ticks)
@@ -741,11 +699,9 @@ def _draw_chart(spec) -> tuple:
     out.append(_text((x0 + x1) / 2, y_after_x + FS_SMALL + 6, spec["x"]["label"],
                     FS_SMALL, MUTED, bold=True))
     y_after_x += FS_SMALL + 12
-    # 日本語を 90 度回転させると読みにくいので、縦軸ラベルはプロット左上に水平で置く
     out.append(_text(16, y0 - 10, spec["y"]["label"], FS_SMALL, MUTED,
                     anchor="start", bold=True))
 
-    # 凡例（グラフの下。重ならないように折り返す）
     if len(series) > 1 or series[0].get("label"):
         items = []
         for si, s in enumerate(series):
@@ -773,11 +729,9 @@ def _draw_chart(spec) -> tuple:
     return out, x1 + right, y_after_x
 
 
-# ---------------------------------------------------------------- 絵の語彙（icon）
-
-ICON = 22.0          # 絵記号の一辺（全部の絵記号で同じ）
-ICON_GAP = 8.0       # 絵記号と文字の間
-ICON_SW = 1.6        # 24 の格子での線の太さ（全部の絵記号で同じ）
+ICON = 22.0
+ICON_GAP = 8.0
+ICON_SW = 1.6
 
 ICON_NAMES = ("person", "people", "server", "database", "document", "device", "phone",
               "cloud", "network", "money", "building", "lock", "key", "clock", "gear",
@@ -793,8 +747,6 @@ def _gear_teeth() -> str:
     return " ".join(d)
 
 
-# 24×24 の格子で描いた単色の線画。線の色と太さは _icon_svg の <g> が与える。
-# "{c}" は塗りの点に入る色
 _ICONS = {
     "person": ['<circle cx="12" cy="7.5" r="3.6"/>',
                '<path d="M4.5 21 C4.5 14.2 19.5 14.2 19.5 21"/>'],
@@ -867,8 +819,6 @@ def _icon_svg(name, x, y, color=INK, size=ICON) -> str:
             f'stroke-linejoin="round">{body}</g>')
 
 
-# ---------------------------------------------------------------- 5〜10 の型に共通の項目
-
 ITEM_MIN_W = 120.0
 ITEM_MIN_H = 46.0
 
@@ -908,10 +858,8 @@ def _shift(elems, dx, dy) -> list:
     return [f'<g transform="translate({_n(dx)} {_n(dy)})">'] + elems + ["</g>"]
 
 
-# ---------------------------------------------------------------- steps
-
-STEP_RUN = 28.0      # 前の段の右端から、次の段の中心（矢印の折れる角）までの距離
-STEP_GAP_Y = 30.0    # 段の行の間（縦の矢印の長さ）
+STEP_RUN = 28.0
+STEP_GAP_Y = 30.0
 
 
 def _draw_steps(spec) -> tuple:
@@ -936,7 +884,6 @@ def _draw_steps(spec) -> tuple:
         ey = ys[i + 1] + h if up else ys[i + 1]
         out += _polyline([(xs[i] + sizes[i][0], cy), (cx1, cy), (cx1, ey)], INK, 1.2, False, "to")
         lbl = str(st[i].get("next_label", ""))
-        # 段の間のラベルは、折れる角の右に線と同じ高さで置く（その高さには前の段しか無い）
         labels += _text_block(cx1 + 8, cy, lbl, FS_SMALL, INK, anchor="start")
         right = max(right, cx1 + 8 + _block_width(lbl, FS_SMALL))
     for i, s in enumerate(st):
@@ -946,8 +893,6 @@ def _draw_steps(spec) -> tuple:
     out += labels
     return out, right, (k - 1) * gy + h
 
-
-# ---------------------------------------------------------------- cycle
 
 def _draw_cycle(spec) -> tuple:
     st = spec["stages"]
@@ -980,7 +925,6 @@ def _draw_cycle(spec) -> tuple:
             mids.append((mx, my))
             ux, uy = math.cos(am), math.sin(am)
             w, hh = lsz[i]
-            # ラベルは輪の外側に置き、矢印の線を隠さない
             lx = mx + (math.copysign(w / 2 + 6, ux) if abs(ux) > 0.3 else 0.0)
             ly = my + (math.copysign(hh / 2 + 6, uy) if abs(uy) > 0.3 else 0.0)
             labs.append((lx - w / 2, ly - hh / 2, w, hh))
@@ -1033,8 +977,6 @@ def _draw_cycle(spec) -> tuple:
     return _shift(out, -x0, -y0), x1 - x0, y1 - y0
 
 
-# ---------------------------------------------------------------- layers
-
 LAYER_GAP = 4.0
 
 
@@ -1048,7 +990,6 @@ def _draw_layers(spec) -> tuple:
     tops = [i * (h + LAYER_GAP) for i in range(k)]
 
     if pyramid:
-        # 幅は上端からの深さに比例して広がる。各層の上辺（その層で一番狭い所）に文字が収まる幅にする
         need = [sz[0] + 16 for sz in sizes]
         w_top = need[0]
         w_bot = max([w_top + k * 50] + [w_top + (need[i] - w_top) * total_h / tops[i]
@@ -1087,7 +1028,6 @@ def _draw_layers(spec) -> tuple:
         if notes[i]:
             cy = y0 + h / 2
             if pyramid:
-                # 台形の右の斜辺から注記の列までを細い線で結ぶ
                 out.append(_line(mid + width_at(cy) / 2 + 4, cy, note_x - 6, cy, MUTED, 0.8))
             out.append(_text(note_x, cy + FS_SMALL * 0.35, notes[i], FS_SMALL, MUTED, anchor="start"))
 
@@ -1104,19 +1044,17 @@ def _draw_layers(spec) -> tuple:
     return out, w, total_h
 
 
-# ---------------------------------------------------------------- parts
-
-PARTS_PAD = 14.0     # 物の箱の内側の余白
+PARTS_PAD = 14.0
 PARTS_TITLE_H = 38.0
-PARTS_GAP = 10.0     # 区画どうしの間
-PARTS_LEAD = 36.0    # 引き出し線の長さ（物の箱の外）
+PARTS_GAP = 10.0
+PARTS_LEAD = 36.0
 
 
 def _draw_parts(spec) -> tuple:
     whole = spec["whole"]
     ps = spec["parts"]
     k = len(ps)
-    half = (k + 1) // 2      # 前半（切り上げ）は左、残りは右に注記を出す
+    half = (k + 1) // 2
     names = [_lines_of(p["label"])[0] for p in ps]
     sec_w = max([160.0] + [_text_width(nm, FS_BODY) + 24 + (ICON + ICON_GAP if p.get("icon") else 0)
                            for nm, p in zip(names, ps)])
@@ -1133,7 +1071,6 @@ def _draw_parts(spec) -> tuple:
     out = [_rect(bx, 0, box_w, box_h, CARD, INK, 1.4, rx=10)]
     out += _item_content(bx + box_w / 2, PARTS_TITLE_H / 2 + 2, whole["label"], False,
                         whole.get("icon"), bold=True)
-    # 区画は書いた順に上から並べる（1 列なので、左の注記は上の区画、右の注記は下の区画と横一直線で結べる）
     sx, sw = bx + PARTS_PAD, box_w - 2 * PARTS_PAD
     for j, p in enumerate(ps):
         emph = bool(p.get("emphasis"))
@@ -1158,10 +1095,8 @@ def _draw_parts(spec) -> tuple:
     return out, bx + box_w + PARTS_LEAD + lw_right, box_h
 
 
-# ---------------------------------------------------------------- timeline
-
-TL_STRIP_H = 14.0    # 期間の帯の太さ
-TL_ROW_GAP = 10.0    # 帯の段どうしの間
+TL_STRIP_H = 14.0
+TL_ROW_GAP = 10.0
 
 
 def _draw_timeline(spec) -> tuple:
@@ -1179,8 +1114,6 @@ def _draw_timeline(spec) -> tuple:
     periods = [e for e in events if "from" in e]
     points = [e for e in events if "at" in e]
 
-    # 期間は帯と、その上のラベルで描く。同じ段では帯どうし・ラベルどうし・ラベルと他の帯を重ねない
-    # （重ねると、ラベルがどの帯のものか読めない）。重なるものは段を分ける
     rows: list = []
     placed = []
     for e in periods:
@@ -1204,7 +1137,7 @@ def _draw_timeline(spec) -> tuple:
     lab_h = [max(len(_lines_of(it[4]["label"])) * LINE_H_S for it in row) for row in rows]
     row_top = [0.0] * len(rows)
     cur = 0.0
-    for r in reversed(range(len(rows))):       # 段 0 が軸に一番近い
+    for r in reversed(range(len(rows))):
         row_top[r] = cur
         cur += lab_h[r] + 4 + TL_STRIP_H + TL_ROW_GAP
     y_axis = cur + 8
@@ -1213,7 +1146,6 @@ def _draw_timeline(spec) -> tuple:
     for r, (b0, b1, l0, l1, e) in placed:
         emph = bool(e.get("emphasis"))
         sy = row_top[r] + lab_h[r] + 4
-        # 帯の端から軸への補助線。下の段のラベルの所は、ラベルの白い下地が線を隠す
         for gx in (b0, b1):
             guides.append(_line(gx, sy + TL_STRIP_H, gx, y_axis, "#9ca3af", 0.8, dashed=True))
         out.append(_rect(b0, sy, b1 - b0, TL_STRIP_H, FILL_ACCENT if emph else FILL_MUTED,
@@ -1231,7 +1163,6 @@ def _draw_timeline(spec) -> tuple:
         out.append(_text(X(i), tick_y, t, FS_SMALL, MUTED))
     tick_band = (y_axis + 6, tick_y + 4)
 
-    # 点は軸の上の印と、目盛りの下の注記。注記どうしが重なるときは段を分ける
     ann_rows: list = []
     ann_placed = []
     for e in points:
@@ -1253,7 +1184,6 @@ def _draw_timeline(spec) -> tuple:
     for r in range(len(ann_rows)):
         ann_top[r] = cur
         cur += ann_h[r] + 8
-    # 引き出し線を先に描き、注記は白い下地に載せる（上の段の注記を下の段への線が横切らない）
     leads, marks = [], []
     for r, x, cx, e in ann_placed:
         emph = bool(e.get("emphasis"))
@@ -1281,9 +1211,7 @@ def _draw_timeline(spec) -> tuple:
     return _shift(out, left, 0), width + 2 * left, bottom
 
 
-# ---------------------------------------------------------------- venn
-
-VENN_STEP = 5.0      # 領域の中心を探す格子の間隔
+VENN_STEP = 5.0
 
 
 def _draw_venn(spec) -> tuple:
@@ -1305,7 +1233,7 @@ def _draw_venn(spec) -> tuple:
             r_in = max(56.0, lsz[inner[-1][0]][0] / 2 + 14) + 4 * g
             ring = 36.0 + 6 * g
             rs = [r_in + ring * (m - 1 - j) for j in range(m)]
-            cs = [(0.0, -r, r) for r in rs]           # 下端をそろえた入れ子
+            cs = [(0.0, -r, r) for r in rs]
             names = [(0.0, -2 * r) for r in rs]
         else:
             r = max(90.0, max_lw / 2 + 24) + 6 * g
@@ -1410,9 +1338,6 @@ DRAWERS = {"blocks": _draw_blocks, "sequence": _draw_sequence,
            "parts": _draw_parts, "timeline": _draw_timeline, "venn": _draw_venn}
 
 
-# ---------------------------------------------------------------- 組み立て
-
-# @implements REQ-428
 def render(fig) -> str:
     """図 1 枚の SVG。説明文（caption）は画面が図の下に文字として出すので、SVG には見える文字としても
     <title> などの読み上げに届く文字としても持たせず、画像の高さも図の中身の分だけにする。"""
@@ -1426,7 +1351,6 @@ def render(fig) -> str:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" '
         f'height="{_n(round(WIDTH * nat_h / nat_w))}" '
         f'viewBox="0 0 {_n(nat_w)} {_n(nat_h)}">',
-        # 白いカードを焼き込む。画面がダークテーマでも図は白いまま出す
         _rect(0.5, 0.5, nat_w - 1, nat_h - 1, CARD, CARD_EDGE, 1.0, rx=12),
         f'<g transform="translate({_n(PAD + (inner_w - w) / 2)} {_n(PAD)})">',
     ]
@@ -1435,8 +1359,6 @@ def render(fig) -> str:
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
 
-
-# ---------------------------------------------------------------- 検証
 
 def _need(d, keys, where, problems, path="") -> bool:
     """必須の欄。無い・null・空の文字列は無いのと同じ。path は欄の名前の頭（"nodes[0]" など）。"""
@@ -1454,8 +1376,6 @@ def _need(d, keys, where, problems, path="") -> bool:
 def _absent(v) -> bool:
     return v is None or (isinstance(v, str) and v == "")
 
-
-# ---- 欄の値の型（仕様書の各型の節の書き方）。型が違えば中身の判定に進まず、その欄を示して止める
 
 def _is_int(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
@@ -1507,13 +1427,11 @@ def _check_shape(v, spec, path, where, problems) -> None:
     else:
         name, ok = spec
         if not ok(v):
-            # 数か文字列の欄に有限でない数が来たのは、数として型が違う
             if name == T_NUM_STR[0] and _non_finite(v):
                 name = T_NUM[0]
             problems.append(f"{where}: {path} の型が違う（{name}）")
 
 
-# 整数の欄（figures[].id・nodes[] の row／col・brackets[] の from／to・matrix の emphasis の行・列）の上限
 INT_MAX = 10000
 
 
@@ -1526,7 +1444,6 @@ def _show(v) -> str:
     return s if len(s) <= 40 else s[:37] + "..."
 
 
-# @implements REQ-440
 def _check_range(v, name, where, problems, lo=0) -> bool:
     """整数の欄の値が lo〜INT_MAX の内か。外ならその欄と値を示す。"""
     if lo <= v <= INT_MAX:
@@ -1538,7 +1455,6 @@ def _check_range(v, name, where, problems, lo=0) -> bool:
 _ITEM = {"label": (T_STR, False), "emphasis": (T_BOOL, False)}
 _STAGES = _List(_Dict({**_ITEM, "next_label": (T_STR, False)}), item=True)
 
-# 図の一番上の階層の id・type・caption・after は load と validate_figure が見る
 FIGURE_SHAPES = {
     "blocks": _Dict({
         "nodes": (_List(_Dict({"id": (T_ID, True), "label": (T_STR, True), "row": (T_INT, True),
@@ -1616,7 +1532,6 @@ def _figure_texts(fig) -> list:
 
 ICON_PLACES = "blocks・sequence・steps・cycle・layers・parts"
 
-# 5〜10 の型の項目の配列・項目の呼び名・項目の数の門（数える配列, 下限, 上限, 文言の頭）
 ITEM_ARRAYS = {"steps": ("stages", "段"), "cycle": ("stages", "段"), "layers": ("layers", "層"),
                "parts": ("parts", "部位"), "timeline": ("events", "出来事"), "venn": ("regions", "領域")}
 ITEM_COUNTS = {"steps": ("stages", 3, 6, "steps の段は 3〜6"),
@@ -1627,12 +1542,10 @@ ITEM_COUNTS = {"steps": ("stages", 3, 6, "steps の段は 3〜6"),
                "venn": ("sets", 2, 3, "venn の範囲は 2〜3")}
 
 
-# 絵記号を置ける 7 か所（型ごとの、図の直下の鍵。配列なら各要素、whole はその辞書）
 ICON_ALLOWED = {"blocks": ("nodes",), "sequence": ("actors",), "steps": ("stages",),
                 "cycle": ("stages",), "layers": ("layers",), "parts": ("parts", "whole")}
 
 
-# @implements REQ-440
 def _check_icons(fig, t, where, problems) -> None:
     """絵の語彙の門。図の JSON を全部たどり、置ける 7 か所では語彙に無い名前を、
     それ以外のどこか（図の一番上の階層・入れ子の奥を含む）では icon があること自体を止める。"""
@@ -1681,7 +1594,6 @@ def _first_line(item) -> str:
 def _check_items(items, arr, noun, where, problems) -> None:
     """項目（段・層・部位・出来事・領域）は「名前＋一言」を 2〜3 行で書く。"""
     labels = []
-    # @implements REQ-440
     for i, it in enumerate(items):
         lb = it.get("label") if isinstance(it, dict) else None
         s = "" if lb is None else str(lb)
@@ -1692,8 +1604,6 @@ def _check_items(items, arr, noun, where, problems) -> None:
             if k >= 4:
                 problems.append(f"{where}: {arr}[{i}] の label が {k} 行（3 行まで）")
         labels.append(s)
-    # 1 行だけの項目が全項目の半分を超えればエラー（blocks の箱と同じ判定）
-    # @implements REQ-438
     one_line = [s for s in labels if "\n" not in s.strip()]
     if labels and len(one_line) * 2 > len(labels):
         problems.append(f"{where}: 1 行だけ（名前だけ）の{noun}が {len(one_line)}/{len(labels)} 個で半分を超える"
@@ -1705,20 +1615,16 @@ def _check_next_labels(stages, cyclic, where, problems) -> None:
     k = len(stages)
     for i, s in enumerate(stages):
         nl = s.get("next_label") if isinstance(s, dict) else None
-        # @implements REQ-440
         if i == k - 1 and not cyclic:
             if not _blank(nl):
                 problems.append(f"{where}: 最後の段 stages[{i}] に next_label がある（矢印の先の段が無い）")
             continue
-        # 段の間の矢印は何を渡すか・何が起きるかを運ぶ（blocks の線と同じ判定）
-        # @implements REQ-438
         if _blank(nl):
             nxt = stages[(i + 1) % k]
             problems.append(f"{where}: stages[{i}]（{_first_line(s)}→{_first_line(nxt)}）に next_label が無い"
                             "（段の間には何を渡すか／何が起きるかを書く）")
 
 
-# @implements REQ-440
 def _validate_item_type(fig, t, where, problems) -> None:
     """5〜10 の型（steps・cycle・layers・parts・timeline・venn）の中身の門。"""
     arr, noun = ITEM_ARRAYS[t]
@@ -1791,7 +1697,6 @@ def _validate_item_type(fig, t, where, problems) -> None:
         combos = []
         for i, r in enumerate(items):
             got = r["in"]
-            # in は集合として比べる（書く順は問わない）。同じ id を 2 回書くのはエラー
             if len(got) != len(set(map(repr, got))):
                 problems.append(f"{where}: regions[{i}].in に同じ id がある（in は範囲の id を 1 回ずつ書く）")
             bad = [x for x in got if x not in ids]
@@ -1827,7 +1732,6 @@ def _validate_item_type(fig, t, where, problems) -> None:
                 problems.append(f"{where}: regions が layout に合わない（{'／'.join(parts)}）")
 
 
-# @implements REQ-433, REQ-438, REQ-439, REQ-440
 def validate_figure(fig, where, problems, warnings=None) -> None:
     """problems はエラー（描かずに止める）、warnings は警告（出すだけ）。
     判定の文は scripts/prompts/material_figures_spec.md の「図だけで分かること」と揃える。"""
@@ -1835,11 +1739,9 @@ def validate_figure(fig, where, problems, warnings=None) -> None:
         warnings = []
     cap = fig.get("caption")
     if not isinstance(cap, str) or not cap.strip():
-        # @implements REQ-433
         problems.append(f"{where}: caption が無いか、空か空白だけか、文字列でない（この図は描かない）")
     else:
         cap = cap.strip()
-        # caption は敬体で、答え・誤答の否定・選択肢の記号・回と問番号を書かない
         if not CAPTION_POLITE.search(cap):
             problems.append(f"{where}: caption の文末が敬体（です・ます）でない: {cap[-20:]!r}")
         if CAPTION_BANNED.search(cap):
@@ -1852,14 +1754,11 @@ def validate_figure(fig, where, problems, warnings=None) -> None:
     for txt in _figure_texts(fig):
         if FIGURE_BANNED.search(txt):
             problems.append(f"{where}: 図の中身に誤答の否定・正誤の印・問の名指しか禁止記法: {txt[:40]!r}")
-    # 型そのものと、必須の欄・欄の値の型・blocks・sequence・matrix・chart の形
-    # @implements REQ-440
     t = fig.get("type")
     if t not in FIGURE_TYPES:
         problems.append(f"{where}: 未知の type {t!r}（{'/'.join(FIGURE_TYPES)} のいずれか）")
         return
     _check_icons(fig, t, where, problems)
-    # 欄が無い・型が違う図は中身の判定に進まない（中身の判定は欄の型が書き方どおりであることを前提にする）
     before = len(problems)
     _check_shape(fig, FIGURE_SHAPES[t], "", where, problems)
     if len(problems) > before:
@@ -1884,20 +1783,14 @@ def validate_figure(fig, where, problems, warnings=None) -> None:
                 problems.append(f"{where}: edges[{i}] の未知の style {e.get('style')!r}（solid/dashed）")
             if e.get("arrow", "to") not in ("to", "both", "none"):
                 problems.append(f"{where}: edges[{i}] の未知の arrow {e.get('arrow')!r}（to/both/none）")
-            # 線は何が流れるか・何が起きるか・どの条件で移るかを運ぶ（arrow: none の線と自己ループも同じ）
-            # @implements REQ-438
             if not (e.get("label") or "").strip():
                 problems.append(f"{where}: edges[{i}]（{e['from']}→{e['to']}）に label が無い"
                                 "（線には何が流れるか／何が起きるか／どの条件で移るかを書く）")
-        # 箱は「名前＋一言」。1 行だけの箱が全ノードの半分を超えればエラー
-        # @implements REQ-438
         labels = [nd["label"] for nd in fig["nodes"]]
         one_line = [l for l in labels if "\n" not in l.strip()]
         if labels and len(one_line) * 2 > len(labels):
             problems.append(f"{where}: 1 行だけ（名前だけ）の箱が {len(one_line)}/{len(labels)} 個で半分を超える"
                             "（箱は「名前＋一言」を \\n で 2 行以上に）")
-        # 小さすぎる blocks は描くが、警告として作り手に示す（main が stderr に出し、件数を集計行に出す）
-        # @implements REQ-439
         n_edges = len(edges)
         if len(labels) <= 3 and n_edges <= 2:
             warnings.append(f"{where}: ノード {len(labels)} 個・線 {n_edges} 本の blocks"
@@ -1929,7 +1822,6 @@ def validate_figure(fig, where, problems, warnings=None) -> None:
                 problems.append(f"{where}: emphasis[{i}] の [行, 列] が cells の外（行 {len(ys)} × 列 {len(xs)}）")
 
     elif t == "chart":
-        # kind は必須。欄が無いのも未知の kind として止める
         if fig.get("kind") not in ("line", "bar", "step"):
             problems.append(f"{where}: 未知の kind {fig.get('kind')!r}（line/bar/step）")
         series = fig["series"]
@@ -1937,7 +1829,6 @@ def validate_figure(fig, where, problems, warnings=None) -> None:
             problems.append(f"{where}: chart の系列は 3 本まで（今は {len(series)}）")
         elif not series:
             problems.append(f"{where}: chart の系列が無い（今は 0）")
-        # y の欄が無いのも縦軸の名前が無いとして止める
         if _blank((fig.get("y") or {}).get("label")):
             problems.append(f"{where}: y の label が無い（縦軸の名前を書く）")
         xs = fig["x"]["values"]
@@ -1947,13 +1838,11 @@ def validate_figure(fig, where, problems, warnings=None) -> None:
             if len(s["values"]) != len(xs):
                 problems.append(f"{where}: series[{i}] の values は x.values と同じ {len(xs)} 個"
                                 f"（今は {len(s['values'])}）")
-            # 無限大・NaN は数の型の違い、文字列・null・真偽値などは数値でない物として示す
             for j, v in enumerate(s["values"]):
                 if _non_finite(v):
                     problems.append(f"{where}: series[{i}].values[{j}] の型が違う（数）")
             if any(not _is_number(v) and not _non_finite(v) for v in s["values"]):
                 problems.append(f"{where}: series[{i}] の values に数値でない物がある")
-        # x.values がすべて数なら数値軸、それ以外はカテゴリ軸
         numeric_x = bool(xs) and all(_is_number(v) for v in xs)
         for arr in ("vlines", "annotations"):
             for i, v in enumerate(fig.get(arr) or []):
@@ -1969,9 +1858,6 @@ def validate_figure(fig, where, problems, warnings=None) -> None:
         _validate_item_type(fig, t, where, problems)
 
 
-# 論点のファイルの入れ子の深さの上限（いちばん外の辞書を 1 段と数える）。図の仕様書の形は 10 段に届かない。
-# JSON を読む部品が深い入れ子を読めるかは Python の版で違い、読めても後の形の検査（入れ子をたどる）が版ごとに違う所で
-# RecursionError になるので、読んだ直後にこの上限で切り、どの版でも「入れ子が深すぎる」として JSON が読めない側に落とす。
 MAX_JSON_DEPTH = 100
 
 
@@ -1996,7 +1882,6 @@ def _read_json(p):
     """JSON のファイルを読む。読めない（通常のファイルでない・OS の段で開けない・壊れている・入れ子が深すぎる・
     文字コードが違う・桁が多すぎる）ときは (None, 理由) を返す。入れ子が深すぎるかは MAX_JSON_DEPTH で決める。"""
     try:
-        # ディレクトリや名前付きパイプは開くと例外になるか読み込みが止まるので、開く前に通常のファイルか見る
         if not stat.S_ISREG(p.stat().st_mode):
             return None, "通常のファイルでない"
         doc = json.loads(p.read_text(encoding="utf-8"))
@@ -2006,11 +1891,9 @@ def _read_json(p):
     except RecursionError:
         return None, "入れ子が深すぎる"
     except (OSError, ValueError, OverflowError) as e:
-        # OSError は無い先を指すリンク・ループするリンク・権限・ディレクトリ、ValueError は UnicodeDecodeError を含む
         return None, f"{type(e).__name__}: {str(e)[:120]}"
 
 
-# 欄の型が書き方と違う値が、型の門で見落とした形で計算に届いたときに出る例外（最後の砦で受け止める）
 FIGURE_ERRORS = (TypeError, AttributeError, KeyError, IndexError, ValueError, OverflowError,
                  RecursionError, ZeroDivisionError)
 
@@ -2056,8 +1939,6 @@ def load(paths, problems, warnings=None) -> list:
                     if fid in fids:
                         problems.append(f"{w}: figures の id {fid} が重複する（id はファイル内で一意）")
                     fids.append(fid)
-            # 欄の型は validate_figure が先に見るが、見落とした形で例外になっても traceback で落とさず、
-            # その図の欄の型の違いとして示して止める
             try:
                 validate_figure(fig, w, problems, warnings)
             except FIGURE_ERRORS as e:
@@ -2073,7 +1954,6 @@ def _topic_id_of(path):
     return (tid if _is_int(tid) else None), why
 
 
-# @implements REQ-471
 def after_headings(data: Path) -> dict:
     """論点 ID → 配る本文と同じ選び方で選んだ教材の detail にある `### ` の見出しの集合。教材の世代が読めなければ空。"""
     try:
@@ -2084,9 +1964,6 @@ def after_headings(data: Path) -> dict:
         return {}
 
 
-# ---------------------------------------------------------------- 実行
-
-# @implements REQ-487
 def main() -> int:
     ap = argparse.ArgumentParser(description="教材の図を仕様 JSON から SVG に描く")
     ap.add_argument("--data", default="data/ap", type=Path,
@@ -2111,16 +1988,10 @@ def main() -> int:
     if not src.is_dir():
         sys.exit(f"{src} がありません")
 
-    # `_` 始まりのファイル・ディレクトリは本番の入力に含めない
     paths = sorted(p for p in src.glob("*.json") if not p.name.startswith("_"))
     if not paths:
-        # 図がまだ1つも無いのは異常ではない（取り込みの途中では普通）。
-        # 取り違えを防ぐのはディレクトリの存在確認のほうなので、ここは 0 で返す
         print(f"{src} に *.json がありません（図はまだありません）")
         return 0
-    # --only のときは絞った論点のファイルだけを判定する（他の論点のエラーで描けなくならない）。
-    # 読めないファイルは論点が分からず絞った外と言えないので、残して load が JSON が読めないエラーとして止める
-    # @implements REQ-438
     if args.only is not None:
         kept = []
         for p in paths:
@@ -2132,7 +2003,6 @@ def main() -> int:
     problems: list = []
     warnings: list = []
     docs = load(paths, problems, warnings)
-    # after の見出しが、配る本文と同じ選び方で選んだ教材に実在するか。無いと attach は差し込み位置どおりに置けない
     heads = after_headings(args.data)
     for p, d in docs:
         for fig in d["figures"]:
@@ -2168,9 +2038,6 @@ def main() -> int:
     if args.png_dir:
         args.png_dir.mkdir(parents=True, exist_ok=True)
 
-    # 全部の図を描き終えてから書き出す。描く途中で例外になった図があれば、traceback でなく
-    # その論点・図・理由を示して 1 枚も書かずに止める
-    # @implements REQ-440
     rendered, failed = [], []
     for p, doc in docs:
         for fig in doc["figures"]:
@@ -2192,7 +2059,7 @@ def main() -> int:
         written.append((name, fig["type"], len(svg)))
         if args.png_dir:
             try:
-                import fitz  # PyMuPDF
+                import fitz
             except ImportError:
                 sys.exit("PNG 化には PyMuPDF が必要です:  pip install pymupdf")
             with fitz.open(str(dest)) as d:

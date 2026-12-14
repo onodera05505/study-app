@@ -79,8 +79,6 @@ def main() -> int:
                 problems += len(xs)
                 print(f"  [誤り] {label} {len(xs)} 件: {xs[:10]}")
         if bad_new:
-            # これは誤りとは限らない。他項目の用語例からコピーする運用を認めているため、
-            # 数だけ出して中身は先頭数件にとどめる
             print(f"  [参考] 選んだ項目の用語例に無い論点 {len(bad_new)} 件（他項目からのコピーなら正常）")
             for x in bad_new[:3]:
                 print(f"    {x}")

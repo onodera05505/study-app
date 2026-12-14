@@ -19,27 +19,24 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE  # noqa: E402
-from material_generations import is_rewritten, select_materials  # noqa: E402
-from learning_parts import materials_of  # noqa: E402
-from learner_io import place_root, read_json  # noqa: E402
-from learner_eval import Refused, contract_args, remove_created_dirs, run  # noqa: E402
-from build_learner_pack import (RENDER_TIMEOUT_SECONDS, check_out, delivered_bodies,  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE
+from material_generations import is_rewritten, select_materials
+from learning_parts import materials_of
+from learner_io import place_root, read_json
+from learner_eval import Refused, contract_args, remove_created_dirs, run
+from build_learner_pack import (RENDER_TIMEOUT_SECONDS, check_out, delivered_bodies,
                                 render_svgs, well_formed, _missing_ancestors)
-from material_figure_line import figure_srcs, malformed_lines, map_figure_lines, png_target  # noqa: E402
-from attach_material_figures import insert_after_heading, insert_at_section_end  # noqa: E402
-from build_seed import TERM_REF, build_glossary, read_explanations  # noqa: E402
-from check_unit_plans import LEARNING_FILES, Refused as GateRefused, gate_findings, read_syllabus_units  # noqa: E402
-from targets import targets  # noqa: E402
+from material_figure_line import figure_srcs, malformed_lines, map_figure_lines, png_target
+from attach_material_figures import insert_after_heading, insert_at_section_end
+from build_seed import TERM_REF, build_glossary, read_explanations
+from check_unit_plans import LEARNING_FILES, Refused as GateRefused, gate_findings, read_syllabus_units
+from targets import targets
 
-# 契約の buildUnitReading の request の data・unit の形
 DATA_ARG = re.compile(r"^(tests/fixtures/unit-reading/[a-z0-9-]+/)?data/[a-z]+$")
 UNIT_ARG = re.compile(r"^[0-9]{2}$")
 READING = "reading.md"
-# 押すと説明が出る語の印（契約の writeUnitReading の body）
 TERM_MARK = "※"
-# 出題回数の印の段の境目の正本（BR-051）。値はこのファイルの FREQUENCY_TIER_FLOORS から読む
 TIER_SOURCE = HERE.parent / "src" / "server" / "lib" / "frequency-tier.ts"
 
 NOTES = [
@@ -60,28 +57,24 @@ def _text(v) -> bool:
     return isinstance(v, str) and v != ""
 
 
-# @implements BR-051
 def frequency_floors() -> list[int]:
     """BR-051 の段の境目（配列の i 番目が段 i+1 の出題頻度の下限）。"""
     mo = re.search(r"FREQUENCY_TIER_FLOORS\s*=\s*\[([0-9,\s]+)\]", TIER_SOURCE.read_text(encoding="utf-8"))
     return [int(x) for x in mo.group(1).split(",") if x.strip()]
 
 
-# @implements REQ-495, BR-051
 def frequency_line(count: int, floors: list[int]) -> str:
     """論点の頭に置く出題頻度と出題回数の印。出題頻度が 0 の論点は印を持たない。"""
     tier = sum(1 for f in floors if count >= f)
     return f"出題 {count} 回" + (f" {'★' * tier}" if tier else "")
 
 
-# @implements REQ-497
 def short_term(term: str) -> str:
     """末尾の括弧書きを落とした表記（src/client/components/TermPop.tsx の shortTerm と同じ読み方）。"""
     mo = re.match(r"^(.+?)\s*[（(].*[）)]$", term)
     return mo.group(1) if mo else term
 
 
-# @implements REQ-497
 def terms_keeping_paren(glossary: set[str]) -> set[str]:
     """括弧書きを落とすと用語集の他の語の用語か、他の語を短くした表記と同じになる語（TermPop.tsx の termsKeepingParen と同じ）。"""
     by_short: dict[str, list[str]] = {}
@@ -90,7 +83,6 @@ def terms_keeping_paren(glossary: set[str]) -> set[str]:
     return {t for group in by_short.values() if len(group) > 1 for t in group if short_term(t) != t}
 
 
-# @implements REQ-497
 def mark_terms(text: str, glossary: set[str], keep: set[str]) -> str:
     """用語の記法の語を、用語集にあれば表示名に印を添えて、無ければ書かれた文字のまま置く。"""
     def rep(mo: re.Match) -> str:
@@ -101,14 +93,12 @@ def mark_terms(text: str, glossary: set[str], keep: set[str]) -> str:
     return TERM_REF.sub(rep, text)
 
 
-# @implements REQ-501
 def read_args():
     """引数を契約の request の形で読む。形の外の引数があれば、何も読み書きする前にその名前をすべて挙げて断る。"""
     return contract_args("build_unit_reading.py",
                          {"data": DATA_ARG.fullmatch, "unit": UNIT_ARG.fullmatch, "out": "text"}, ("data", "unit", "out"))
 
 
-# @implements REQ-502, REQ-579
 def read_reading_registry(*, key: str) -> dict:
     """登録簿の 1 つの学びがロードマップ型か（契約の readReadingRegistry）。登録簿に無ければ NOT_FOUND の失敗を渡す。"""
     t = targets().get(key)
@@ -117,7 +107,6 @@ def read_reading_registry(*, key: str) -> dict:
     return {"roadmap": t.get("roadmap") is True}
 
 
-# @implements REQ-502, BR-004
 def qualification_key(data: str) -> str:
     """登録簿にあり、ロードマップ型でない学びだけを通し、学びの key を返す。"""
     key = Path(data).name
@@ -132,7 +121,6 @@ def qualification_key(data: str) -> str:
     return key
 
 
-# @implements REQ-510
 def check_destination(out: Path, d: Path) -> None:
     """出力先が学びの置き場（置き場の根の data/ の下全体）の外で、無いか空の場所であることを確かめる。"""
     check_out(out, d)
@@ -142,7 +130,6 @@ def _plan_path(d: Path, unit: str) -> Path:
     return d / "unit_plans" / f"{unit}.json"
 
 
-# @implements REQ-503
 def check_unit(d: Path, unit: str) -> None:
     """単元が学びのシラバスにあり、単元の構成のファイルを持つことを確かめる。
     シラバスが無いか読めないときは、単元が学びにあるかを決められないので単元の構成のファイルの有無だけを見る
@@ -217,7 +204,6 @@ def _unreadable_glossary_sources(d: Path) -> list[str]:
     return bad
 
 
-# @implements REQ-507, REQ-579
 def read_reading_unit_plan(*, data: str, unit: str) -> dict:
     """1 単元の単元の構成（契約の readReadingUnitPlan。前提が無ければ空として持つ）。ファイルが無ければ NOT_FOUND、
     単元の構成として読めなければ INVALID_INPUT の失敗を渡す。失敗の unreadable はそのファイル。"""
@@ -231,7 +217,6 @@ def read_reading_unit_plan(*, data: str, unit: str) -> dict:
     return {**plan, "prerequisites": plan.get("prerequisites", {})}
 
 
-# @implements REQ-507, REQ-579
 def read_reading_topics(*, data: str) -> dict:
     """論点の一覧（契約の readReadingTopics）。無いか論点の一覧として読めなければ INVALID_INPUT の失敗を渡す。"""
     bad: list[str] = []
@@ -241,7 +226,6 @@ def read_reading_topics(*, data: str) -> dict:
     return {"topics": raw["topics"]}
 
 
-# @implements REQ-507, REQ-579
 def read_reading_figure_spec(*, data: str, topic_id: int) -> dict:
     """1 論点の図の仕様の図（契約の readReadingFigureSpec）。図の仕様の無い論点は空。
     図の仕様として読めなければ INVALID_INPUT の失敗を渡す。失敗の unreadable はそのファイル。"""
@@ -255,7 +239,6 @@ def read_reading_figure_spec(*, data: str, topic_id: int) -> dict:
     return {"figures": raw["figures"]}
 
 
-# @implements REQ-507
 def read_sources(d: Path, unit: str) -> tuple[dict, list[dict]]:
     """教材の世代・単元の構成・論点の一覧・用語集の元・単元の論点の図の仕様を、契約の形として読めるか確かめて読む。
     読めないファイルが 1 つでもあれば、読めないファイルをすべて挙げて止める。返すのは (単元の構成, 論点の一覧)。"""
@@ -283,7 +266,6 @@ def read_sources(d: Path, unit: str) -> tuple[dict, list[dict]]:
     return plan, found["topics"]["topics"]
 
 
-# @implements REQ-504, BR-048
 def check_gate(d: Path, unit: str) -> None:
     """学びの全部の単元の構成と合わせて単元の構成の門にかけ、指定した単元の構成に関わる止める理由があれば挙げて止める。"""
     try:
@@ -295,7 +277,6 @@ def check_gate(d: Path, unit: str) -> None:
         raise Refused(CODE.INVALID_INPUT, "単元の構成が門の止める理由に当たる", unit=unit, gateReasons=mine)
 
 
-# @implements REQ-506, REQ-579
 def read_reading_delivered_body(*, data: str) -> dict:
     """配る本文（契約の readReadingDeliveredBody）。投入と同じ選び方で論点ごとに教材の世代から選んだ本文のうち、
     説明と詳しい解説の両方を持つ物を、選んだ世代と共に論点の番号の順に並べる。
@@ -307,7 +288,6 @@ def read_reading_delivered_body(*, data: str) -> dict:
                            "generation": chosen[tid].generation} for tid, m in sorted(bodies.items())]}
 
 
-# @implements REQ-506
 def unit_bodies(d: Path, order: list[int]) -> dict[int, dict]:
     """投入と同じ選び方で選んだ配る本文（論点 → 説明・詳しい解説・選んだ世代）。単元の論点のうちどの世代からも選べない
     論点があれば挙げて止める。"""
@@ -318,7 +298,6 @@ def unit_bodies(d: Path, order: list[int]) -> dict[int, dict]:
     return bodies
 
 
-# @implements REQ-505
 def unit_generations(bodies: dict[int, dict], order: list[int]) -> dict[int, str]:
     """論点 → 配る本文を選んだ教材の世代。書き直した世代から選ぶ論点と前の世代から選ぶ論点が混ざれば、
     書き直した世代から選ばれない論点を挙げて止める。"""
@@ -330,7 +309,6 @@ def unit_generations(bodies: dict[int, dict], order: list[int]) -> dict[int, str
     return gens
 
 
-# @implements REQ-512
 def check_figure_lines(order: list[int], bodies: dict[int, dict]) -> None:
     """単元の論点の配る本文に図の置き場を指すのに図の行の形に合わない行があれば、学ぶ順に、その論点と書かれたままの行を挙げて止める。"""
     hit = [{"topic_id": t, "line": l} for t in order
@@ -339,13 +317,11 @@ def check_figure_lines(order: list[int], bodies: dict[int, dict]) -> None:
         raise Refused(CODE.INVALID_INPUT, "図の置き場を指すのに図の行の形に合わない行がある", lines=hit)
 
 
-# @implements REQ-498
 def reading_figure(png: str, caption: str) -> str:
     """読み物の図。出力先の中の PNG を指す説明文の無い画像と、その直下に 1 回だけ置く図の説明文。"""
     return f"\n\n![]({png})\n\n図の説明: {caption}\n\n"
 
 
-# @implements REQ-508, REQ-579
 def read_reading_figure(*, src: str, root: str | None = None) -> dict:
     """図の参照先 /figures/materials/<key>/<サブパス> が指す画像（契約の readReadingFigure）。画像は置き場の根（root。
     無ければ作業ディレクトリ）の public の下の src と同じパスにあり、そのパスを file で返す。無ければ NOT_FOUND の失敗を渡す。"""
@@ -355,7 +331,6 @@ def read_reading_figure(*, src: str, root: str | None = None) -> dict:
     return {"file": f.as_posix()}
 
 
-# @implements REQ-496, REQ-508, BR-026
 def place_figures(d: Path, root: Path, key: str, order: list[int], bodies: dict[int, dict],
                   gens: dict[int, str]) -> tuple[dict[int, tuple[str, str]], list[dict]]:
     """論点ごとに図を読み物の形で置いた (説明, 詳しい解説) と、読み物の順の図の {topic_id, ref, target}。
@@ -387,7 +362,6 @@ def place_figures(d: Path, root: Path, key: str, order: list[int], bodies: dict[
                         missing.append({"topic_id": tid, "ref": ref, "cause": "headingMissing"})
                         continue
                 mine.append({"topic_id": tid, "ref": ref, "target": png_target(ref)})
-        # 図は読み物に現れる順に並べる（差し込んだ図と図の行のどちらも本文の中の位置で）
         text = ex + "\n" + det
         mine.sort(key=lambda r: text.find(f"![]({r['target']})"))
         for r in mine:
@@ -404,7 +378,6 @@ def place_figures(d: Path, root: Path, key: str, order: list[int], bodies: dict[
     return placed, refs
 
 
-# @implements REQ-509
 def figure_targets(refs: list[dict]) -> dict[str, str]:
     """出力先の中の PNG のパス → 図の参照先。別の図が同じ PNG の名前になるときは、どれも描かずに挙げて止める。"""
     by_target: dict[str, set[str]] = {}
@@ -417,7 +390,6 @@ def figure_targets(refs: list[dict]) -> dict[str, str]:
     return {t: next(iter(s)) for t, s in by_target.items()}
 
 
-# @implements REQ-498, REQ-500
 def _draw(work: Path, files: dict[str, Path], timeout: int) -> set[str]:
     """出力先の中の PNG のパス → 図の画像を、work の下のそのパスに PNG で置き、描けなかった物の PNG のパスを返す。
     元が PNG の図は写し、SVG は図の中の script を走らせず図のファイルの外の資源を取りに行かない描き手
@@ -437,7 +409,6 @@ def _draw(work: Path, files: dict[str, Path], timeout: int) -> set[str]:
     return failed
 
 
-# @implements REQ-498, REQ-500, REQ-579
 def write_reading_figure(*, out: str, src: str, renderTimeoutSeconds: int, root: str | None = None) -> dict:
     """図 1 つを PNG に描いて出力先の figures/ の下に置く（契約の writeReadingFigure）。置く先は src の学びの key の段より下の
     サブパスと名前を保ち拡張子だけ .png にしたパス。画像が無いか、XML として整わないか、待ち時間の上限のうちに描けなければ
@@ -454,7 +425,6 @@ def write_reading_figure(*, out: str, src: str, renderTimeoutSeconds: int, root:
     return {"path": target}
 
 
-# @implements REQ-498, REQ-500, REQ-509
 def draw_figures(work: Path, root: Path, targets: dict[str, str], refs: list[dict]) -> None:
     """図を PNG にして work の下の出力先と同じパスに置く。図 1 つの書き出し（write_reading_figure）と同じ _draw で、
     描き手を 1 回だけ起こしてまとめて描く。描けない図があれば、その論点と図を挙げて止める。"""
@@ -476,13 +446,11 @@ def _unique_refs(refs: list[dict]) -> list[dict]:
     return out
 
 
-# @implements REQ-498
 def tidy(text: str) -> str:
     """図を置いた本文の、図の前後に重なった空行を 1 つにまとめる。"""
     return re.sub(r"\n{3,}", "\n\n", text).strip("\n")
 
 
-# @implements REQ-494, REQ-495, REQ-496, REQ-499
 def compose(plan: dict, topics: dict[int, dict], placed: dict[int, tuple[str, str]], glossary: set[str]) -> str:
     """単元の読み物の全文。冒頭に読み方の注意と全体像を 1 回ずつ、まとまりごとに名前と説明を 1 回ずつ置いてから
     その論点を項目の番号つきで置く。論点の ID・教材の世代・過去問・正解・問題解説は置かない。"""
@@ -507,7 +475,6 @@ def compose(plan: dict, topics: dict[int, dict], placed: dict[int, tuple[str, st
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
-# @implements REQ-497, REQ-579
 def read_reading_glossary(*, data: str) -> dict:
     """投入が組み立てるのと同じ用語集の正式な表記（契約の readReadingGlossary）。用語集の元（問題解説・表記の上書き・
     別名・論点の一覧・教材の世代）のファイルが読めなければ INVALID_INPUT の失敗を渡す。"""
@@ -529,7 +496,6 @@ def _natural(s: str) -> list:
     return [int(x) if x.isdigit() else x for x in re.split(r"([0-9]+)", s)]
 
 
-# @implements REQ-498
 def figure_list(order: list[int], refs: list[dict]) -> list[str]:
     """作り手に返す図の PNG。項目の番号の順に、同じ項目の中は PNG の名前の順（数は数として比べる）に 1 回ずつ並べる。"""
     pos = {t: i for i, t in enumerate(order)}
@@ -539,7 +505,6 @@ def figure_list(order: list[int], refs: list[dict]) -> list[str]:
     return sorted(first, key=lambda t: (first[t], _natural(t)))
 
 
-# @implements REQ-494, REQ-579
 def write_unit_reading(*, out: str, body: str) -> dict:
     """単元の読み物の全文を出力先の reading.md に書く（契約の writeUnitReading。出力先が無ければ作る）。"""
     o = Path(out)
@@ -548,7 +513,6 @@ def write_unit_reading(*, out: str, body: str) -> dict:
     return {"path": READING}
 
 
-# @implements REQ-511
 def publish(work: Path, out: Path, body: str) -> None:
     """単元の読み物を図を描き終えた一時の場所に書き、その場所を出力先に付け替える。付け替えは出力先が無いか空のときだけ通るので、
     同じ出力先に同時に作る呼び出しのうち書けるのは 1 つだけで、ほかの呼び出しは書かれた物を書き換えない。"""
@@ -559,7 +523,6 @@ def publish(work: Path, out: Path, body: str) -> None:
         raise Refused(CODE.CONFLICT, "作る間に同じ出力先に書かれた")
 
 
-# @implements UC-028, REQ-509, REQ-511
 def main() -> dict:
     a = read_args()
     key = qualification_key(a.data)
@@ -588,7 +551,6 @@ def main() -> dict:
         draw_figures(work, root, targets, refs)
         publish(work, out, body)
     except BaseException:
-        # 失敗したときは作りかけの物も、コマンドが作った出力先の親のディレクトリも残さない
         if work is not None:
             shutil.rmtree(work, ignore_errors=True)
         remove_created_dirs(created)

@@ -1,35 +1,14 @@
 #!/usr/bin/env bash
-# まなびば（入口。認証と権限の正本。要件 §15）の API の検査。
-# ローカルに wrangler dev を立てて実際に HTTP で当てる。学び側の check_api.sh と同じ作り。
-#
-#   bash scripts/check_portal_api.sh
-#
-# 何を見ているかは scripts/check_portal_api.py の先頭に書いてある
-# （ログインと Cookie・/sso/start・コードの交換・管理・自分への保護・自分の設定・セキュリティヘッダ）。
-#
-# ポートは 8791 に固定してある。開発用（8787）・学び側の check_api（8788）と、その偽のまなびば（8792）・
-# check_sso_flow のまなびば（8790）と衝突させないため。
-#
-# 本番には当てない。ローカルの D1（portal/.wrangler）だけを見る。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PORT=8791
 BASE="http://127.0.0.1:${PORT}"
-# 共有秘密は検査の中だけの値。本番の SSO_SECRET は読まない（読む必要がない）
 SECRET="portalcheck-secret"
-# この回の記録（wrangler dev のログ）は、回す環境の一時の置き場（TMPDIR）に作る。
-# 成功で終えたら消し、失敗で終えたら残してその場所を標準エラーに示す
 TMP_ROOT="${TMPDIR:-/tmp}"
 LOG="$(mktemp "${TMP_ROOT%/}/check_portal_api.XXXXXX")"
 PID=""
 
-# その回に起こした配備（npx とその子・孫。npx が shim なら npm exec・node wrangler・workerd が下に連なる）だけを止める。
-# 道具が起こしていないプロセスは、配備に使う口を掴んでいても止めない。
-# 起こした連なりは、起きた時刻と組にして起動を待つあいだから控えておく（先頭が先に終えて子が親を失っても控えから止められ、
-# 番号が別のプロセスに使い回されていれば時刻が違うので止めない）。
-# 片付けのできる止め方（SIGTERM）を送り、どれもいなくなるまで待つ（wrangler が手元の一時の置き場を片付けられる）。
-# 待っても残る物だけを最後に SIGKILL で止める
 STARTED=""
 descendants_of() {
   local p
@@ -76,7 +55,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# 静的ファイル（dist）は assets として bind される。無いと wrangler dev がそもそも起動しない。
 if [ ! -f portal/dist/index.html ]; then
   echo "▶ portal/dist が無いので組み立て"
   python3 scripts/build_portal.py

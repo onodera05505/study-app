@@ -18,12 +18,10 @@ import json, math, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from targets import ROOT, keys, target  # noqa: E402
-from tool_refusal import CODE, tool_error_line  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from targets import ROOT, keys, target
+from tool_refusal import CODE, tool_error_line
 
-# 登録簿 roadmapSpec に要る語（キー → (何の語か, 入っていなければならない差し込み)）。
-# roundHeading は画面の回の見出し、roundLabel は確認問題の回の見出し（exam_label）と日の回のラベルを作る型
 ROUND_WORDS = {
     "roundLabel": ("確認問題の回の見出しの型", ["{day}"]),
     "roundHeading": ("回の見出しの語", ["{day}"]),
@@ -33,7 +31,6 @@ ROUND_WORDS = {
     "extraRoundId": ("補足の回の ID", []),
     "extraRoundLabel": ("補足の回の見出し", []),
 }
-# 日で束ねる学びだけが持つ語（1 回の論点数）
 DAY_WORDS = {"perRoundCount": ("1 回の論点数の語", ["{perDay}"])}
 QUESTIONS_PER_UNIT = 2
 
@@ -52,13 +49,12 @@ def _extra_rounds(key: str) -> set[str]:
     return set(t.get("exemptRounds", [])) | ({spec["extraRoundId"]} if spec.get("extraRoundId") else set())
 
 
-# @implements REQ-547, BR-037
 def registry_problems(key: str, data: Path | None = None) -> list[str]:
     """登録簿に回の語・印の語・日の値が揃っているか。"""
     if not _is_roadmap(key): return []
     t = target(key); spec = t.get("roadmapSpec") or {}; gb = _group_by(key, data); out: list[str] = []
     words = {**ROUND_WORDS, **(DAY_WORDS if gb == "day" else {})}
-    if gb == "chapter": words["roundHeading"] = ("回の見出しの語", ["{day}", "{label}"])  # 章の名前は {label}
+    if gb == "chapter": words["roundHeading"] = ("回の見出しの語", ["{day}", "{label}"])
     for k, (what, holes) in words.items():
         v = str(spec.get(k) or "")
         if not v.strip(): out.append(f"{key}: 登録簿 roadmapSpec.{k}（{what}）が無い"); continue
@@ -69,7 +65,6 @@ def registry_problems(key: str, data: Path | None = None) -> list[str]:
     if spec.get("extraField") and spec["extraField"] not in t.get("fields", []):
         out.append(f"{key}: 補足の分野 {spec['extraField']} が登録簿 fields に無い")
     if gb == "chapter":
-        # 1 回の論点数と問題数は日で束ねる学びだけの値。章の学びが持つと画面が日の語（1 回の論点数）を出す
         for where, k in (("", "questionsPerRound"), ("roadmapSpec.", "perDay"), ("roadmapSpec.", "perRoundCount")):
             if (t if not where else spec).get(k) is not None:
                 out.append(f"{key}: 章で束ねる学びなのに登録簿 {where}{k}（日で束ねる学びだけの値）がある")
@@ -93,7 +88,6 @@ def _int(v) -> int | None:
     return int(v) if v is not None and str(v).lstrip("-").isdigit() else None
 
 
-# @implements BR-037, BR-032
 def seed_problems(key: str, topics: list[dict], per_exam: dict[str, int], labels: dict[str, set[str]], data: Path | None = None,
                   links: list[dict] | None = None, exam_of: dict[str, str] | None = None) -> list[str]:
     """投入データの論点の回・回のラベル・印と、回ごとの問題数。topics は seed.sql の topics の行（列名 → 値）、
@@ -131,16 +125,13 @@ def seed_problems(key: str, topics: list[dict], per_exam: dict[str, int], labels
         if lst: out.append(f"{key}: {what} {len(lst)} 件: {lst[:3]}")
     for rnd, ls in sorted(round_labels.items()):
         if len(ls) > 1: out.append(f"{key}: 回 {rnd} に回のラベルが複数ある {sorted(ls)}")
-    # 回は学ぶ順のとおりに続く（同じ回が学ぶ順の中で途切れない）
     seq = [r["round"] for r in ordered if r.get("round") and r["round"] not in extra]
     broken = sorted({x for i, x in enumerate(seq) if x in seq[:i] and seq[i - 1] != x})
     if broken: out.append(f"{key}: 学ぶ順の中で途切れている回: {broken[:3]}")
-    # 学ぶ順は 1 から欠番なく続く（画面の回の番号は学ぶ順から数え、確認問題の回の番号と合わなくなる）
     orders = [_int(r["sort_order"]) for r in ordered]
     if orders and orders != list(range(1, len(orders) + 1)):
         gaps = sorted(set(range(1, max(orders) + 1)) - set(orders))[:5]; dups = sorted({o for o in orders if orders.count(o) > 1})[:5]
         out.append(f"{key}: 学ぶ順が 1 から欠番なく続いていない（欠番 {gaps}・重複 {dups}・最小 {min(orders)}）")
-    # 確認問題の回 ＝ 紐づく単位の回（食い違うと、回の問数と、その回で作られるテストの問題がずれる）
     if links is not None and exam_of is not None:
         round_of = {str(r.get("id")): r.get("round") for r in topics}
         off = []
@@ -149,7 +140,6 @@ def seed_problems(key: str, topics: list[dict], per_exam: dict[str, int], labels
             if ex is None or rnd in extra or ex in extra: continue
             if rnd != ex: off.append(f"{ln.get('question_id')}（回 {ex}）→ 論点 {ln.get('topic_id')}（回 {rnd}）")
         if off: out.append(f"{key}: 確認問題の回と紐づく単位の回が食い違う {len(off)} 件: {off[:3]}")
-    # 回ごとの問題数
     for rnd, n_units in sorted(units_in.items()):
         if rnd in extra: continue
         want_n = qpr if gb == "day" else n_units * QUESTIONS_PER_UNIT
@@ -164,9 +154,7 @@ def seed_problems(key: str, topics: list[dict], per_exam: dict[str, int], labels
     return out
 
 
-# @implements REQ-546, REQ-548, REQ-571
 def main() -> int:
-    # 断るとき（学びが 1 つでない・登録簿に無い）は門の判定をせず、人が読む文のあとに断りの形を出して終了コード 2 で終える
     if len(sys.argv) != 2:
         print(__doc__)
         print(tool_error_line(CODE.INVALID_INPUT, f"学びを 1 つでなく {len(sys.argv) - 1} 個渡した"))

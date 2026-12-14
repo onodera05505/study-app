@@ -23,7 +23,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 T = ROOT / "src/shared/targets.json"; P = ROOT / "scripts/pages_projects.json"; W = ROOT / "wrangler.jsonc"
 
-# 資格型で分野と語を既定にする値（ip・ap と同じ）
 EXAM_FIELDS = ["ストラテジ系", "マネジメント系", "テクノロジ系"]
 EXAM_WORDS = {"question": "過去問", "questions": "過去問", "mock": "過去問実践", "nextUp": "頻出なのにまだ理解できていない論点"}
 
@@ -68,7 +67,6 @@ def check() -> int:
         if f'"{k}": {{' not in w: probs.append(f"{k}: wrangler.jsonc に env.{k} が無い")
         if t[k].get("roadmap") and not (ROOT / "data" / k / "kickoff.json").exists(): probs.append(f"{k}: data/{k}/kickoff.json が無い")
         if t[k].get("roadmap") and not (ROOT / "data" / k / "prompts").is_dir(): probs.append(f"{k}: data/{k}/prompts/ が無い（render_prompts.py）")
-    # 学び側での登録の鍵を持つ学びは整合の外（値は出さず、学びの名前だけを挙げる）
     for k, v in pj.items():
         if isinstance(v, dict) and "signup_code" in v:
             probs.append(f"{k}: scripts/pages_projects.json が学び側での登録の鍵（signup_code）を持つ。鍵ごと消す")
@@ -97,7 +95,6 @@ def main() -> int:
     key = a.key; assert re.fullmatch(r"[a-z][a-z0-9]{1,15}", key), "key は英小文字と数字（2〜16 文字）"
     fields = [f.strip() for f in a.fields.split(",") if f.strip()] if a.fields else list(EXAM_FIELDS); extra = "補足（ロードマップ外）"
     t = load(T)
-    # 資格型の分野の比率は、登録簿に既にある学びでも、何かを書く前に確かめる。既にある学びはその学びの登録簿の分野と模試の問題数と照らす
     ratio = parse_ratio(a.field_ratio, list(t[key]["fields"]) if key in t else fields, t[key]["mockSize"] if key in t else a.mock_size) if exam else None
     if key not in t and exam:
         t[key] = {"kind": "exam", "brand": a.name, "title": a.name, "examName": a.exam_name, "mockSize": a.mock_size, "mockMinutes": a.mock_minutes, "practiceSize": a.practice_size,
@@ -121,7 +118,6 @@ def main() -> int:
     pj = load(P)
     if key not in pj:
         project = a.project or (f"{key}-am-study" if exam else f"{key}-roadmap")
-        # 学び側での登録の鍵は作らず、配備先の一覧にも書かない（登録はまなびばだけ）
         pj[key] = {"project": project, "db": f"study-app-{key}-db"}
         save(P, pj); print(f"pages_projects.json に {key} を登録（Pages {project} / DB study-app-{key}-db）")
     env = ROOT / f".env.{key}"
@@ -153,7 +149,6 @@ def main() -> int:
     et = d / "explain_terms.json"
     if not et.exists(): save(et, {"_note": "閉じた本の説明テストの語（12 語）。到達基準を代表する語を選ぶ", "terms": []})
     (d / "prompts").mkdir(exist_ok=True)
-    # 中央の質疑応答の検査の道具が手元にあるときだけ、未回答の質問を示す
     kickoff_check = Path.home() / ".claude/brain/check_target_kickoff.py"
     if kickoff_check.is_file():
         print("\n▶ 未回答の質問（本人と答える）:")

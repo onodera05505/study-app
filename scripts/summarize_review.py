@@ -49,7 +49,6 @@ def main() -> int:
         for p in d.get("patterns", []): patterns[key].append(p)
         for x in d.get("findings", []):
             kind = x.get("kind", "その他")
-            # 「原本と照合したい」は severity を付けずに出す決まり（指示書の資格版の補足）。中に混ぜず別枠で数える
             sev = x.get("severity") or "照合"
             if a.kind and kind != a.kind: continue
             if a.severity and sev != a.severity: continue

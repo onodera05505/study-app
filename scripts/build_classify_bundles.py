@@ -5,7 +5,7 @@
 
 出力: data/<data>/classify_bundles/<exam>/batch_NN.json
 
-## なぜバンドルを作るのか（担当に生ファイルを読ませない理由）
+\x23# なぜバンドルを作るのか（担当に生ファイルを読ませない理由）
 
 応用情報のシラバス索引は 96 項目・5,142 用語で 200KB ある。担当ごとに丸ごと
 読ませると、それだけで文脈の大半を食い潰し、肝心の問題文を読む余力が減る。
@@ -55,7 +55,6 @@ def main() -> int:
         n += 1
         chunk = qs[i : i + args.size]
         used = sorted({fields[str(q["number"])] for q in chunk})
-        # その分野に属する項目だけを候補として渡す。範囲外を選べないようにする
         cand = [it for fld in used for it in by_field.get(fld, [])]
         (out_dir / f"batch_{n:02d}.json").write_text(
             json.dumps({
@@ -66,7 +65,6 @@ def main() -> int:
                 "questions": [
                     {
                         "number": q["number"],
-                        # 分野は公式。担当は判断せずそのまま使う
                         "field": fields[str(q["number"])],
                         "text": q["text"],
                         "choices": q["choices"],

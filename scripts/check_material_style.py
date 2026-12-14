@@ -18,14 +18,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE  # noqa: E402
-from check_unit_plans import PLAN_DIR, PLAN_NAME, Refused, gate_findings, tool_error  # noqa: E402
-from learning_parts import read_syllabus_units, read_topics, topic_units  # noqa: E402
-from material_generations import REWRITTEN_FROM, generation_dirs, is_rewritten  # noqa: E402
-from targets import targets  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE
+from check_unit_plans import PLAN_DIR, PLAN_NAME, Refused, gate_findings, tool_error
+from learning_parts import read_syllabus_units, read_topics, topic_units
+from material_generations import REWRITTEN_FROM, generation_dirs, is_rewritten
+from targets import targets
 
-# 門が使った値（契約の Limits）。値を変えるときは契約と同時に変える。
 LIMITS = {
     "explanationFiguresMax": 1,
     "sameTopicMatchLength": 20,
@@ -39,15 +38,12 @@ DATA_ARG = re.compile(r"^data/[a-z]+$")
 DIR_ARG = re.compile(r"^materials_v[0-9]+$")
 BUNDLE_FILE = re.compile(r"^[0-9]{2}-[1-9][0-9]*\.json$")
 BUNDLE_NAME = re.compile(r"^[0-9]{2}-[1-9][0-9]*$")
-# 問われ方・覚え方の言い回しを書いてよい見出し（執筆の仕様書の「混同しやすい用語」）
 CONFUSABLE_HEADING = "混同しやすい用語"
 HEADING = re.compile(r"^###\s+(.*\S)\s*$")
-# 図の行の説明文には角かっこ（「A[1]」など）が入ってよい。`](` だけは入らない（表示側 Markdown.tsx と同じ読み方）
 FIGURE_ROW = re.compile(r"!\[(?:[^\]\n]|\](?!\())*\]\([^)\s]+\)")
 TABLE_DELIM_ROW = re.compile(r"^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$")
 LINE_MARK = re.compile(r"^(?:#{1,6}\s+|-\s+|[0-9]+[.)]\s+)")
 INLINE_MARK = re.compile(r"\*\*|\[\[|\]\]|\|")
-# [[ ]] で囲んだ用語（中の字ごと）
 TERM_MARK = re.compile(r"\[\[[^\[\]\n]*\]\]")
 NUMBER = re.compile(LIMITS["numberPattern"])
 TO_HALF = str.maketrans("０１２３４５６７８９．", "0123456789.")
@@ -57,7 +53,6 @@ def _finding(kind: str, where: str, reason: str) -> dict:
     return {"kind": kind, "where": where, "reason": reason}
 
 
-# @implements REQ-485
 def read_file(path: Path):
     """門が読むファイルはすべてここから読む（読むだけで開いたファイルに書かない）。無ければ FileNotFoundError、JSON でなければ ValueError。"""
     return json.loads(path.read_text(encoding="utf-8"))
@@ -71,7 +66,6 @@ def _text(v) -> bool:
     return isinstance(v, str) and len(v) >= 1
 
 
-# @implements REQ-663
 def _args() -> argparse.Namespace:
     class _Parser(argparse.ArgumentParser):
         def error(self, message: str):
@@ -86,7 +80,6 @@ def _args() -> argparse.Namespace:
     return a
 
 
-# @implements REQ-453, BR-004
 def accepted_request(a: argparse.Namespace) -> tuple[Path, str, dict[int, int]]:
     """登録簿・学びの種類・書き直した世代の名前・シラバスと論点の一覧の順に確かめ、当たれば何も確かめずに断る。
     返すのは (学びの置き場, 書き直した世代の名前, 論点 ID → 単元の番号)。"""
@@ -97,7 +90,6 @@ def accepted_request(a: argparse.Namespace) -> tuple[Path, str, dict[int, int]]:
     if entry.get("kind") != "exam":
         raise Refused(CODE.INVALID_INPUT, f"資格対策でない学び『{d.name}』")
     gen = a.dir if a.dir is not None else f"materials_v{REWRITTEN_FROM}"
-    # 契約の形は値の全体に当てる（match の `$` は末尾の改行の手前でも当たるので fullmatch で照らす）
     if not DIR_ARG.fullmatch(gen) or not is_rewritten(gen):
         raise Refused(CODE.INVALID_INPUT, f"書き直した世代の名前でない『{gen}』（materials_v{REWRITTEN_FROM} 以降）")
     for name in ("syllabus.json", "topics.json"):
@@ -118,7 +110,6 @@ def _material_ok(m) -> bool:
             and _text(m.get("explanation")) and _text(m.get("detail")))
 
 
-# @implements REQ-454, REQ-579
 def read_rewritten_material_file(*, path: str) -> dict:
     """書き直した世代の 1 つの束の教材（契約の readRewrittenMaterialFile の response）。無ければ NOT_FOUND、
     JSON でないか束の名前と教材の並びの形でなければ INVALID_INPUT を渡す。"""
@@ -137,7 +128,6 @@ def read_rewritten_material_file(*, path: str) -> dict:
     return {"bundle": obj["bundle"], "materials": ms}
 
 
-# @implements REQ-454
 def read_rewritten_file(path: Path) -> list[dict] | None:
     """書き直した世代の 1 つの束の教材。読めなければ（読む間に消えた物を含む）None。"""
     try:
@@ -146,7 +136,6 @@ def read_rewritten_file(path: Path) -> list[dict] | None:
         return None
 
 
-# @implements REQ-452
 def rewritten_materials(d: Path, gen: str, stops: list[dict]) -> dict[int, dict]:
     """書き直した世代の置き場の教材だけを論点ごとに読む。置き場が無ければ空。JSON でないファイルは見ない。"""
     out: dict[int, dict] = {}
@@ -160,7 +149,6 @@ def rewritten_materials(d: Path, gen: str, stops: list[dict]) -> dict[int, dict]
     return out
 
 
-# @implements REQ-454
 def unreadable_output(gen: str, path: Path, stops: list[dict]) -> list[dict] | None:
     """束の名前の形でないか契約の教材の形として読めない JSON のファイルを、そのファイルを挙げて止める理由にする。"""
     where = f"{gen}/{path.name}"
@@ -179,7 +167,6 @@ def _stop_units(stop: dict) -> set[int]:
     return {int(mo.group(1)) for name in stop.get("_files", []) if (mo := PLAN_NAME.match(name))}
 
 
-# @implements REQ-490, BR-048
 def plans_for(d: Path, units: set[int]) -> tuple[list[dict], dict[int, dict]]:
     """書き直した世代に論点がある単元ごとに、単元の構成が無い・読めない・単元の構成の門の止める理由に当たる単元を、
     その単元を挙げて止める理由にする。書き直した世代に論点の無い単元の構成は見ない。
@@ -205,7 +192,6 @@ def plans_for(d: Path, units: set[int]) -> tuple[list[dict], dict[int, dict]]:
     return stops, usable
 
 
-# @implements REQ-491
 def topics_not_in_plan(materials: dict[int, dict], unit_of: dict[int, int], usable: dict[int, dict], units: set[int]) -> list[dict]:
     """使える単元の構成のどのまとまりにも無い書き直した世代の論点を止める理由にする。単元の構成が使えない単元の論点は挙げない。"""
     out: list[dict] = []
@@ -224,7 +210,6 @@ def _figure_ok(f) -> bool:
     return isinstance(f, dict) and _is_id(f.get("id")) and _text(f.get("after")) and _text(f.get("caption"))
 
 
-# @implements REQ-455, REQ-579
 def read_figure_spec(*, path: str) -> dict:
     """1 論点の図の仕様（契約の readFigureSpec の response）。無ければ NOT_FOUND、
     JSON でないか論点の番号と図の並び（番号・差し込み位置・説明文）の形でなければ INVALID_INPUT を渡す。"""
@@ -243,7 +228,6 @@ def read_figure_spec(*, path: str) -> dict:
     return {"topic_id": obj["topic_id"], "figures": figs}
 
 
-# @implements REQ-455
 def read_figures(d: Path, tid: int) -> list[dict] | None:
     """1 論点の図の仕様の図。ファイルが無ければ空、形として読めなければ None。"""
     try:
@@ -252,7 +236,6 @@ def read_figures(d: Path, tid: int) -> list[dict] | None:
         return [] if e.code == CODE.NOT_FOUND else None
 
 
-# @implements REQ-455
 def figure_stops(tid: int, figures: list[dict] | None) -> list[dict]:
     """図の仕様のファイルが読めないか、短い説明の直後に置く図が上限を超える論点を、そのファイルと図を挙げて止める理由にする。"""
     where = f"material_figures/{tid}.json"
@@ -303,7 +286,6 @@ def _sections(m: dict) -> list[tuple[str, str, str]]:
     return [s for s in out if s[1] or s[2].strip()]
 
 
-# @implements REQ-457
 def exam_phrases(tid: int, m: dict) -> list[dict]:
     """問われ方・覚え方の言い回しが、見出しの行の文そのものも含めて、混同しやすい用語の見出しの外にある箇所を警告にする。"""
     out: list[dict] = []
@@ -330,7 +312,6 @@ def _common_run(a: str, b: str, n: int) -> str | None:
     return None
 
 
-# @implements REQ-458
 def same_topic_repeats(tid: int, m: dict, figures: list[dict]) -> list[dict]:
     """同じ論点の中で、図の説明文と本文、短い説明と詳しい解説が長く一致する 2 か所を警告にする。"""
     n = LIMITS["sameTopicMatchLength"]
@@ -349,7 +330,6 @@ def same_topic_repeats(tid: int, m: dict, figures: list[dict]) -> list[dict]:
     return out
 
 
-# @implements REQ-459
 def same_unit_repeats(materials: dict[int, dict], usable: dict[int, dict]) -> list[dict]:
     """同じ単元の構成に入っている 2 つの論点の本文が長く一致する組を、受け持ちが決まっていればその論点と一緒に警告にする。
     一致の長さは [[ ]] で囲んだ用語の中の字を数えず、その前後の一致をつないで数える。"""
@@ -405,7 +385,6 @@ def _text_of(m: dict) -> str:
     return "\n".join(v for v in (m.get("explanation"), m.get("detail")) if isinstance(v, str))
 
 
-# @implements REQ-460
 def lost_numbers(tid: int, m: dict, prev: dict | None) -> list[dict]:
     """前の世代の教材にあって書き直した世代の教材に無い数値を警告にする。"""
     if prev is None:
@@ -415,7 +394,6 @@ def lost_numbers(tid: int, m: dict, prev: dict | None) -> list[dict]:
             for v in sorted(lost, key=lambda x: (float(x), x))]
 
 
-# @implements REQ-473, BR-042
 def style_warnings(d: Path, materials: dict[int, dict], figures: dict[int, list[dict]], usable: dict[int, dict]) -> list[dict]:
     """警告の全部。問われ方の文・同じ点の繰り返し・受け持ちの説明の繰り返し・消えた数値だけを見て、字数・文数・見出しや項目の数は見ない。"""
     prev = _previous_materials(d)
@@ -429,7 +407,6 @@ def style_warnings(d: Path, materials: dict[int, dict], figures: dict[int, list[
     return out
 
 
-# @implements UC-025, REQ-451
 def check_material_style() -> dict:
     """様式の門の入口。止める理由が無ければ警告の有無によらず通し、見た論点の数・警告・止める理由・使った値を返す。"""
     d, gen, unit_of = accepted_request(_args())
@@ -450,7 +427,6 @@ def check_material_style() -> dict:
     return {"exitCode": 1 if stops else 0, "topics": len(materials), "stops": stops, "warnings": warnings, "limits": LIMITS}
 
 
-# @implements REQ-451, REQ-453, REQ-571
 def main() -> int:
     try:
         res = check_material_style()

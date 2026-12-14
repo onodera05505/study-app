@@ -20,7 +20,6 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-# 公開の配布の場所（--origin の既定）と、その下の一覧のページと PDF の置き場のパス
 ORIGIN = "https://www3.jitec.ipa.go.jp"
 INDEX_PATH = "/JitesCbt/html/openinfo/questions.html"
 PDF_PATH = "/JitesCbt/html/openinfo/pdf/questions"
@@ -31,7 +30,6 @@ def list_exam_pdfs(origin: str) -> list[str]:
     with urllib.request.urlopen(origin + INDEX_PATH) as res:
         html = res.read().decode("utf-8", errors="replace")
     names = re.findall(r"\./pdf/questions/([^\"]+\.pdf)", html)
-    # 出現順を保ったまま重複を除く
     return list(dict.fromkeys(names))
 
 
@@ -42,7 +40,7 @@ def download(name: str, out_dir: Path, origin: str) -> tuple[str, str]:
     try:
         with urllib.request.urlopen(f"{origin}{PDF_PATH}/{name}") as res:
             body = res.read()
-    except Exception as e:  # ネットワーク断は握りつぶさず表示する
+    except Exception as e:
         return name, f"error: {e}"
     dest.write_bytes(body)
     return name, f"{len(body) // 1024} KB"

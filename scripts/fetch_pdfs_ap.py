@@ -30,7 +30,6 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-# 公開の場所（--origin の既定）と、その下の過去問の一覧のページのパス。年度ページと PDF のパスは一覧のページから拾う
 ORIGIN = "https://www.ipa.go.jp"
 INDEX_PATH = "/shiken/mondai-kaiotu/index.html"
 UA = (
@@ -52,7 +51,6 @@ def list_year_pages(origin: str) -> list[str]:
     seen: dict[str, str] = {}
     for path, year in paths:
         seen.setdefault(year, origin + path)
-    # 2009h21 … 2025r07 の形。文字列の降順で新しい順になる
     return [seen[y] for y in sorted(seen, reverse=True)]
 
 
@@ -84,7 +82,7 @@ def download(item: tuple[str, str], out_dir: Path) -> tuple[str, str]:
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         with urllib.request.urlopen(req) as res:
             body = res.read()
-    except Exception as e:  # ネットワーク断は握りつぶさず表示する
+    except Exception as e:
         return name, f"error: {e}"
     dest.write_bytes(body)
     return name, f"{len(body) // 1024} KB"

@@ -69,7 +69,6 @@ def main() -> int:
             tid = column(cols, vals, "topic_id")
             if tid is not None and tid.isdigit() and int(tid) not in topic_ids: dropped["progress"] += 1; continue
         if t == "session_questions":
-            # 問題の ID の形によらず、渡した投入に無い問題を指す行を落とす
             qid = column(cols, vals, "question_id")
             if qid is not None and qid not in qids: dropped["session_questions"] += 1; continue
         lines.append(f"INSERT OR IGNORE INTO {t} ({cols}) VALUES({vals});"); counts[t] += 1

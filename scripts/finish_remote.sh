@@ -1,18 +1,9 @@
 #!/usr/bin/env bash
-# 1 つの試験を個人アカウントの本番に出す後半（bootstrap_personal.sh の後）。
-#
-#   bash scripts/finish_remote.sh ip     # seed 生成 → migrations を当てる → 投入 → デプロイ → 進捗の復元（backups/restore_ip.sql があれば）→ 模試設定
-#
-# 対象の ID は登録簿（scripts/targets.py keys）にあるもの。既に出ている対象を出し直すときもこれを使う。
-# 順番は「スキーマ → データ → 画面」: 新しい列を足す migrations を先に当て、その列を持つ seed を入れ、最後にその列を読む画面を出す。
-#
-# 進捗と受験履歴は旧本番のバックアップ（scripts/extract_user_data.py で抜いたもの）から戻す。無ければ復元は飛ばす。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 EXAM="${1:-}"
 [ "$(python3 scripts/targets.py has "$EXAM")" = yes ] || { echo "第1引数は対象の ID（$(python3 scripts/targets.py keys)）"; exit 1; }
 DB=$(python3 scripts/targets.py db "$EXAM")
-# 本番に触る前に、ログイン中のアカウントを決めたアカウントと照らす（違えば何もせずに失敗で終える）
 source scripts/lib/check_account.sh
 
 echo "▶ 1/6 seed 生成と検査"

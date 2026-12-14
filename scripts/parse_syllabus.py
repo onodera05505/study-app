@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 try:
-    import fitz  # PyMuPDF
+    import fitz
 except ImportError:
     sys.exit("PyMuPDF が必要です:  pip install pymupdf")
 
@@ -34,11 +34,9 @@ EXPECTED_MIDDLE = 23
 
 RE_CATEGORY = re.compile(r"^大分類(\d+)：(.+?)\s+中分類(\d+)：(.+)$")
 RE_ITEM = re.compile(r"^(\d+)\.\s*(\S.*)$")
-# 項目17・60 のように、番号だけが1行を占め項目名が次行に来るケースがある
 RE_ITEM_NUMBER_ONLY = re.compile(r"^(\d+)\.$")
 RE_TERMS_START = re.compile(r"^用語例\s*(.*)$")
 RE_FOOTER = re.compile(r"^-\s*\d+\s*-$")
-# 用語例ブロックの終わりを示す行
 RE_BLOCK_END = re.compile(r"^(・|①|②|③|④|⑤|⑥|⑦|⑧|⑨|⑩|\(\d+\)|【|活用例|大分類\d+：|\d+\.|Copyright)")
 
 
@@ -64,10 +62,6 @@ def split_terms(blob: str) -> list[str]:
     cleaned = []
     for t in terms:
         t = re.sub(r"\s+", " ", t).strip()
-        # PDF の行折り返しで日本語の途中に空白が入る
-        # （「プロジェクトコミュニ ケーションマネジメント」）。
-        # 日本語どうしの間の空白だけ詰め、英字の語間（"Corporate Social
-        # Responsibility"）は残す。
         t = re.sub(r"(?<=[^\x00-\x7F])\s+(?=[^\x00-\x7F])", "", t)
         t = re.sub(r"\s+(?=[）)：])", "", t)
         t = re.sub(r"(?<=[（(])\s+", "", t)
@@ -93,9 +87,9 @@ def main() -> int:
         lines.extend(ln.rstrip() for ln in doc[i].get_text().split("\n"))
 
     field = None
-    category = None  # (大分類番号, 大分類名, 中分類番号, 中分類名)
+    category = None
     items: list[dict] = []
-    collecting: list[str] | None = None  # 用語例を複数行にわたって集める
+    collecting: list[str] | None = None
 
     def flush_terms():
         nonlocal collecting
@@ -142,8 +136,6 @@ def main() -> int:
                 collecting.append(line)
                 continue
 
-        # 項目番号は 1..63 の通し番号。次に来るべき番号だけ受け入れることで、
-        # 本文中の「1. 〜」や奥付の「2026.1」といった紛らわしい行を弾く。
         number = name = None
         m = RE_ITEM.match(line)
         if m:
@@ -168,7 +160,6 @@ def main() -> int:
             })
     flush_terms()
 
-    # 重複を除きつつ順序を保つ
     for it in items:
         it["terms"] = list(dict.fromkeys(it["terms"]))
 
@@ -191,8 +182,6 @@ def main() -> int:
     print(f"  項目   : {len(items)} / {EXPECTED_ITEMS}")
     print(f"  用語例 : {total_terms} 語")
 
-    # 用語例を持たない項目が実在する（要件定義・離散数学・OS・オフィスツール・
-    # データ操作の5つ）。原文を確認済みで、パーサーの取りこぼしではない。
     empty = [it["number"] for it in items if not it["terms"]]
     if empty:
         print(f"  用語例なし: 項目 {empty}（シラバス原文にも記載がない）")

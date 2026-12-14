@@ -4,14 +4,14 @@
     bash scripts/check_portal_api.sh                                  # ← 通常はこちらから呼ぶ（起動と停止までやる）
     python3 scripts/check_portal_api.py --base http://127.0.0.1:8791 --secret portalcheck-secret
 
-## なぜ要るか
+\x23# なぜ要るか
 
 学び側の API は scripts/check_api.py が門になっているが、**まなびばには恒久の門が無かった**。
 まなびばは 5 つの学びすべての認証と権限の正本で、ここが緩むと全部が緩む。
 scripts/check_sso_flow.py は 2 つの wrangler dev を手で起こす受入用のリハーサルで、
 scripts/check_sso_prod.sh は本番の死活だけ見る。**まなびば単独の経路を機械で毎回見るもの**がこれ。
 
-## 見るもの（仕様は docs/goals/**/UC.md の ### REQ-nnn。@scenario で UC に紐づけてある）
+\x23# 見るもの（仕様は docs/goals/**/UC.md の ### REQ-nnn。@scenario で UC に紐づけてある）
 
 - REQ-001・REQ-056 ログイン — 正しい認証情報で Cookie（HttpOnly・SameSite=Lax）、誤りは 401 で共通の文。
   **メールが在るか無いかで文言が変わらない**（変わると総当たりでメールの存在が分かる）
@@ -38,7 +38,7 @@ scripts/check_sso_prod.sh は本番の死活だけ見る。**まなびば単独�
   1 本で通し、最後に事後条件を見る）— 正常系だけ。例外の流れと境目は上の検査が見る。
   画面の操作と描画は HTTP では踏めないので、画面が使う応答まで
 
-## 触るもの・触らないもの
+\x23# 触るもの・触らないもの
 
 - **ローカルの D1（portal/.wrangler）だけ。本番（--remote・Pages・本番 D1）には一切当てない**
 - 検査用アカウント（`portalcheck-*@example.com`）の中だけで完結する。既存の行は読まない・書かない
@@ -77,23 +77,15 @@ SCENARIO_EMAIL = "portalcheck-scenario@example.com"
 PASSWORD = "portalcheck-pass-1234"
 PREFIX = "portalcheck-"
 
-# src/server/lib/auth.ts の ITERATIONS（Cloudflare Workers の上限。不変条件 O5）
 ITERATIONS = 100_000
 
 JAPANESE = re.compile(r"[ぁ-んァ-ヶ一-龥]")
 
-# スキーマ（zod）の既定の英語の文言。利用者に出す {error} に混ぜない（要件 §10 の入力検証）
 SCHEMA_WORDS = re.compile(r"(?i)\b(invalid|required|expected|received)\b")
 
-# 「どの項目が悪いか」を示す項目名の語（要件 §10。メール・パスワード・名前）
 EMAIL_WORDS = ("メール",)
 PASSWORD_WORDS = ("パスワード",)
 NAME_WORDS = ("名前",)
-
-
-# --------------------------------------------------------------------------
-# HTTP（Cookie を持つ。リダイレクトは追わない＝Location をそのまま見たい）
-# --------------------------------------------------------------------------
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -118,7 +110,6 @@ class Client:
         req = urllib.request.Request(url, data=data, method=method)
         if data is not None:
             req.add_header("Content-Type", "application/json")
-        # Cloudflare のボット対策は素の HTTP クライアントを 403 で弾く（ローカルでは効かないが同じ作法で）
         req.add_header("User-Agent", "Mozilla/5.0 (check_portal_api.py)")
         try:
             with self.opener.open(req, timeout=60) as res:
@@ -139,11 +130,6 @@ class Client:
 
     def clear(self):
         self.jar.clear()
-
-
-# --------------------------------------------------------------------------
-# ローカル D1（portal/wrangler.jsonc を読ませるので cwd は portal）
-# --------------------------------------------------------------------------
 
 
 def d1(command: str) -> list[dict]:
@@ -169,11 +155,6 @@ def password_hash(password: str) -> str:
     salt = secrets.token_bytes(16)
     bits = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, ITERATIONS, 32)
     return f"{ITERATIONS}:{salt.hex()}:{bits.hex()}"
-
-
-# --------------------------------------------------------------------------
-# 結果の積み方（check_api.py と同じ流儀）
-# --------------------------------------------------------------------------
 
 
 class Report:
@@ -232,11 +213,6 @@ class Report:
             )
 
 
-# --------------------------------------------------------------------------
-# 検査用アカウントの用意と片付け
-# --------------------------------------------------------------------------
-
-
 def learnings() -> list[dict]:
     return json.loads((PORTAL / "src" / "learnings.json").read_text(encoding="utf-8"))
 
@@ -258,11 +234,6 @@ def seed_admin(grant: str) -> str:
     )
     d1(f"INSERT INTO grants (account_id, learning, granted_by) VALUES ({q(aid)}, {q(grant)}, 'check_portal_api')")
     return aid
-
-
-# --------------------------------------------------------------------------
-# 検査
-# --------------------------------------------------------------------------
 
 
 def check_security_headers(c: Client, r: Report):
@@ -287,8 +258,6 @@ def check_security_headers(c: Client, r: Report):
                 r.error(f"セキュリティヘッダ {path}: {name} が無い")
             elif needle not in got:
                 r.error(f"セキュリティヘッダ {path}: {name} に「{needle}」が無い（{got[:80]}）")
-    # 静的ファイル（assets）の応答も 200 のままであること。
-    # secureHeaders が assets の変更できないヘッダーに触ると、API は 200 でも画面が全部 500 になる
     for path in ("/", "/app.js", "/style.css"):
         st, _, _, _ = c.call("GET", path)
         r.status(f"GET {path}（静的ファイル）", st, 200)
@@ -354,7 +323,6 @@ def check_admin_accounts(admin: Client, r: Report, base: str, learn: list[dict])
     keys = [l["key"] for l in learn]
     first, second = keys[0], (keys[1] if len(keys) > 1 else keys[0])
 
-    # 作成（grants つき）
     st, data, _, _ = admin.call(
         "POST", "/api/admin/accounts",
         {"email": MEMBER_EMAIL, "name": "検査用利用者", "password": PASSWORD, "grants": [first]},
@@ -367,13 +335,11 @@ def check_admin_accounts(admin: Client, r: Report, base: str, learn: list[dict])
         return None
     if data.get("role") != "MEMBER":
         r.error(f"POST /api/admin/accounts: role の既定が MEMBER でない（{data.get('role')!r}）")
-    # 201 の本文は画面がそのまま行に足せる形（id・メール・名前・役割・権限）
     if data.get("email") != MEMBER_EMAIL or data.get("name") != "検査用利用者":
         r.error(f"POST /api/admin/accounts: 本文のメール・名前が送った値でない（{json.dumps(data, ensure_ascii=False)[:120]}）")
     if data.get("grants") != [first]:
         r.error(f"POST /api/admin/accounts: 本文の grants が送った学びでない（{data.get('grants')!r}。[{first!r}] のはず）")
 
-    # 一覧に grants が入っているか（作成の本文だけでなく DB を経た一覧で見る）
     st, data, _, _ = admin.call("GET", "/api/admin/accounts")
     if not r.status("GET /api/admin/accounts（管理者）", st, 200, data):
         return member_id
@@ -389,7 +355,6 @@ def check_admin_accounts(admin: Client, r: Report, base: str, learn: list[dict])
     if any(not isinstance(a.get("grants"), list) for a in rows):
         r.error("GET /api/admin/accounts: grants が配列でない行がある（権限なしは [] のはず。不変条件 D11）")
 
-    # 一般利用者は 403（実際に別の人としてログインして確かめる）
     member = Client(base)
     st, data, _, _ = member.call("POST", "/api/login", {"email": MEMBER_EMAIL, "password": PASSWORD})
     if not r.status("POST /api/login（検査用利用者）", st, 200, data):
@@ -404,13 +369,11 @@ def check_admin_accounts(admin: Client, r: Report, base: str, learn: list[dict])
         st, data, _, _ = member.call(method, path, body)
         r.status(f"{method} {path}（一般利用者）", st, 403, data)
         r.error_body(f"{method} {path}（一般利用者）の本文", data)
-    # 昇格していないこと（403 のはずが通っていたら役割が変わる）
     st, data, _, _ = admin.call("GET", "/api/admin/accounts")
     row = next((a for a in (data or {}).get("accounts", []) if a.get("email") == MEMBER_EMAIL), None)
     if row and row.get("role") != "MEMBER":
         r.error(f"一般利用者が自分を ADMIN にできてしまった（role={row.get('role')!r}）")
 
-    # 更新（権限の付け外しと名前）
     st, data, _, _ = admin.call("PUT", f"/api/admin/accounts/{member_id}", {"grants": [first, second], "name": "検査用利用者2"})
     r.status("PUT /api/admin/accounts/:id（権限を足す）", st, 200, data)
     st, data, _, _ = admin.call("GET", "/api/admin/accounts")
@@ -431,7 +394,6 @@ def check_admin_accounts(admin: Client, r: Report, base: str, learn: list[dict])
     st, data, _, _ = admin.call("PUT", f"/api/admin/accounts/{uuid.uuid4()}", {"name": "x"})
     r.status("PUT /api/admin/accounts/:id（居ないアカウント）", st, 404, data)
 
-    # パスワード再設定（使い捨てのアカウントで。開いていたセッションが切れることも見る）
     st, data, _, _ = admin.call(
         "POST", "/api/admin/accounts",
         {"email": TEMP_EMAIL, "name": "検査用の使い捨て", "password": PASSWORD, "grants": [first]},
@@ -456,7 +418,6 @@ def check_admin_accounts(admin: Client, r: Report, base: str, learn: list[dict])
     st, data, _, _ = admin.call("POST", f"/api/admin/accounts/{uuid.uuid4()}/password", {"password": new_pw})
     r.status("POST /api/admin/accounts/:id/password（居ないアカウント）", st, 404, data)
 
-    # 削除（使い捨てを消す）
     st, data, _, _ = admin.call("DELETE", f"/api/admin/accounts/{temp_id}")
     r.status("DELETE /api/admin/accounts/:id", st, 200, data)
     st, data, _, _ = admin.call("GET", "/api/admin/accounts")
@@ -580,7 +541,6 @@ def check_portal_auth_boundary(r: Report, base: str):
     for path in ("/api/health", "/api/learnings"):
         st, data, _, _ = anon.call("GET", path)
         r.status(f"GET {path}（Cookie なし）", st, 200, data)
-    # 断った呼び出しで行が増えていないこと（401 の前に処理が走っていない）
     left = d1(f"SELECT COUNT(*) AS n FROM accounts WHERE email = {q(PREFIX + 'anon@example.com')}")
     if left and left[0]["n"]:
         r.error("Cookie なしの作成が 401 のはずなのにアカウントができている")
@@ -595,11 +555,9 @@ def check_admin_self_guard(admin: Client, r: Report, admin_id: str):
     st, data, _, _ = admin.call("DELETE", f"/api/admin/accounts/{admin_id}")
     r.status("DELETE 自分", st, 400, data)
     r.error_body("DELETE 自分の本文", data)
-    # 本当に変わっていないこと
     rows = d1(f"SELECT role FROM accounts WHERE id = {q(admin_id)}")
     if not rows or rows[0].get("role") != "ADMIN":
         r.error(f"400 が返ったのに自分の役割が変わっている（{rows and rows[0]}）")
-    # 自分以外の管理者化・降格は通る（自分だけの保護であることの確認）
     st, data, _, _ = admin.call("GET", "/api/admin/accounts")
     other = next((a for a in (data or {}).get("accounts", []) if a.get("email") == MEMBER_EMAIL), None)
     if other:
@@ -616,7 +574,6 @@ def check_sso_start(r: Report, base: str, learn: list[dict], admin_grant: str) -
     keys = [l["key"] for l in learn]
     url_of = {l["key"]: l["url"].rstrip("/") for l in learn}
 
-    # 未ログイン → ログイン画面（/?next=/sso/start?app=...）
     anon = Client(base)
     st, _, _, headers = anon.call("GET", f"/sso/start?app={admin_grant}")
     loc = headers.get("Location", "") if headers else ""
@@ -624,26 +581,21 @@ def check_sso_start(r: Report, base: str, learn: list[dict], admin_grant: str) -
     if "/?next=" not in loc or "sso%2Fstart" not in loc:
         r.error(f"未ログインの行き先がログイン画面でない（Location={loc[:120]}）")
 
-    # 知らない学び → 400
     st, _, _, _ = anon.call("GET", "/sso/start?app=no-such-learning")
     r.status("GET /sso/start（知らない学び）", st, 400, None)
     st, _, _, _ = anon.call("GET", "/sso/start")
     r.status("GET /sso/start（app 無し）", st, 400, None)
 
-    # 外から next を渡してもサーバは使わない（外部 URL へ飛ばさない）
     for evil in ("https://evil.example.com/", "//evil.example.com/", "/api/admin/accounts"):
         st, _, _, headers = anon.call("GET", f"/sso/start?app={admin_grant}&next={urllib.parse.quote(evil, safe='')}")
         loc = headers.get("Location", "") if headers else ""
         if "evil.example.com" in loc or "/api/admin/accounts" in loc:
             r.error(f"/sso/start が外から渡した next を行き先に使っている（next={evil} → Location={loc[:120]}）")
 
-    # 画面側（portal/static/app.js）も /sso/start 始まりの next だけ辿る。
-    # ここは HTTP では踏めない（ブラウザの中）ので、門としては原文を見る。
     app_js = (PORTAL / "static" / "app.js").read_text(encoding="utf-8")
     if "next.startsWith('/sso/start')" not in app_js and 'next.startsWith("/sso/start")' not in app_js:
         r.error("portal/static/app.js が next を /sso/start 始まりに絞っていない（外部 URL へ飛ばせる）")
 
-    # 権限のある学び → 学び側の /sso/callback へ（コードつき）
     admin = Client(base)
     st, data, _, _ = admin.call("POST", "/api/login", {"email": ADMIN_EMAIL, "password": PASSWORD})
     if not r.status("POST /api/login（/sso/start 用）", st, 200, data):
@@ -655,7 +607,6 @@ def check_sso_start(r: Report, base: str, learn: list[dict], admin_grant: str) -
     if not loc.startswith(url_of[admin_grant] + "/sso/callback?code=") or not code:
         r.error(f"権限のある学びの行き先が <学びの URL>/sso/callback?code= でない（Location={loc[:160]}）")
 
-    # 権限の無い学び → /?denied=<key>
     denied_key = next((k for k in keys if k != admin_grant), None)
     if denied_key is None:
         r.warn("学びが 1 つしか無いので denied の検査は成立しない（未検査）")
@@ -682,7 +633,6 @@ def check_sso_exchange(admin: Client, r: Report, base: str, secret: str, code: s
         r.error("/sso/start でコードが取れなかったので交換の検査ができない")
         return
 
-    # 秘密が合わない → 403（コードの正しさより先に見ること。403 で止まれば DB も見ていない）
     for label, body in [
         ("秘密なし", {"code": code, "app": admin_grant}),
         ("秘密違い", {"code": code, "app": admin_grant, "secret": secret + "-wrong"}),
@@ -691,7 +641,6 @@ def check_sso_exchange(admin: Client, r: Report, base: str, secret: str, code: s
         r.status(f"POST /api/sso/exchange（{label}）", st, 403, data)
         r.error_body(f"POST /api/sso/exchange（{label}）の本文", data)
 
-    # 学びの指定違い・知らない学び
     if other_key:
         st, data, _, _ = anon.call("POST", "/api/sso/exchange", {"code": code, "app": other_key, "secret": secret})
         r.status("POST /api/sso/exchange（別の学びのコード）", st, 401, data)
@@ -700,17 +649,14 @@ def check_sso_exchange(admin: Client, r: Report, base: str, secret: str, code: s
     st, data, _, _ = anon.call("POST", "/api/sso/exchange", {"code": str(uuid.uuid4()), "app": admin_grant, "secret": secret})
     r.status("POST /api/sso/exchange（無いコード）", st, 401, data)
 
-    # 正しい交換 → メールと名前
     st, data, _, _ = anon.call("POST", "/api/sso/exchange", {"code": code, "app": admin_grant, "secret": secret})
     if r.status("POST /api/sso/exchange（正しい）", st, 200, data):
         if not isinstance(data, dict) or data.get("email") != ADMIN_EMAIL or not data.get("name"):
             r.error(f"交換の本文が {{email, name}} でない（{json.dumps(data, ensure_ascii=False)[:120]}）")
 
-    # 2 回目は使えない
     st, data, _, _ = anon.call("POST", "/api/sso/exchange", {"code": code, "app": admin_grant, "secret": secret})
     r.status("POST /api/sso/exchange（同じコードの 2 回目）", st, 401, data)
 
-    # 期限切れ（120 秒待たずに、ローカル D1 の expires_at を過去にする）
     st, _, _, headers = admin.call("GET", f"/sso/start?app={admin_grant}")
     loc = headers.get("Location", "") if headers else ""
     expired = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query).get("code", [""])[0]
@@ -724,7 +670,6 @@ def check_sso_exchange(admin: Client, r: Report, base: str, secret: str, code: s
         if rows and not (0 < rows[0]["expires_at"] - int(time.time()) <= 120):
             r.error(f"コードの寿命が 120 秒を超えている（残り {rows[0]['expires_at'] - int(time.time())} 秒）")
 
-    # 権限を外したあとのコードは 403（交換時にも権限を見る）
     st, _, _, headers = admin.call("GET", f"/sso/start?app={admin_grant}")
     loc = headers.get("Location", "") if headers else ""
     code2 = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query).get("code", [""])[0]
@@ -781,7 +726,6 @@ def check_me_password_and_logout(r: Report, base: str):
     if not r.status("POST /api/login（パスワード変更の検査用）", st, 200, data):
         return
 
-    # /api/me は本人の account と grants（権限なしは []）を返す。画面はこれで「開く」にする学びを決める
     st, data, _, _ = c.call("GET", "/api/me")
     if r.status("GET /api/me（ログイン中）", st, 200, data):
         me = data if isinstance(data, dict) else {}
@@ -802,7 +746,6 @@ def check_me_password_and_logout(r: Report, base: str):
     r.status("POST /api/me/password（現在のパスワード違い）", st, 401, data)
     r.error_body("POST /api/me/password（現在のパスワード違い）の本文", data)
 
-    # ここまでの 400・401 でパスワードが変わっていれば、この変更（current が元のパスワード）が通らない
     new_pw = PASSWORD + "-changed"
     other: Client | None = None
     st, data, _, _ = c.call("POST", "/api/me/password", {"current": PASSWORD, "next": new_pw})
@@ -810,24 +753,21 @@ def check_me_password_and_logout(r: Report, base: str):
         fresh = Client(base)
         st, data, _, _ = fresh.call("POST", "/api/login", {"email": MEMBER_EMAIL, "password": new_pw})
         if r.status("変更後のパスワードでログイン", st, 200, data):
-            other = fresh  # 同じ人の 2 つ目のセッション（別の端末のつもり）
+            other = fresh
         st, data, _, _ = fresh.call("POST", "/api/login", {"email": MEMBER_EMAIL, "password": PASSWORD})
         r.status("変更前のパスワードは通らない", st, 401, data)
 
-    # 未ログインでは 401（ログインが要る経路であること）
     st, data, _, _ = Client(base).call("POST", "/api/me/password", {"current": new_pw, "next": PASSWORD})
     r.status("POST /api/me/password（未ログイン）", st, 401, data)
     st, data, _, _ = Client(base).call("GET", "/api/me")
     r.status("GET /api/me（未ログイン）", st, 401, data)
 
-    # ログアウト → Cookie が失効 → /api/me が 401
     sid = c.session_id()
     other_sid = other.session_id() if other else None
     st, data, _, _ = c.call("POST", "/api/logout")
     r.status("POST /api/logout", st, 200, data)
     st, data, _, _ = c.call("GET", "/api/me")
     r.status("GET /api/me（ログアウト後）", st, 401, data)
-    # このセッションの行だけが消えること（他の端末のセッションは残る仕様）
     if not sid:
         r.error("ログアウト前のセッション ID が Cookie から取れなかった")
     elif d1(f"SELECT 1 AS ok FROM sessions WHERE id = {q(sid)}"):
@@ -853,7 +793,6 @@ def check_body_schema(admin: Client, r: Report, base: str, secret: str, admin_gr
     秘密が無い・違うときは 403。§15。そちらは REQ-003 の側が見ている）。"""
     before = d1("SELECT COUNT(*) AS n FROM accounts")[0]["n"]
 
-    # --- POST /api/login（メールアドレスとパスワード）
     for label, body, words in [
         ("両方欠け", {}, EMAIL_WORDS + PASSWORD_WORDS),
         ("パスワード欠け", {"email": ADMIN_EMAIL}, PASSWORD_WORDS),
@@ -866,7 +805,6 @@ def check_body_schema(admin: Client, r: Report, base: str, secret: str, admin_gr
         r.status(f"POST /api/login（{label}）", st, 400, data)
         r.field_error(f"POST /api/login（{label}）の本文", data, words)
 
-    # --- POST /api/admin/accounts（作成。欠け・型違い・範囲外）
     for label, body, words in [
         ("メール欠け", {"name": "検査用", "password": PASSWORD, "grants": []}, EMAIL_WORDS),
         ("お名前欠け", {"email": f"{PREFIX}s0@example.com", "password": PASSWORD, "grants": []}, NAME_WORDS),
@@ -883,14 +821,12 @@ def check_body_schema(admin: Client, r: Report, base: str, secret: str, admin_gr
         r.status(f"POST /api/admin/accounts（{label}）", st, 400, data)
         r.field_error(f"POST /api/admin/accounts（{label}）の本文", data, words)
 
-    # --- 検査用の使い捨てアカウント（更新・再設定・自分のパスワードを、他の検査と切り離して見る）
     st, data, _, _ = admin.call(
         "POST", "/api/admin/accounts",
         {"email": SCHEMA_EMAIL, "name": "検査用の本文検証", "password": PASSWORD, "grants": [admin_grant]},
     )
     schema_id = data.get("id") if r.status("POST /api/admin/accounts（本文検証用を作成）", st, 201, data) and isinstance(data, dict) else None
 
-    # --- PUT /api/admin/accounts/:id（更新）
     target_id = schema_id or member_id
     if not target_id:
         r.error("更新と再設定の本文の検証ができない（検査用アカウントが作れていない）")
@@ -906,7 +842,6 @@ def check_body_schema(admin: Client, r: Report, base: str, secret: str, admin_gr
             r.status(f"PUT /api/admin/accounts/:id（{label}）", st, 400, data)
             r.field_error(f"PUT /api/admin/accounts/:id（{label}）の本文", data, words)
 
-        # --- POST /api/admin/accounts/:id/password（再設定）
         for label, body in [
             ("パスワード欠け", {}),
             ("パスワードが数値", {"password": 12345678}),
@@ -917,7 +852,6 @@ def check_body_schema(admin: Client, r: Report, base: str, secret: str, admin_gr
             r.status(f"POST /api/admin/accounts/:id/password（{label}）", st, 400, data)
             r.field_error(f"POST /api/admin/accounts/:id/password（{label}）の本文", data, PASSWORD_WORDS)
 
-    # --- POST /api/me/password（自分のパスワード。使い捨てのアカウントでログインして送る）
     if schema_id:
         me = Client(base)
         st, data, _, _ = me.call("POST", "/api/login", {"email": SCHEMA_EMAIL, "password": PASSWORD})
@@ -934,11 +868,9 @@ def check_body_schema(admin: Client, r: Report, base: str, secret: str, admin_gr
                 st, data, _, _ = me.call("POST", "/api/me/password", body)
                 r.status(f"POST /api/me/password（{label}）", st, 400, data)
                 r.field_error(f"POST /api/me/password（{label}）の本文", data, PASSWORD_WORDS)
-            # 断った呼び出しでパスワードが変わっていないこと
             st, data, _, _ = Client(base).call("POST", "/api/login", {"email": SCHEMA_EMAIL, "password": PASSWORD})
             r.status("断った本文の後も元のパスワードで入れる", st, 200, data)
 
-    # --- POST /api/sso/exchange（共有秘密は正しく渡し、本文の形だけを崩す）
     for label, body in [
         ("code 欠け", {"app": admin_grant, "secret": secret}),
         ("code が数値", {"code": 12345, "app": admin_grant, "secret": secret}),
@@ -976,14 +908,6 @@ def check_unknown_api_path(r: Report, base: str, admin: Client):
     r.note("知らない /api: 6 通り × 未ログイン／ログイン後が 404 の {error}（日本語）")
 
 
-# --------------------------------------------------------------------------
-# UC の基本の流れの写し（scenario）
-#
-# 1 UC につき 1 本。docs/goals/<GOAL>/<UC>/UC.md の主シナリオの番号付きステップを順に
-# 1 操作か 1 応答ずつ写し、最後に「事後条件」を見る。正常系だけを通す。
-# --------------------------------------------------------------------------
-
-
 # @scenario UC-011
 def check_scenario_uc002(admin: Client, r: Report, base: str, learn: list[dict], admin_id: str):
     """管理の API を呼ぶ → 一覧 → 作成 → 更新（権限の置き換え）→ パスワード再設定 → 削除。"""
@@ -996,12 +920,10 @@ def check_scenario_uc002(admin: Client, r: Report, base: str, learn: list[dict],
         rows = (data or {}).get("accounts") if isinstance(data, dict) else []
         return next((a for a in (rows or []) if a.get("id") == account_id), {})
 
-    # 1. 管理の画面を開き、管理の API を呼ぶ（役割が ADMIN の呼び出しは通る）
     st, data, _, _ = admin.call("GET", "/api/admin/accounts")
     if not r.status(f"{L} 1 管理者が管理の API を呼ぶ", st, 200, data):
         return
 
-    # 2. アカウントの一覧（名前・メール・役割と、その人に付いている学びの権限）
     rows = (data or {}).get("accounts") if isinstance(data, dict) else None
     if not isinstance(rows, list) or not rows:
         r.error(f"{L} 2: 一覧が accounts の配列で返らない")
@@ -1016,7 +938,6 @@ def check_scenario_uc002(admin: Client, r: Report, base: str, learn: list[dict],
         if not isinstance(me_row.get("grants"), list):
             r.error(f"{L} 2: 行の学びの権限（grants）が配列でない（権限なしは []）")
 
-    # 3. メール・名前・初期パスワード・開ける学びを入れて作成する（役割の既定は利用者）
     st, data, _, _ = admin.call(
         "POST", "/api/admin/accounts",
         {"email": SCENARIO_EMAIL, "name": "シナリオの利用者", "password": PASSWORD, "grants": [first]},
@@ -1032,7 +953,6 @@ def check_scenario_uc002(admin: Client, r: Report, base: str, learn: list[dict],
     if not d1(f"SELECT 1 AS ok FROM grants WHERE account_id = {q(target_id)} AND learning = {q(first)}"):
         r.error(f"{L} 3: 権限の行（{first}）が作られていない")
 
-    # 4. 名前・役割・開ける学びを送って更新する（権限は送られた一覧に置き換わる）
     want = [second]
     st, data, _, _ = admin.call(
         "PUT", f"/api/admin/accounts/{target_id}",
@@ -1049,7 +969,6 @@ def check_scenario_uc002(admin: Client, r: Report, base: str, learn: list[dict],
     if second == first:
         r.warn(f"{L} 4: 学びが 1 つしか無いので、前の権限が外れることは未検査")
 
-    # 5. ある人のパスワードを再設定する（ハッシュを入れ替え、その人のセッションを全部切る）
     target = Client(base)
     st, _, _, _ = target.call("POST", "/api/login", {"email": SCENARIO_EMAIL, "password": PASSWORD})
     if not r.status(f"{L} 5 の前提 その人がログインしている", st, 200):
@@ -1062,18 +981,15 @@ def check_scenario_uc002(admin: Client, r: Report, base: str, learn: list[dict],
     st, data, _, _ = Client(base).call("POST", "/api/login", {"email": SCENARIO_EMAIL, "password": new_pw})
     r.status(f"{L} 5 再設定したパスワードで入れる", st, 200, data)
 
-    # 6. アカウントを削除する（アカウントとその権限を消す）
     st, data, _, _ = admin.call("DELETE", f"/api/admin/accounts/{target_id}")
     r.status(f"{L} 6 アカウントを削除", st, 200, data)
 
-    # 事後条件: accounts と grants が操作どおりになっている
     if row_of(target_id):
         r.error(f"{L} 事後条件: 削除したアカウントが一覧に残っている")
     if d1(f"SELECT 1 AS ok FROM accounts WHERE email = {q(SCENARIO_EMAIL)}"):
         r.error(f"{L} 事後条件: 削除したアカウントの行が accounts に残っている")
     if d1(f"SELECT 1 AS ok FROM grants WHERE account_id = {q(target_id)}"):
         r.error(f"{L} 事後条件: 削除したアカウントの権限が grants に残っている")
-    # 事後条件: 管理者自身の管理者権限とアカウントは残っている
     rows = d1(f"SELECT role FROM accounts WHERE id = {q(admin_id)}")
     if not rows or rows[0].get("role") != "ADMIN":
         r.error(f"{L} 事後条件: 管理者自身のアカウントか管理者権限が残っていない（{rows and rows[0]}）")
@@ -1088,7 +1004,6 @@ def check_scenario_uc003(admin: Client, r: Report, base: str, learn: list[dict])
     L = "UC-003"
     email = f"{PREFIX}scenario-me@example.com"
 
-    # 前提条件: 本人のアカウントがあり、その人でログイン中（Cookie のセッションがある）
     st, data, _, _ = admin.call(
         "POST", "/api/admin/accounts",
         {"email": email, "name": "シナリオの本人", "password": PASSWORD, "grants": [learn[0]["key"]]},
@@ -1101,21 +1016,17 @@ def check_scenario_uc003(admin: Client, r: Report, base: str, learn: list[dict])
         return
     session_id = me.session_id()
 
-    # 1. 現在のパスワードと新しいパスワードを送る（照合して新しいハッシュに入れ替える）
     new_pw = PASSWORD + "-mine"
     st, data, _, _ = me.call("POST", "/api/me/password", {"current": PASSWORD, "next": new_pw})
     r.status(f"{L} 1 自分のパスワードを変える", st, 200, data)
 
-    # 2. ログアウトする（この端末のセッションを消し、Cookie を失効させる）
     st, data, _, _ = me.call("POST", "/api/logout", None)
     r.status(f"{L} 2 ログアウト", st, 200, data)
 
-    # 事後条件: 新しいパスワードでログインでき、前のパスワードでは入れない
     st, data, _, _ = Client(base).call("POST", "/api/login", {"email": email, "password": new_pw})
     r.status(f"{L} 事後条件 新しいパスワードで入れる", st, 200, data)
     st, data, _, _ = Client(base).call("POST", "/api/login", {"email": email, "password": PASSWORD})
     r.status(f"{L} 事後条件 前のパスワードでは入れない", st, 401, data)
-    # 事後条件: ログアウトした端末の Cookie は使えない
     st, data, _, _ = me.call("GET", "/api/me")
     r.status(f"{L} 事後条件 ログアウトした Cookie は使えない", st, 401, data)
     if not session_id:
@@ -1123,9 +1034,6 @@ def check_scenario_uc003(admin: Client, r: Report, base: str, learn: list[dict])
     elif d1(f"SELECT 1 AS ok FROM sessions WHERE id = {q(session_id)}"):
         r.error(f"{L} 事後条件: ログアウトしたのに sessions の行が残っている")
     r.note(f"{L} の基本の流れ: パスワードの変更 → ログアウト（新旧のパスワードと Cookie の失効まで）")
-
-
-# --------------------------------------------------------------------------
 
 
 def main() -> int:
@@ -1174,7 +1082,6 @@ def main() -> int:
         code = check_sso_start(r, args.base, learn, admin_grant)
         check_sso_exchange(admin, r, args.base, args.secret, code, admin_grant, learn)
         check_me_password_and_logout(r, args.base)
-        # UC の基本の流れの写し。自分の検査用アカウントを作って消すところまでで完結するので最後に置く。
         check_scenario_uc002(admin, r, args.base, learn, admin_id)
         check_scenario_uc003(admin, r, args.base, learn)
     finally:

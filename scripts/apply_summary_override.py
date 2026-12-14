@@ -11,18 +11,15 @@ import argparse, json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE, tool_error_line  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, tool_error_line
 
 
-# @implements REQ-435, REQ-571
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True); ap.add_argument("--id", required=True, action="append", type=int, dest="ids")
     ap.add_argument("--summary", required=True, action="append")
     a = ap.parse_args()
-    # 組にする前に数を確かめる。数が違うと、どの単位にどの要約を当てるか決まらない
-    # @implements REQ-545
     if len(a.ids) != len(a.summary):
         print("--id と --summary の数が合わない")
         print(tool_error_line(CODE.INVALID_INPUT, f"論点の ID {len(a.ids)} 件と要約 {len(a.summary)} 件の数が合わない"))
@@ -34,8 +31,6 @@ def main() -> int:
     it = units.values() if isinstance(units, dict) else units
     by_id = {u["topic_id"]: u for u in it}
     ov = cfg.setdefault("summary_override", {})
-    # 書く前に ID を全部確かめる。途中で止まると、表示だけ出て一部しか書かれない
-    # @implements REQ-436
     missing = [i for i in a.ids if i not in by_id]
     if missing:
         print("roadmap.json に無い論点の ID（何も書いていない）:", *missing, sep="\n  ")

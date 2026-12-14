@@ -4,7 +4,7 @@
     python3 scripts/check_seed.py --data data/ap
     python3 scripts/check_seed.py --data data/ap --sql data/ap/seed.sql
 
-## なぜ要るか
+\x23# なぜ要るか
 
 読み取り・分類・教材には検証がある（`check_*.py`）。どれも **AI が作ったもの**が
 対象で、「担当の自己申告は当てにしない」という実際の失敗から組まれている。
@@ -16,7 +16,7 @@
 **投入が成功したことと、入った中身が正しいことは別。** `Executed N queries` は
 SQL が通ったとしか言っていない。ここでその差を埋める。
 
-## 見るもの
+\x23# 見るもの
 
 - **出典の試験名** — `--data` が指す試験と一致しているか。応用情報のデータなのに
   「ITパスポート試験」と名乗っていたら止める
@@ -54,27 +54,20 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-# 内部コードの形。exam_labels.json に無い回はこれがそのまま画面に出る。
 EXAM_CODE = re.compile(r"^\d{4}[hr]\d{2}[hao]?$")
 
-# 1回あたりの問題数。ここから外れたら読み取りか分類の取りこぼし。
 sys.path.insert(0, str(Path(__file__).parent))
-from targets import targets as _targets  # 対象ごとの値は登録簿（src/shared/targets.json）から
+from targets import targets as _targets
 QUESTIONS_PER_EXAM = {k: v["questionsPerRound"] for k, v in _targets().items() if v.get("questionsPerRound")}
-# 回ごとの問題数の例外（回 ID → 何問でもよい）。ロードマップ型の「補足」は単位数が固定でない
 QUESTIONS_EXEMPT = {r for v in _targets().values() for r in v.get("exemptRounds", [])}
 
 INSERT_UPSERT = re.compile(
     r"INSERT INTO (\w+) \(([^)]*)\)[^;]*?ON CONFLICT\(([^)]*)\) DO UPDATE SET (.*?);", re.S
 )
-# INSERT INTO past_questions (...) VALUES ('2024r06a-q1', '2024r06a', '令和6年度 秋期', 1, …
 QUESTION_ROW = re.compile(
     r"INSERT INTO past_questions \([^)]*\) VALUES \('([^']+)', '([^']+)', '((?:[^']|'')*)', (\d+),"
 )
 CITATION = re.compile(r"'出典：((?:[^']|'')*)'")
-# 教材（topics.explanation / detail）に差し込まれた図の画像行。
-# 書き手は書かない。scripts が論点ごとの SVG を差し込む。
-# 説明文には角かっこ（「A[1]」など）が入ってよい。`](` だけは入らない（表示側 Markdown.tsx と同じ読み方）。
 MATERIAL_IMAGE = re.compile(r"!\[(?:[^\]\n]|\](?!\())*\]\(([^)\s]+)\)")
 
 
@@ -101,7 +94,7 @@ def _insert_rows(sql: str, table: str) -> list[dict]:
             ch = sql[i]
             if in_str:
                 if ch == "'":
-                    if sql[i + 1 : i + 2] == "'":  # '' は文字としての '
+                    if sql[i + 1 : i + 2] == "'":
                         buf.append("''")
                         i += 2
                         continue
@@ -132,35 +125,29 @@ def _question_values(sql: str) -> list[dict]:
     return _insert_rows(sql, "past_questions")
 
 
-# @implements REQ-531, REQ-487, BR-032
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/ip", type=Path)
     ap.add_argument("--sql", type=Path, help="既定は <data>/seed.sql")
-    # 既定は public/figures/<試験>（build_seed.py と同じ）
     ap.add_argument("--figures", default=None, type=Path)
-    # 教材に差し込んだ図の実体を確かめる先。/figures/… はこの下からの絶対パス。
     ap.add_argument("--public", default="public", type=Path)
     args = ap.parse_args()
     d = args.data
     sql_path = args.sql or (d / "seed.sql")
     args.figures = args.figures or Path("public/figures") / d.name
     sys.path.insert(0, str(Path(__file__).parent))
-    sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
     from material_generations import emit_refusal, learning_refusal
     from tool_refusal import CODE, tool_error
     from targets import target
 
-    # 断る順は契約 checkSeed の errors の順（検査する投入が無い → 登録簿に無い学び）
-    # 検査する投入が無ければ、中身を検査せずに断る
-    # @implements REQ-565
     if not sql_path.exists():
         return emit_refusal(tool_error(CODE.NOT_FOUND, f"{sql_path} がありません。先に build_seed.py を実行してください"))
     refusal = learning_refusal(d, registered=True)
     if refusal:
         return emit_refusal(refusal)
 
-    from build_seed import EXAM_NAMES  # 試験名の対応表は1か所に持つ
+    from build_seed import EXAM_NAMES
 
     want_name = EXAM_NAMES[d.name]
 
@@ -168,9 +155,6 @@ def main() -> int:
     problems: list[str] = []
     warnings: list[str] = []
 
-    # --- 出典と年度ラベル -------------------------------------------------
-    # 出典は「出典：<年度ラベル> <試験名> 問N」。試験名の取り違えと内部コードの素通しを止める
-    # @implements BR-027
     per_exam: dict[str, int] = defaultdict(int)
     labels: dict[str, set[str]] = defaultdict(set)
     wrong_name: list[str] = []
@@ -184,7 +168,6 @@ def main() -> int:
         if EXAM_CODE.match(label):
             code_label.add(exam)
 
-    # 出典は「出典：<ラベル> <試験名> 問N」。試験名が違えば IPA の表示義務を満たさない
     other_names = {v for k, v in EXAM_NAMES.items() if v != want_name}
     for cit in {_unquote(m) for m in CITATION.findall(sql)}:
         if want_name not in cit:
@@ -192,8 +175,6 @@ def main() -> int:
         elif any(o in cit for o in other_names):
             wrong_name.append(cit)
 
-    # 出典の年度ラベルは、その過去問の回の年度ラベル（同じ行の exam_label）と同じでなければならない。
-    # 違えば別の回を名乗る出典になる
     wrong_year = [
         (q["id"], q["citation"]) for q in _question_values(sql)
         if q.get("citation") is not None and not q["citation"].startswith(f"出典：{q.get('exam_label')} ")
@@ -217,8 +198,6 @@ def main() -> int:
         if len(ls) > 1:
             problems.append(f"{exam}: 年度ラベルが複数ある {sorted(ls)}")
 
-    # --- 回ごとの問題数 ---------------------------------------------------
-    # ロードマップ型は回の語・回・印と合わせて check_roadmap_registry が見る
     from check_roadmap_registry import registry_problems, seed_problems
     want_n = QUESTIONS_PER_EXAM.get(d.name)
     if target(d.name).get("roadmap"):
@@ -232,8 +211,6 @@ def main() -> int:
             if n != want_n:
                 problems.append(f"{exam}: {n} 問（{want_n} 問のはず。取りこぼしがある）")
 
-    # --- UPSERT の更新列漏れ ----------------------------------------------
-    # 漏れると「データを直したのに本番が変わらない」。挿入は正しいので気づきにくい。
     seen: set[str] = set()
     for m in INSERT_UPSERT.finditer(sql):
         table, cols, key, upd = m.groups()
@@ -243,14 +220,11 @@ def main() -> int:
         inserted = [c.strip() for c in cols.split(",")]
         updated = set(re.findall(r"(\w+)=excluded\.", upd))
         keys = {k.strip() for k in key.split(",")}
-        # id から決まる列は更新しなくてよい（id が同じなら値も同じ）
         derived = {"exam", "number"} if table == "past_questions" else set()
         missing = [c for c in inserted if c not in updated and c not in keys and c not in derived]
         if missing:
             warnings.append(f"{table}: UPSERT で更新されない列 {missing}")
 
-    # --- 図の画像 ---------------------------------------------------------
-    # @implements BR-026
     missing_fig = [
         p for p in {m for m in re.findall(r"'(/figures/[^']+)'", sql)}
         if not (args.figures / Path(p).name).exists()
@@ -258,11 +232,6 @@ def main() -> int:
     if missing_fig:
         problems.append(f"seed が指す画像が実在しない {len(missing_fig)} 件: {sorted(missing_fig)[:3]}")
 
-    # --- 画像の URL が試験ごとに分かれているか ------------------------------
-    # IT パスポートと応用情報には**同じ試験 ID がある**（令和2年度10月＝2020r02o）。
-    # 平置きにすると同じ問番号でファイル名がぶつかり、後から切り出したほうで
-    # 上書きされる。実際 2020r02o-q55 で起き、IT パスポートの画面に応用情報の
-    # 課金グラフが出ていた（2026-08-31 に `/figures/<試験>/…` へ分けて修正）。
     stray = sorted({p for p in re.findall(r"'(/figures/[^']+)'", sql)
                     if not p.startswith(f"/figures/{d.name}/")})
     if stray:
@@ -271,10 +240,6 @@ def main() -> int:
             "（試験をまたいでファイル名がぶつかる）"
         )
 
-    # --- 教材に差し込んだ図 -------------------------------------------------
-    # figure_image と同じで、無くてもエラーにはならず画面が空欄になるだけ。
-    # 置き場所は試験ごとに分ける（同じ論点 ID が試験をまたいでぶつかるため）。
-    # @implements BR-026
     material_images = sorted(set(MATERIAL_IMAGE.findall(sql)))
     want_prefix = f"/figures/materials/{d.name}/"
     stray_mat = [p for p in material_images if not p.startswith(want_prefix)]
@@ -293,10 +258,6 @@ def main() -> int:
             f"（{args.public} 配下に無い）"
         )
 
-    # --- 同一内容の問題 ----------------------------------------------------
-    # IPA は同じ問題を別の回で使い回す。DB には全問そのまま持つが、学習側では
-    # content_key で1問にまとめて出す。まとめる以上、グループの中で正解が
-    # 割れていてはいけない（どちらかの読み取りが間違っている）。
     dup_groups: dict[str, list[dict]] = defaultdict(list)
     rows_full = _question_values(sql)
     for row in rows_full:
@@ -315,9 +276,6 @@ def main() -> int:
             )
         )
 
-    # --- 出題頻度は同一内容の重複を数えたまま --------------------------------
-    # 論点の question_count は、その論点に紐づく過去問の件数（同一内容の重複を含む）。
-    # 畳んだ数を入れると出題頻度＝重要度の並びが変わり、頻出論点から潰す最短経路が崩れる。
     key_of = {q["id"]: q.get("content_key") for q in rows_full}
     linked: dict[int, list[str]] = defaultdict(list)
     for link in _insert_rows(sql, "topic_questions"):
@@ -333,7 +291,6 @@ def main() -> int:
         got_n = int(t["question_count"]) if str(t.get("question_count") or "").isdigit() else None
         if got_n != len(qs):
             count_mismatch.append(f"論点 {tid}: question_count {got_n} / 紐づく過去問 {len(qs)} 件")
-            # 重複を畳んだ数になっていないか（同一内容を1問と数えた形）
             if got_n == len({key_of.get(q) or q for q in qs}):
                 folded.append(tid)
     if count_mismatch:
@@ -347,9 +304,6 @@ def main() -> int:
             "（頻度は重複を数えたまま持つ）"
         )
 
-    # --- 問題ごとの解説と用語集 ---------------------------------------------
-    # 解説は content_key で問題と結ぶ（FK は張っていない）。鍵が1文字でも違えば
-    # どの問題にも表示されない。投入は通るので、ここで見ないと気づけない。
     question_keys = {r["content_key"] for r in rows_full if r.get("content_key")}
     expl = _insert_rows(sql, "question_explanations")
     stray_expl = [r["content_key"] for r in expl if r.get("content_key") not in question_keys]
@@ -359,8 +313,6 @@ def main() -> int:
             "（どの問題にも表示されない）"
         )
 
-    # 用語集の topic_id も FK を張っていない（論点の統合で参照先が消えうるため）。
-    # 消えた論点を指したままだと、ポップの「この論点を学ぶ →」が 404 に飛ぶ。
     topic_ids = {
         int(r["id"]) for r in _insert_rows(sql, "topics") if str(r.get("id") or "").isdigit()
     }
@@ -375,12 +327,10 @@ def main() -> int:
             "（ポップの「この論点を学ぶ →」が行き先を失う）"
         )
 
-    # --- 結果 -------------------------------------------------------------
     print(f"{sql_path}: 過去問 {len(rows)} 問 / {len(per_exam)} 回  試験名『{want_name}』")
     for exam in sorted(per_exam, reverse=True):
         print(f"  {exam:10} {per_exam[exam]:4} 問  {sorted(labels[exam])[0]}")
 
-    # 参考情報。出題は DB の全問だが、学習側はここで数えた重複ぶんを畳んで出す。
     dup_extra = sum(len(v) - 1 for v in same_content.values())
     print(
         f"\n同一内容の組 {len(same_content)} 組 / 重複ぶん {dup_extra} 問"
@@ -390,7 +340,6 @@ def main() -> int:
     print(f"問題解説 {len(expl)} 本 / 用語集 {len(gloss)} 語"
           f"（うち論点に結び付いた用語 {sum(1 for r in gloss if r.get('topic_id') is not None)}）")
 
-    # D16: seed は利用者データ（users / progress / sessions / feedback）に触らない。触ると再投入で消える
     sql_text = sql_path.read_text(encoding="utf-8")
     for tbl in ("feedback", "users", "progress", "sessions", "session_questions", "daily_visits"):
         import re as _re

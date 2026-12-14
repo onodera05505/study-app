@@ -23,12 +23,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE, tool_error as _tool_error  # noqa: E402
-from targets import targets  # noqa: E402
-from learning_parts import topic_units  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, tool_error as _tool_error
+from targets import targets
+from learning_parts import topic_units
 
-# 契約 checkUnitPlans の response.limits の値。門と書き直しの束を作る道具はここだけから引く。
 LIMITS = {"groupTopicsMax": 8, "groupTopicsMinWarn": 3, "prerequisitesMax": 2}
 
 PLAN_DIR = "unit_plans"
@@ -37,7 +36,6 @@ PLAN_KEYS = {"unit_no", "unit", "overview", "groups", "owners", "prerequisites"}
 GROUP_KEYS = {"name", "description", "topics"}
 OWNER_KEYS = {"subject", "owner", "topics"}
 TOPIC_KEY = re.compile(r"^[1-9][0-9]*$")
-# これが欠けたファイルは、門が見た論点の数にも、他の道具へ渡す形の読めた単元の構成にも入れない欄。
 STRUCTURAL_KEYS = ("unit_no", "groups")
 LEARNING_FILES = ("syllabus.json", "topics.json")
 
@@ -50,7 +48,6 @@ class Refused(Exception):
         self.code, self.reason, self.detail = code, reason, detail
 
 
-# @implements REQ-486
 def _read_text(p: Path) -> str:
     """門が読むファイルを読み取り専用で開いて読む。門はどのファイルも書き換えない。"""
     with p.open("r", encoding="utf-8") as f:
@@ -85,7 +82,6 @@ def _load(p: Path):
         raise Refused(CODE.INVALID_INPUT, f"{p} が JSON として読めない", stage="json")
 
 
-# @implements REQ-579
 def read_syllabus_units(*, path: str) -> dict:
     """学びのシラバスの小項目の並び（契約の readSyllabusUnits の response）。無ければ NOT_FOUND、
     JSON でないか小項目が番号・単元の番号・単元の名前を持たなければ INVALID_INPUT。"""
@@ -101,7 +97,6 @@ def read_syllabus_units(*, path: str) -> dict:
     return {"items": items}
 
 
-# @implements REQ-579
 def read_topic_units(*, path: str) -> dict:
     """学びの論点の一覧（契約の readTopicUnits の response）。無ければ NOT_FOUND、
     JSON でないか論点が番号・名前・小項目を持たなければ INVALID_INPUT。"""
@@ -117,7 +112,6 @@ def read_topic_units(*, path: str) -> dict:
     return {"topics": topics}
 
 
-# @implements REQ-443, REQ-466
 def learning_files(d: Path) -> tuple[dict[int, dict], list[dict]]:
     """(シラバスの単元, 論点の一覧)。どちらかが無ければ NOT_FOUND、無いものが無くて読めなければ INVALID_INPUT。
     読めないときは、JSON として読めないファイルを形として読めないファイルより先に、シラバス・論点の一覧の順に挙げる。
@@ -137,7 +131,6 @@ def learning_files(d: Path) -> tuple[dict[int, dict], list[dict]]:
     return _syllabus_units(read[LEARNING_FILES[0]]["items"]), read[LEARNING_FILES[1]]["topics"]
 
 
-# @implements REQ-443, REQ-466
 def qualification_learning(data: str) -> Path:
     """登録簿にあり種類が資格対策で、シラバスと論点の一覧が読める学びだけを通し、学びの置き場を返す。
     断る順は契約の errors の順（登録簿に無い → 資格対策でない → ファイルが無い → 読めない）。"""
@@ -173,17 +166,14 @@ def _unplaced(f: dict) -> dict:
     return {**f, "_unplaced": True}
 
 
-# @implements REQ-444
 def blocks_reading(findings: list[dict]) -> bool:
     return any(f.get("_blocks") for f in findings)
 
 
-# @implements REQ-444
 def unplaced(findings: list[dict]) -> bool:
     return any(f.get("_unplaced") for f in findings)
 
 
-# @implements REQ-442, REQ-444
 def incomplete(findings: list[dict]) -> bool:
     return any(f.get("_incomplete") for f in findings)
 
@@ -223,7 +213,6 @@ def _missing(v, kind: type) -> bool:
     return False
 
 
-# @implements REQ-444, BR-058
 def check_plan_shape(name: str, plan, syllabus: dict[int, dict]) -> list[dict]:
     """1 つの単元の構成の形・必須の要素・単元の番号・指す単元・まとまりの名前の重なりを見る。返すのは止める理由。
     欄の型か欄の名前が契約の形と合わなければ、読めない理由だけを返し、中身を他に確かめない。"""
@@ -312,7 +301,6 @@ def _readable_view(plan: dict) -> dict:
     return {**plan, "groups": groups, "owners": plan.get("owners") or [], "prerequisites": plan.get("prerequisites") or {}}
 
 
-# @implements BR-057
 def learning_order(plan: dict) -> list[int]:
     """単元の学ぶ順（まとまりの順に、まとまりの中の並びをつないだ論点 ID。重なりは最初の位置）。"""
     order: list[int] = []
@@ -323,7 +311,6 @@ def learning_order(plan: dict) -> list[int]:
     return order
 
 
-# @implements REQ-445
 def check_partition(name: str, plan: dict, unit_of: dict[int, int]) -> list[dict]:
     """単元の論点がまとまりの並びにちょうど 1 回だけ現れ、まとまりに他の単元の論点も学びに無い論点も無いことを見る。"""
     unit = plan["unit_no"]
@@ -353,7 +340,6 @@ def check_partition(name: str, plan: dict, unit_of: dict[int, int]) -> list[dict
     return stops
 
 
-# @implements REQ-446
 def check_group_max(name: str, plan: dict) -> list[dict]:
     """まとまりの論点の数が上限を超えれば止める理由にする。"""
     mx = LIMITS["groupTopicsMax"]
@@ -361,7 +347,6 @@ def check_group_max(name: str, plan: dict) -> list[dict]:
             for i, g in enumerate(plan["groups"]) if not g.get("_missing_topics") and len(g["topics"]) > mx]
 
 
-# @implements REQ-449
 def check_group_min(name: str, plan: dict) -> list[dict]:
     """まとまりの論点の数が下限に届かなければ警告にする（止める理由にはしない）。
     論点の並びが欠けたまとまりは、要素の欠けとして止める理由の側に挙がるので、ここでは数えない。"""
@@ -445,7 +430,6 @@ def _prerequisite_cycles(plans: dict[str, dict]) -> list[dict]:
     return stops
 
 
-# @implements REQ-447, BR-058
 def check_prerequisites(plans: dict[str, dict], unit_of: dict[int, int]) -> list[dict]:
     """形の読めた単元の構成すべての前提を見る。単元をまたぐ循環は全部の単元の構成を合わせて判定する。"""
     stops: list[dict] = []
@@ -454,7 +438,6 @@ def check_prerequisites(plans: dict[str, dict], unit_of: dict[int, int]) -> list
     return stops + _prerequisite_cycles(plans)
 
 
-# @implements REQ-448
 def check_owners(name: str, plan: dict, unit_of: dict[int, int]) -> list[dict]:
     """受け持ちの触れる論点が 2 つ以上で、受け持ちの論点がその中にあって学ぶ順で最初で、触れる論点がどれもこの単元にあることを見る。"""
     unit = plan["unit_no"]
@@ -483,7 +466,6 @@ def _plan_files(d: Path) -> list[Path]:
     return sorted(plan_dir.glob("*.json")) if plan_dir.is_dir() else []
 
 
-# @implements REQ-579, REQ-444
 def read_unit_plan(*, path: str) -> dict:
     """1 単元の単元の構成（契約の readUnitPlan の response。形は UnitPlanFields）。無ければ NOT_FOUND、JSON でないか欄の型か欄の名前が
     契約の UnitPlanFields と合わなければ INVALID_INPUT を渡す。INVALID_INPUT の失敗の findings は、門がそのファイルを
@@ -502,7 +484,6 @@ def read_unit_plan(*, path: str) -> dict:
     return plan
 
 
-# @implements BR-048
 def gate_findings(d: Path) -> tuple[dict, dict[int, dict], list[dict]]:
     """gate() と同じ判定をし、止める理由ごとに関わる単元の構成のファイルの名前（_files）を添えた物も返す。"""
     syllabus, topics = learning_files(d)
@@ -514,11 +495,10 @@ def gate_findings(d: Path) -> tuple[dict, dict[int, dict], list[dict]]:
     placed: dict[str, dict] = {}
     seen_topics: set[int] = set()
     for p in files:
-        mark = lambda fs: [{**f, "_files": [p.name]} for f in fs]  # noqa: E731
+        mark = lambda fs: [{**f, "_files": [p.name]} for f in fs]
         try:
             plan = read_unit_plan(path=str(p))
         except Refused as e:
-            # 置き場の並びにあって読めないファイル（並べたあとに消えた物を含む）は、形として読めない止める理由にする
             stops.extend(mark(e.detail.get("findings") or [
                 _f("unreadablePlan", _where(p.name), "JSON として読めない（書いている途中か壊れている）")]))
             continue
@@ -531,7 +511,6 @@ def gate_findings(d: Path) -> tuple[dict, dict[int, dict], list[dict]]:
             continue
         placed[p.name] = view
         if plan.get("unit_no") is None:
-            # 単元の番号が欠けたファイルは読める側なので、前提の単元に依らない判定と循環にだけ渡す
             continue
         if not incomplete(shape):
             readable[p.name] = plan
@@ -552,7 +531,6 @@ def gate_findings(d: Path) -> tuple[dict, dict[int, dict], list[dict]]:
     return result, {plan["unit_no"]: plan for plan in readable.values()}, stops
 
 
-# @implements REQ-442, REQ-450
 def gate(d: Path) -> tuple[dict, dict[int, dict]]:
     """学びの置き場の単元の構成をすべて門にかける。単元の構成が無い単元（論点の無い単元を含む）は見ない。
     返すのは (契約 checkUnitPlans の response, 形の読めた単元の構成の 単元の番号 → 中身)。"""
@@ -571,13 +549,11 @@ def _summary(result: dict) -> str:
     return "\n".join(lines)
 
 
-# @implements REQ-443, REQ-466, REQ-571
 def tool_error(e: Refused) -> str:
     """契約の ToolError の JSON。名前は出所のファイル（tool_refusal）にある物だけを通す。"""
     return json.dumps(_tool_error(e.code, e.reason), ensure_ascii=False, indent=1)
 
 
-# @implements UC-024, REQ-442, REQ-443
 def main() -> int:
     ap = argparse.ArgumentParser(description="資格対策の学びの単元の構成を教材の門にかける")
     ap.add_argument("--data", required=True, help="学びの置き場（例 data/ip）")

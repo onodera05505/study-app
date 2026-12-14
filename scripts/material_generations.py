@@ -22,13 +22,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))  # 単独で回さない部品の置き場（ADR-0014）
-from tool_refusal import CODE, tool_error  # noqa: E402
-from targets import targets  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, tool_error
+from targets import targets
 
 GENERATION_DIR = re.compile(r"^materials(?:_v([0-9]+))?$")
 
-# 書き直した世代の始まりの番号。`materials_v<この番号>` 以降の世代が書き直した世代
 REWRITTEN_FROM = 4
 
 
@@ -40,7 +39,6 @@ class Chosen:
     material: dict
 
 
-# @implements REQ-471
 def generation_dirs(d: Path) -> list[Path]:
     """学びの置き場にある教材の世代のディレクトリを、古い順に返す。"""
     if not d.is_dir():
@@ -53,7 +51,6 @@ def generation_dirs(d: Path) -> list[Path]:
     return [p for _, _, p in sorted(found)]
 
 
-# @implements REQ-467
 def select_materials(d: Path) -> dict[int, Chosen]:
     """論点 ID → 選んだ教材。世代を古い順に重ね、後の世代・後のファイルの物で上書きする。"""
     out: dict[int, Chosen] = {}
@@ -64,14 +61,12 @@ def select_materials(d: Path) -> dict[int, Chosen]:
     return out
 
 
-# @implements REQ-470, REQ-488
 def is_rewritten(generation: str) -> bool:
     """世代のディレクトリの名前が書き直した世代か。"""
     mo = GENERATION_DIR.match(generation)
     return bool(mo and mo.group(1)) and int(mo.group(1)) >= REWRITTEN_FROM
 
 
-# @implements REQ-487
 def learning_refusal(d: Path, *, registered: bool) -> dict | None:
     """学びを断るときの ToolError、断らなければ None。
     registered なら登録簿に無い学び（末尾の名前が登録簿の key でない）を INVALID_INPUT で、そうでなければ
@@ -83,7 +78,6 @@ def learning_refusal(d: Path, *, registered: bool) -> dict | None:
     return None
 
 
-# @implements REQ-487, REQ-571
 def emit_refusal(refusal: dict) -> int:
     """断りを標準出力に 1 つ出し、人が読む理由を標準エラーに出して、終了コード 1 を返す。"""
     print(refusal["error"]["reason"], file=sys.stderr)
@@ -91,7 +85,6 @@ def emit_refusal(refusal: dict) -> int:
     return 1
 
 
-# @implements REQ-471
 def generation_counts(chosen: dict[int, Chosen]) -> dict[str, int]:
     """世代の名前 → その世代から選んだ論点の数（古い世代から順に、1 つも選ばなかった世代は出さない）。"""
     counts: dict[str, int] = {}
@@ -105,7 +98,6 @@ def _number(name: str) -> int:
     return int(mo.group(1) or 1) if mo else 0
 
 
-# @implements REQ-530, REQ-471, REQ-487
 def main() -> int:
     ap = argparse.ArgumentParser(description="論点ごとに選んだ教材の世代と中身を JSON で出す")
     ap.add_argument("--data", required=True, type=Path)

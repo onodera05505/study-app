@@ -36,19 +36,14 @@ try:
 except ImportError:
     sys.exit("pypdf が必要です:  pip install pypdf")
 
-# 版はファイル名から読む（`syllabus_fe_ver9_2.pdf` → `FE Ver.9.2`）
 RE_PDF_VERSION = re.compile(r"syllabus_([a-z]+)_ver(\d+)_(\d+)", re.I)
 RE_HEADER = re.compile(r"大分類\s*(\d+)\s*[：:]\s*(\S+)\s+中分類\s*(\d+)\s*[：:]\s*(\S+)")
 RE_FIELD = re.compile(r"◆(ストラテジ系|マネジメント系|テクノロジ系)◆")
-# 「3. プログラミング」。行頭の番号＋ドット＋名前
 RE_SMALL = re.compile(r"^(\d{1,2})\s*[.．]\s*(\S.*)$")
 RE_TERMS = re.compile(r"^用語例\s*(.*)$")
 RE_FOOTER = re.compile(r"^[-－]\s*\d+\s*[-－]$|^Copyright|^\s*$")
-# 用語例ブロックの終わり。分野が変わるページの頭に出る分野の見出しだけの行（「マネジメント系」）も終わりに数える。
-# 数えないと、前のページの最後の用語に見出しの字がつながる（「保管期間マネジメント系」）
 RE_BLOCK_END = re.compile(r"^(【目標】|（\d+）|\(\d+\)|（[a-zａ-ｚ]）|\([a-z]\)|[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮]|\d{1,2}\s*[.．]|大分類|中分類|◆|(?:ストラテジ系|マネジメント系|テクノロジ系)$)")
 
-# 中分類がどの分野に属するかは、大分類の番号で決まる（共通キャリア・スキルフレームワーク）
 FIELD_BY_MAJOR = {
     1: "テクノロジ系", 2: "テクノロジ系", 3: "テクノロジ系", 4: "テクノロジ系",
     5: "マネジメント系", 6: "マネジメント系",
@@ -56,40 +51,17 @@ FIELD_BY_MAJOR = {
 }
 
 
-# 英語スペルの語間の空白が落ちる問題への対処。
-#
-# シラバス PDF は「Time DivisionMultiplexing」「ResilientFile System」のように、
-# 英単語の切れ目に空白の文字が入っていない箇所がある（103 件）。pypdf でも
-# PyMuPDF でも同じ結果なので、**PDF 側に空白が無い**（字送りだけで空けている）。
-# PyMuPDF に替えると今度は「リアルタイム OS」→「リアルタイムOS」のように
-# 別の箇所が壊れたので、抽出器は pypdf のまま、ここで補う。
-#
-# 用語例はそのまま論点名としてコピーされる。ここが崩れると論点名が崩れ、
-# 同じ論点が2通りの綴りに割れて出題頻度が分散する。
-#
-# 小文字の直後の大文字を語の切れ目とみなすが、**本当に大文字が語中にある名前**が
-# あるので、それは除外する。判定は語単位で行い、部分一致では消さない。
 CAMEL_OK = {
     "JavaScript", "TypeScript", "DisplayPort", "ActiveX", "OpenStack", "TensorFlow",
     "SonarQube", "QuickTime", "OpenFlow", "PostgreSQL", "MySQL", "NoSQL", "PowerShell",
     "GitHub", "GitLab", "DevOps", "DevSecOps", "OpenSSF", "OpenSSL", "OpenAPI",
     "OpenID", "WebAssembly", "WebSocket", "WebRTC", "IPsec", "MobileIP", "eXtreme",
-    "SuperVisor",  # SVC の展開。シラバスの原文が SuperVisor Call
+    "SuperVisor",
 }
 RE_CAMEL = re.compile(r"[A-Za-z]+")
 
-# 索引に載せる項目の鍵と並び（分類のバンドルが読む形）
 INDEX_KEYS = ("number", "name", "field", "major", "middle", "middle_no", "terms")
 
-# 抽出の崩れを直す表。左が PDF から出てくる形、右が正しい形。
-#
-# 1. ルビ: シラバスは表外漢字にルビを振っており、抽出すると読みが本文の中に入る
-#    （「歪度」のルビ「わい」が「歪わい度」になる）。
-# 2. 落ちた空白: fix_lost_spaces の「小文字3つ+大文字+小文字2つ」の規則では割れない
-#    英語の語境目（小文字どうしの連結）。
-#
-# 用語例はそのまま論点名としてコピーされるので、崩れたままだと論点名が崩れる。
-# 部分一致で置くため、**語の一部だけを指す短い鍵は置かない**（「歪わい」のように読みまで含める）。
 TEXT_FIXES = {
     "楕だ円": "楕円",
     "虹こう彩": "虹彩",
@@ -122,15 +94,12 @@ def fix_lost_spaces(text: str) -> str:
         w = m.group(0)
         if len(w) <= 3:
             return w
-        # 割ってはいけない位置（CAMEL_OK の語の内部）を集める
         protected: set[int] = set()
         for ok in CAMEL_OK:
             start = w.find(ok)
             while start >= 0:
                 protected.update(range(start + 1, start + len(ok)))
                 start = w.find(ok, start + 1)
-        # 「小文字3つ以上 + 大文字 + 小文字2つ以上」の境目だけを割る。
-        # RDBMS や BCD のような全大文字の頭字語は対象にならない
         out = []
         for i, ch in enumerate(w):
             if (
@@ -164,7 +133,6 @@ def split_terms(blob: str) -> list[str]:
             buf += ch
     if buf.strip():
         out.append(buf.strip())
-    # 行末で割れた語をつないだ結果の空白を詰めてから、落ちた空白を補う
     return [fix_known(fix_lost_spaces(re.sub(r"\s+", " ", t).strip())) for t in out if t.strip()]
 
 
@@ -195,7 +163,6 @@ def main() -> int:
     args.index_out = args.index_out or args.data / "syllabus_index.json"
 
     reader = pypdf.PdfReader(args.pdf)
-    # 目次を読み飛ばす。本文は最初の「大分類 N：… 中分類 N：…」ヘッダから始まる
     lines: list[str] = []
     started = False
     for page in reader.pages:
@@ -233,7 +200,6 @@ def main() -> int:
             field = FIELD_BY_MAJOR.get(major_no, field)
             continue
 
-        # 用語例の続き
         if terms_buf is not None:
             if RE_BLOCK_END.match(line):
                 flush_terms()
@@ -248,8 +214,6 @@ def main() -> int:
 
         ms = RE_SMALL.match(line)
         if ms and middle_no is not None:
-            # 「1. 」で始まっていても用語例の途中や本文の場合がある。
-            # 小分類名は短く、句点で終わらない。
             name = ms.group(2).strip()
             if len(name) > 30 or name.endswith("。"):
                 continue
@@ -269,7 +233,6 @@ def main() -> int:
 
     flush_terms()
 
-    # 語の重複を項目内で除く
     for it in items:
         it["terms"] = list(dict.fromkeys(it["terms"]))
 

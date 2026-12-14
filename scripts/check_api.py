@@ -4,7 +4,7 @@
     bash scripts/check_api.sh ip      # ← 通常はこちらから呼ぶ（起動と停止までやる）
     python3 scripts/check_api.py --exam ip --base http://127.0.0.1:8788
 
-## なぜ要るか
+\x23# なぜ要るか
 
 `docs/検査観点カタログ.md` の層で言うと L3。データ側（L1/L2）と描画側（L4）には
 全件検査があり、**その間をつなぐ API の形を見るのはここだけ**。
@@ -14,7 +14,7 @@ API の形は静かに壊れる。SELECT の別名を1つ変えれば画面の�
 1行いじると保護が外れる（`/api/auth/` 前方一致で通す実装なので、経路を足したときに
 うっかり通ることがありうる）。落ちてから気づくのではなく、投入前に機械で止める。
 
-## 見るもの
+\x23# 見るもの
 
 1. **認証の境界** — 保護された全経路に未認証・壊れたトークンで当てて 401 か。
    200 なら保護が外れている。500 ならトークン検証で落ちている。どちらも問題
@@ -58,7 +58,7 @@ API の形は静かに壊れる。SELECT の別名を1つ変えれば画面の�
     順に 1 本で通し、最後に事後条件を見る）— 正常系だけ。失敗系・境界は 1〜15 が見る。
     画面の描画は `scripts/lib/check_render.tsx` の担当なので、画面が使う応答までを確かめる
 
-## 触るもの・触らないもの
+\x23# 触るもの・触らないもの
 
 - 検査の本人（`apicheck@example.com` / `apicheck-other@example.com`）の中だけで完結する。検査の本人は、
   この検査が起こす手元の SSO の偽物（まなびばの交換 exchangeCode の代役。`SSO_FAKE_PORT`）が換えた使い捨てコードを
@@ -91,27 +91,12 @@ ROOT = Path(__file__).resolve().parent.parent
 EMAIL = "apicheck@example.com"
 EMAIL_OTHER = "apicheck-other@example.com"
 
-# 手元の SSO の偽物。check_api.sh が学び側の配備にまなびばの場所（SSO_PORTAL_URL）としてこの場所を、
-# 共有秘密（SSO_SECRET）としてこの値を与える。値はローカルのこの検査専用で、本番の値ではない。
-# 口の番号の出所はこの 1 行（check_api.sh がここから読む）。8792 はこの検査の偽のまなびば専用
-# （8791 は check_portal_api のまなびば、8790 は check_sso_flow のまなびば）。
 SSO_FAKE_PORT = 8792
 SSO_FAKE_URL = f"http://127.0.0.1:{SSO_FAKE_PORT}"
 SSO_FAKE_SECRET = "check-api-local-shared-not-a-secret"
 
-# 日本語が1文字も無いエラーメッセージは、たいてい内部の例外がそのまま出ている
 JAPANESE = re.compile(r"[ぁ-んァ-ヶ一-龥]")
 
-
-# --------------------------------------------------------------------------
-# 期待形の書き方
-#
-#   "str" "int" "num" "bool" "any" "strmap"(str->str の辞書) "strlist"
-#   末尾の "?" で null を許す（"str?" など）
-#   dict          … オブジェクト。キー名の頭の "*" は「クライアントが参照している」印
-#   [spec]        … 配列（全要素を見る）
-#   ("|", a, b)   … どちらかの形
-# --------------------------------------------------------------------------
 
 SCALARS = {
     "str": lambda v: isinstance(v, str),
@@ -124,7 +109,6 @@ SCALARS = {
     "strlist": lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v),
 }
 
-# 問題ごとの解説。まだ全問には無いので null を許す。
 EXPLANATION = (
     "|",
     None,
@@ -164,7 +148,6 @@ def compare_shape(value, spec, path, errors, warnings):
         if not isinstance(value, list):
             errors.append(f"{path}: 配列のはずが {type(value).__name__}（null なら [] を返すこと）")
             return
-        # 全要素を見る。同じ壊れ方は1行にまとめる。
         seen = set()
         for i, item in enumerate(value):
             e, w = [], []
@@ -198,10 +181,6 @@ def compare_shape(value, spec, path, errors, warnings):
 
     raise AssertionError(f"期待形の書き方が不正: {spec!r}")
 
-
-# --------------------------------------------------------------------------
-# 期待形（各 UC の contract.yaml の response から書き起こし。* は契約が必須とするキーかクライアントが参照するキー）
-# --------------------------------------------------------------------------
 
 ME = {
     "*user": {"*id": "str", "*name": "str", "*role": "str"},
@@ -266,8 +245,6 @@ TOPICS = {
     ]
 }
 
-# 論点の詳細に添わるもの。次に学ぶ論点は候補が尽きたら null、
-# 前後の単位はロードマップ型だけで、端では該当側が null（資格版は neighbors そのものが null）。
 NEXT_TOPIC = ("|", None, {"*id": "int", "*term": "str", "*questionCount": "int"})
 NEIGHBOR = ("|", None, {"*id": "int", "*term": "str"})
 NEIGHBORS = ("|", None, {"*prev": NEIGHBOR, "*next": NEIGHBOR})
@@ -410,13 +387,11 @@ RESULT = {
         "*kind": "str",
         "*scopeLabel": "str",
         "*questionCount": "int",
-        # 通し受験（原本どおり）かランダム構成かの判別。重複バッジの出し分けに使う
         "*sourceExam": "str?",
     },
     "*overall": {"*total": "int", "*correct": "int", "*pct": "int"},
     "*fields": [{"*field": "str", "*total": "int", "*correct": "int", "*pct": "int"}],
     "*passed": "bool",
-    # 制限時間切れで締められたか（結果画面でその旨を出す）
     "*expired": "bool",
     "*criteria": {"*overallPct": "int", "*fieldPct": "int"},
     "*approximation": "str",
@@ -444,9 +419,6 @@ RESULT = {
 
 ERROR_BODY = {"*error": "str"}
 
-# 認証が要る経路の一覧。ここに載っていない経路を足したら、この表にも足すこと。
-# （`/api/auth/*` と `/api/health` だけが公開。前方一致で通す実装なので、
-#   経路を足したときに保護が外れていないかを毎回ここで見る）
 PROTECTED = [
     ("GET", "/me"),
     ("GET", "/fields"),
@@ -468,20 +440,13 @@ PROTECTED = [
 ]
 
 
-# --------------------------------------------------------------------------
-# HTTP
-# --------------------------------------------------------------------------
-
-
 class Client:
     def __init__(self, base: str):
         self.base = base.rstrip("/")
         self.token: str | None = None
-        # 直前の応答のヘッダ（小文字のキー）。セキュリティヘッダの検査で見る
         self.last_headers: dict[str, str] = {}
 
     def call(self, method: str, path: str, body=None, token: str | None = "self"):
-        # 分野名など日本語のクエリをそのまま渡すと urllib が送れない
         url = f"{self.base}/api" + urllib.parse.quote(path, safe="/?=&:,")
         data = json.dumps(body, ensure_ascii=False).encode() if body is not None else None
         req = urllib.request.Request(url, data=data, method=method)
@@ -490,8 +455,6 @@ class Client:
         tok = self.token if token == "self" else token
         if tok:
             req.add_header("Authorization", f"Bearer {tok}")
-        # Cloudflare のボット対策は素の HTTP クライアントを弾く。ローカルでは
-        # 効かないが、同じ関数を本番の確認に流用されたときのために付けておく。
         req.add_header("User-Agent", "Mozilla/5.0 (check_api.py)")
         try:
             with urllib.request.urlopen(req, timeout=60) as res:
@@ -502,17 +465,12 @@ class Client:
             text = e.read().decode("utf-8", "replace")
             status = e.code
             self.last_headers = {k.lower(): v for k, v in e.headers.items()}
-        except Exception as e:  # 接続できない等
+        except Exception as e:
             return 0, None, str(e)
         try:
             return status, (json.loads(text) if text else None), text
         except json.JSONDecodeError:
             return status, None, text
-
-
-# --------------------------------------------------------------------------
-# ローカル D1
-# --------------------------------------------------------------------------
 
 
 def d1(exam: str, db_name: str, command: str):
@@ -526,16 +484,10 @@ def d1(exam: str, db_name: str, command: str):
         text=True,
         timeout=300,
     )
-    # wrangler は起動メッセージを stdout に混ぜることがあるので JSON 部分だけ拾う
     body = out.stdout[out.stdout.find("[") :] if "[" in out.stdout else ""
     if not body:
         raise RuntimeError(f"D1 の SELECT に失敗: {out.stdout[-400:]}{out.stderr[-400:]}")
     return json.loads(body)[0]["results"]
-
-
-# --------------------------------------------------------------------------
-# 検査本体
-# --------------------------------------------------------------------------
 
 
 class Report:
@@ -596,7 +548,7 @@ class SsoFake:
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
-            def log_message(self, *args):  # 検査の出力を汚さない
+            def log_message(self, *args):
                 pass
 
             def do_POST(self):
@@ -664,17 +616,14 @@ def check_auth_boundary(c: Client, r: Report):
                 r.error(f"認証の境界 {method} {path}（{label}）: {st} が返った（401 のはず）")
             elif tok is None:
                 r.error_body(f"認証の境界 {method} {path} の本文", data)
-    # 公開経路は逆に通ること
     st, data, _ = c.call("GET", "/health", token=None)
     r.status("GET /health（公開）", st, 200)
     r.shape("GET /health", data, {"*ok": "bool"})
-    # 認証の形（公開）。検査用の配備のまなびばの場所は手元の SSO の偽物
     st, data, _ = c.call("GET", "/auth/config", token=None)
     r.status("GET /auth/config（公開）", st, 200)
     r.shape("GET /auth/config", data, {"*sso": "bool", "*portal": "str?", "*app": "str"})
     if isinstance(data, dict) and (not data.get("sso") or data.get("portal") != SSO_FAKE_URL):
         r.error(f"GET /auth/config: まなびばの場所が手元の SSO の偽物（{SSO_FAKE_URL}）でない（{json.dumps(data, ensure_ascii=False)[:100]}）")
-    # 偽物が発行していないコードは換えられない
     st, data, _ = c.call("POST", "/auth/sso", {"code": str(uuid.uuid4())}, token=None)
     if r.status("POST /auth/sso（発行されていないコード）", st, 401, data):
         r.error_body("POST /auth/sso（発行されていないコード）の本文", data)
@@ -682,7 +631,6 @@ def check_auth_boundary(c: Client, r: Report):
 
 def check_failure_shapes(c: Client, r: Report):
     """失敗したときのステータスと本文。クライアントは data?.error をそのまま画面に出す。"""
-    # 学び側のパスワードでのログインと登録は受け持たない経路の断り（REQ-204・REQ-256）
     _, not_served, _ = c.call("POST", "/auth/no-such-endpoint", {}, token=None)
     for label, path, body in [
         ("学び側のパスワードでのログイン", "/auth/login", {"email": EMAIL, "password": "apicheck-pass-1234"}),
@@ -694,7 +642,6 @@ def check_failure_shapes(c: Client, r: Report):
             if data != not_served:
                 r.error(f"{label}: 受け持たない経路への要求と同じ断りでない（{json.dumps(data, ensure_ascii=False)[:80]}）")
 
-    # 認証後の失敗経路
     for label, method, path, body, want in [
         ("未知の API 経路", "GET", "/no-such-endpoint", None, 404),
         ("topics/:id が数字でない", "GET", "/topics/abc", None, 400),
@@ -735,7 +682,6 @@ def check_get_shapes(c: Client, r: Report) -> dict:
         r.shape(label, data, spec)
         got[path] = data
 
-    # 論点の詳細は「過去問が紐づいている論点」で見る（一覧の並びで最初に当たるもの）
     topics = got.get("/topics?limit=500", {}).get("topics") or []
     with_q = next((t for t in topics if t["questionCount"] > 0), None)
     if with_q:
@@ -749,9 +695,6 @@ def check_get_shapes(c: Client, r: Report) -> dict:
     return got
 
 
-# 演習の流れの検査が 1 本のテストで通す「1 問回答 → 次の問題 → 残りを回答」には、同じ内容を
-# 畳んだあとで 2 問以上出題できる論点が要る（BR-028。論点の詳細の questions は畳んだ代表の並び）。
-# 一覧の並びは学ぶ順で決まり出題数を保証しないので、出題数の多い論点から詳細を見て選ぶ。
 DRILL_SIZE = 3
 DRILL_MIN = 2
 DRILL_LOOKUPS = 20
@@ -786,14 +729,10 @@ def pick_drill_topic(c: Client, r: Report, topics: list) -> dict | None:
     return best
 
 
-# 資格対策の回の識別子は「西暦の年度 4 桁・元号の 1 字と年 2 桁・季節の記号（無い回もある）」の形。
 EXAM_ID = re.compile(r"^(\d{4})[a-z]\d{2}([a-z]*)$")
-# BR-038 が同じ年度の中の順として挙げる季節（秋期・10 月・特別・春期）を、回の識別子が持つ記号で同じ順に並べたもの。
-# 記号と季節の対応は data/<対象>/exam_labels.json の識別子とラベルの組に現れている。
 EXAM_SEASONS = ("a", "o", "tokubetsu", "h")
 
 
-# 横断の決まり（BR-038 回の並び）の検査。UC のシナリオではないので @scenario は付けない
 def check_exam_order(r: Report, ids: list[str], exam: str):
     """/exams の並びが BR-038 のとおりか。先頭だけでなく並び全体を見る。
 
@@ -822,7 +761,6 @@ def check_exam_order(r: Report, ids: list[str], exam: str):
             keys.append((-int(m.group(1)), 1 + EXAM_SEASONS.index(season) if season else 0))
         head = "実施が最も新しい回は"
 
-    # 安定な整列なので、順が決まっていない組は応答の順のまま残る
     want = [x for _, x in sorted(zip(keys, ids), key=lambda p: p[0])]
     if ids != want:
         i = next(k for k in range(len(ids)) if ids[k] != want[k])
@@ -882,7 +820,6 @@ def check_counts(c: Client, r: Report, got: dict, exam: str, db_name: str):
     for e in exams:
         same(f"/exams {e['exam']} の問題数", e["questions"], per_exam.get(e["exam"]))
 
-    # /topics は limit で切れる。切れていないことと、上限が効いていることの両方を見る。
     topics = (got.get("/topics?limit=500") or {}).get("topics") or []
     same("/topics?limit=500 の件数", len(topics), min(500, rows["topics"]))
     st, data, _ = c.call("GET", "/topics?limit=5")
@@ -919,7 +856,6 @@ def check_empty_lists(c: Client, r: Report, other_token: str):
         elif not isinstance(data[key], list):
             r.error(f"{label}: {key} が配列でない")
 
-    # 進行中セッションが無いときは {session: null}。ここは意図的に null（一覧ではない）。
     st, data, _ = c.call("GET", "/sessions/current", token=other_token)
     if r.status("GET /sessions/current（進行中なし）", st, 200):
         if "session" not in (data or {}):
@@ -936,7 +872,6 @@ def check_session_flow(c: Client, r: Report, got: dict, other_token: str):
         return
     topic_id = detail["topic"]["id"]
 
-    # 前回の検査で残った進行中セッションを片付ける（自分のアカウントの中だけ）
     c.call("DELETE", "/sessions/current")
 
     size = 3
@@ -959,12 +894,10 @@ def check_session_flow(c: Client, r: Report, got: dict, other_token: str):
         c.call("DELETE", "/sessions/current")
         return
 
-    # 進行中がもう1つ作れないこと（409 で断り、本文は {error} だけ）
     st, data, _ = c.call("POST", "/sessions", {"kind": "drill", "topicId": topic_id, "size": size})
     if r.status("POST /sessions（進行中が既にある）", st, 409, data):
         r.error_body("進行中が既にある場合の本文", data)
 
-    # 1問目
     st, cur, text = c.call("GET", f"/sessions/{sid}/current")
     if not r.status("GET /sessions/:id/current", st, 200, None if st == 200 else text[:200]):
         return
@@ -985,17 +918,14 @@ def check_session_flow(c: Client, r: Report, got: dict, other_token: str):
     if ans.get("remaining") != total - 1:
         r.error(f"1問回答後の remaining が {ans.get('remaining')}（{total - 1} のはず）")
 
-    # 二重回答。同じ idx をもう一度送ると位置がずれているので採点させない。
     st, data, _ = c.call("POST", f"/sessions/{sid}/answer", {"idx": 0, "answer": "イ"})
     if r.status("二重回答（同じ idx を再送）", st, 409, data):
         r.error_body("二重回答の本文", data)
 
-    # 不正な選択肢
     st, data, _ = c.call("POST", f"/sessions/{sid}/answer", {"idx": 1, "answer": "オ"})
     if r.status("範囲外の選択肢", st, 400, data):
         r.error_body("範囲外の選択肢の本文", data)
 
-    # 中断 →（別の画面を挟んで）再開
     st, data, _ = c.call("GET", "/sessions/current")
     if r.status("GET /sessions/current（中断中）", st, 200):
         r.shape("GET /sessions/current（中断中）", data, SESSION_CURRENT_SOME)
@@ -1014,7 +944,6 @@ def check_session_flow(c: Client, r: Report, got: dict, other_token: str):
         elif q.get("idx") != 1:
             r.error(f"再開後の idx が {q.get('idx')}（1 のはず）")
 
-    # 他人のセッションが引けないこと（別アカウントを実際に作って確かめる。契約の errors は本人のものでないテストを 404 で断る）
     for label, path in [
         (f"他人のセッション GET /sessions/{{id}}", f"/sessions/{sid}"),
         ("他人のセッション GET /sessions/{id}/current", f"/sessions/{sid}/current"),
@@ -1031,7 +960,6 @@ def check_session_flow(c: Client, r: Report, got: dict, other_token: str):
     if r.status("他人のセッションの finish", st, 404, data):
         r.error_body("他人のセッションの finish の本文", data)
 
-    # 残りを回答して終わらせる
     for i in range(1, total):
         st, cur, _ = c.call("GET", f"/sessions/{sid}/current")
         q = (cur if isinstance(cur, dict) else {}).get("question")
@@ -1059,12 +987,10 @@ def check_session_flow(c: Client, r: Report, got: dict, other_token: str):
         if fin.get("total") != total:
             r.error(f"finish の total が {fin.get('total')}（{total} のはず）")
 
-    # 終わったセッションには回答できない
     st, data, _ = c.call("POST", f"/sessions/{sid}/answer", {"idx": 0, "answer": "ア"})
     if r.status("終了後の回答", st, 409, data):
         r.error_body("終了後の回答の本文", data)
 
-    # 結果
     st, res, text = c.call("GET", f"/sessions/{sid}")
     if r.status("GET /sessions/:id（結果）", st, 200, None if st == 200 else text[:200]):
         r.shape("GET /sessions/:id（結果）", res, RESULT)
@@ -1074,7 +1000,6 @@ def check_session_flow(c: Client, r: Report, got: dict, other_token: str):
         if len(res.get("items") or []) != total:
             r.error(f"結果の items が {len(res.get('items') or [])} 件（{total} 件のはず）")
 
-    # 履歴に載ること
     st, hist, _ = c.call("GET", "/sessions")
     if r.status("GET /sessions（履歴・終了後）", st, 200):
         if not any(isinstance(s, dict) and s.get("id") == sid for s in (hist or {}).get("sessions") or []):
@@ -1083,7 +1008,6 @@ def check_session_flow(c: Client, r: Report, got: dict, other_token: str):
     r.notes.append(f"セッションの流れ: {total} 問を作成 → 回答 → 中断 → 再開 → finish → 結果 まで通過")
 
 
-# 横断の決まり（BR-031 一覧の並び）と REQ-474・REQ-475 の構成の返し方の検査。UC のシナリオではないので @scenario は付けない
 def check_ordering(c: Client, r: Report, got: dict, exam: str):
     """並びと絞り込み。/topics の既定の並び（資格版は BR-031 の単元の構成の順 / ロードマップ型は学ぶ順）、
     sortOrder の出し方（資格版は sort_order を参照しないので null）、分野での絞り込み、
@@ -1100,10 +1024,10 @@ def check_ordering(c: Client, r: Report, got: dict, exam: str):
         r.error("並びの検査: /topics が空で確かめられない")
         return
 
-    def rises(xs):  # 降順のはずが増えた位置
+    def rises(xs):
         return [i for i in range(1, len(xs)) if xs[i] > xs[i - 1]]
 
-    def falls(xs):  # 昇順のはずが戻った位置
+    def falls(xs):
         return [i for i in range(1, len(xs)) if xs[i] < xs[i - 1]]
 
     summary = ""
@@ -1124,7 +1048,6 @@ def check_ordering(c: Client, r: Report, got: dict, exam: str):
             )
         summary = check_structure_order(c, r, got, listing)
 
-    # 分野で絞れる（絞った結果に別の分野が混じらない・件数が /fields と合う）
     fields = (got.get("/fields") or {}).get("fields") or []
     if fields:
         f = fields[0]
@@ -1138,7 +1061,6 @@ def check_ordering(c: Client, r: Report, got: dict, exam: str):
             if len(rows) != min(500, f["topics"]):
                 r.error(f"{label}: {len(rows)} 件（/fields の論点数 {f['topics']} と違う）")
 
-    # ホームのおすすめ（/me の nextTopics）。資格版は出題頻度の降順
     nxt = (got.get("/me") or {}).get("nextTopics") or []
     if not nxt:
         r.warn("GET /me の nextTopics が空（おすすめの並びを確かめられない）")
@@ -1271,12 +1193,10 @@ def check_topic_detail_extras(c: Client, r: Report, got: dict, exam: str):
     by_id = {t["id"]: t for t in topics}
     me_id = detail["topic"]["id"]
 
-    # --- 次に学ぶ論点 -----------------------------------------------------
     for key in ("nextTopic", "neighbors"):
         if key not in detail:
             r.error(f"GET /topics/:id: キー {key} が無い（クライアントが参照している）")
     r.shape("GET /topics/:id の nextTopic", detail.get("nextTopic"), NEXT_TOPIC)
-    # 候補: 自分以外・理解（3）でない・出題がある論点。/topics の並びが候補の順
     cands = [
         t for t in topics
         if t["id"] != me_id and t["status"] != 3 and t["questionCount"] > 0
@@ -1318,7 +1238,6 @@ def check_topic_detail_extras(c: Client, r: Report, got: dict, exam: str):
                             f"（頻出でまだ理解していない先頭は {top} 回）"
                         )
 
-    # --- 学ぶ順の前後の単位 -----------------------------------------------
     if not roadmap:
         if detail.get("neighbors") is not None:
             r.error(
@@ -1332,7 +1251,6 @@ def check_topic_detail_extras(c: Client, r: Report, got: dict, exam: str):
     if len(ordered) < 2:
         r.error("前後の単位の検査: 学ぶ順の単位が 2 件未満で確かめられない")
         return
-    # 先頭・末尾・真ん中の 3 か所で見る（端は該当側が null になるはず）
     picks = {0: "先頭", len(ordered) - 1: "末尾", len(ordered) // 2: "真ん中"}
     for i, label in picks.items():
         unit = ordered[i]
@@ -1456,7 +1374,6 @@ def check_session_scope(c: Client, r: Report, got: dict):
         r.error(f"1回の出題に同じ内容の問題が2度出ている {len(dupes)} 件: {dupes[0][:40]}…")
     c.call("DELETE", "/sessions/current")
 
-    # 出題できる過去問が1問も無い範囲は 404 で、セッションを作らない（startSession の errors）
     st, data, _ = c.call("POST", "/sessions", {"kind": "field", "field": "そんな分野は無い"})
     if r.status("POST /sessions（出題できる過去問が無い範囲）", st, 404, data):
         r.error_body("出題できる過去問が無い範囲の本文", data)
@@ -1486,7 +1403,6 @@ def check_mock_by_exam(c: Client, r: Report, got: dict, exam: str):
     if not r.status(f"POST /sessions（{e['exam']} の通し受験）", st, 201, None if st == 201 else text[:200]):
         return
     sid = created["id"]
-    # 畳まないので、その回の過去問の件数がそのまま出る
     if created.get("questionCount") != e["questions"]:
         r.error(
             f"通し受験の問題数が {created.get('questionCount')}（{e['exam']} の過去問 {e['questions']} 問のはず。"
@@ -1507,7 +1423,6 @@ def check_mock_by_exam(c: Client, r: Report, got: dict, exam: str):
         if m:
             numbers.append(int(m.group(1)))
         st, ans, _ = c.call("POST", f"/sessions/{sid}/answer", {"idx": q["idx"], "answer": "ア"})
-        # 模試の回答の応答は残りの問数と終わったかだけ（正誤・正解・解説を返さない。answerQuestion の模試の応答）
         if r.status(f"通し受験の {i + 1} 問目の回答", st, 200, ans) and sorted((ans or {}).keys()) != ["finished", "remaining"]:
             r.error(f"通し受験の回答の応答に remaining・finished 以外の鍵がある: {sorted((ans or {}).keys())}")
     if len(numbers) == 2 and numbers[0] >= numbers[1]:
@@ -1536,14 +1451,12 @@ def check_discard(c: Client, r: Report, got: dict, exam: str, db_name: str):
     if st == 200 and (cur or {}).get("question"):
         c.call("POST", f"/sessions/{sid}/answer", {"idx": cur["question"]["idx"], "answer": "ア"})
 
-    # 完了していない結果は 404（本文に正解も解説も出さない）
     st, data, text = c.call("GET", f"/sessions/{sid}")
     if r.status("GET /sessions/:id（完了していない結果）", st, 404, data):
         r.error_body("完了していない結果の本文", data)
     if '"answer"' in text or '"explanation"' in text:
         r.error("完了していないセッションの結果の本文に正解か解説が入っている")
 
-    # 破棄
     st, _, _ = c.call("DELETE", "/sessions/current")
     r.status("DELETE /sessions/current", st, 200)
     st, cur, _ = c.call("GET", "/sessions/current")
@@ -1556,10 +1469,9 @@ def check_discard(c: Client, r: Report, got: dict, exam: str, db_name: str):
         rows = d1(exam, db_name, f"SELECT COUNT(*) AS n FROM session_questions WHERE session_id = '{sid}'")
         if rows and rows[0]["n"]:
             r.error(f"破棄したセッションの回答が {rows[0]['n']} 件残っている（セッションと一緒に消すこと）")
-    except Exception as ex:  # 列名が変わった等。破棄そのものは上で見ている
+    except Exception as ex:
         r.warn(f"破棄したセッションの回答を D1 で数えられなかった: {str(ex)[:80]}")
 
-    # 進行中が無くても成功する
     st, _, _ = c.call("DELETE", "/sessions/current")
     r.status("DELETE /sessions/current（進行中なし）", st, 200)
     r.notes.append("完了していない結果は 404・破棄で回答ごと消える・進行中が無くても破棄は 200 を確認")
@@ -1584,7 +1496,6 @@ def check_time_limit(c: Client, r: Report, exam: str, db_name: str):
         c.call("DELETE", "/sessions/current")
         return
 
-    # 制限時間内: 残り秒は 0 より大きく、制限時間以下
     st, cur, _ = c.call("GET", f"/sessions/{sid}/current")
     if r.status("GET /sessions/:id/current（制限時間内）", st, 200):
         left = (cur or {}).get("remainingSec")
@@ -1593,7 +1504,7 @@ def check_time_limit(c: Client, r: Report, exam: str, db_name: str):
 
     try:
         d1(exam, db_name, f"UPDATE sessions SET started_at = 0 WHERE id = '{sid}'")
-    except Exception as ex:  # 列名が変わった等
+    except Exception as ex:
         r.warn(f"制限時間の検査: 開始時刻を書き換えられず時間切れを見られなかった: {str(ex)[:80]}")
         c.call("DELETE", "/sessions/current")
         return
@@ -1687,7 +1598,6 @@ def check_feedback(c: Client, r: Report, exam: str, db_name: str):
     """フィードバック（要件 §5.5-4）。送信が保存されること、開発側の読み口（feedback 表）に届くこと、
     拒んだ送信と上限を超えた送信が保存されないこと。
     利用者向けの一覧 API は無いので、保存の確認はローカル D1 を直接読む。検査で入れた行は消す。"""
-    # 前の検査が途中で落ちていると日次の上限を食っているので、検査用の行を先に片付ける
     d1(exam, db_name, "DELETE FROM feedback WHERE body LIKE 'apicheck %'")
 
     marker = f"apicheck {uuid.uuid4()}"
@@ -1710,7 +1620,6 @@ def check_feedback(c: Client, r: Report, exam: str, db_name: str):
         r.notes.append("フィードバック: 送信 → feedback 表に保存（status=new）を確認")
     d1(exam, db_name, f"DELETE FROM feedback WHERE id = '{fid}'")
 
-    # 拒んだ送信は保存されない（本文が空・2,000 字超）
     def count_rows(where: str) -> int:
         return d1(exam, db_name, f"SELECT COUNT(*) AS n FROM feedback WHERE {where}")[0]["n"]
 
@@ -1727,7 +1636,6 @@ def check_feedback(c: Client, r: Report, exam: str, db_name: str):
     if after != before:
         r.error(f"POST /feedback: 400 で拒んだのに行が {after - before} 件増えた")
 
-    # 日次の上限（20 件）を超えた送信は 429 で、保存されない
     limit = 20
     statuses = []
     for i in range(limit + 1):
@@ -1745,15 +1653,6 @@ def check_feedback(c: Client, r: Report, exam: str, db_name: str):
     d1(exam, db_name, "DELETE FROM feedback WHERE body LIKE 'apicheck %'")
 
 
-# --------------------------------------------------------------------------
-# UC の基本の流れの写し（scenario）
-#
-# 1 UC につき 1 本。docs/goals/<GOAL>/<UC>/UC.md の主シナリオの番号付きステップを順に
-# 1 操作か 1 応答ずつ写し、最後に「事後条件」を見る。正常系だけを通す（例外の流れ・境目は
-# 上の check_* が見る）。画面の操作と描画は API では踏めないので、画面が使う応答まで。
-# --------------------------------------------------------------------------
-
-
 def first_choice(question: dict) -> str:
     """選択肢の記号を 1 つ選ぶ（正解は分からないので記号の順で先頭を選ぶ）。"""
     return sorted(question["choices"])[0]
@@ -1769,7 +1668,6 @@ def check_scenario_uc004(c: Client, r: Report, got: dict):
         return
     topic_id = detail["topic"]["id"]
 
-    # 1. 練習テストの画面を開く（演習の範囲＝分野と、分野を選んだあとの単元、進行中の有無）
     st, fields, _ = c.call("GET", "/fields")
     if not r.status(f"{L} 1 分野の一覧", st, 200):
         return
@@ -1782,12 +1680,11 @@ def check_scenario_uc004(c: Client, r: Report, got: dict):
     if r.status(f"{L} 1 分野『{field}』の単元の一覧", st, 200):
         if not isinstance((cats or {}).get("categories"), list):
             r.error(f"{L} 1: 単元（カテゴリ）の一覧が配列で返らない")
-    c.call("DELETE", "/sessions/current")  # 前の検査が残した進行中を片付ける
+    c.call("DELETE", "/sessions/current")
     st, cur, _ = c.call("GET", "/sessions/current")
     if r.status(f"{L} 1 進行中のテストの有無", st, 200) and "session" not in (cur or {}):
         r.error(f"{L} 1: 進行中の有無（session）が返らない")
 
-    # 2. 範囲（論点別）を選んで開始する
     size = min(3, len(detail["questions"]))
     if size < 2:
         r.error(f"{L}: 出題できる過去問が 1 問しかない論点なので、次の問題まで通せない")
@@ -1798,7 +1695,6 @@ def check_scenario_uc004(c: Client, r: Report, got: dict):
     if not r.status(f"{L} 2 論点別の演習を開始", st, 201, None if st == 201 else text[:200]):
         return
 
-    # 3. セッションを作って ID・範囲の名前・問題数を返す
     sid, total = (created or {}).get("id"), (created or {}).get("questionCount")
     if not sid or not isinstance(total, int) or not 0 < total <= size:
         r.error(f"{L} 3: ID と問題数が返らない（{json.dumps(created, ensure_ascii=False)[:120]}）")
@@ -1806,7 +1702,6 @@ def check_scenario_uc004(c: Client, r: Report, got: dict):
     if not (created or {}).get("scopeLabel"):
         r.error(f"{L} 3: 範囲の名前（scopeLabel）が返らない")
 
-    # 4. 未回答の最小 index の問題を、出題時の内容（正解と解説を除く）で返す
     st, cur, text = c.call("GET", f"/sessions/{sid}/current")
     if not r.status(f"{L} 4 現在の問題", st, 200, None if st == 200 else text[:200]):
         return
@@ -1816,7 +1711,6 @@ def check_scenario_uc004(c: Client, r: Report, got: dict):
     if '"answer"' in text or '"explanation"' in text:
         r.error(f"{L} 4: 出題中の応答に正解か解説が入っている（回答したあとに渡すこと）")
 
-    # 5. 画面が出す材料（問題文・選択肢・進捗）が応答にある
     if not q.get("text") or not isinstance(q.get("choices"), dict) or not q.get("choices"):
         r.error(f"{L} 5: 問題文か選択肢が無い")
         return
@@ -1826,13 +1720,11 @@ def check_scenario_uc004(c: Client, r: Report, got: dict):
             f"全体 {(cur.get('session') or {}).get('questionCount')}。0 / {total} のはず）"
         )
 
-    # 6. 選択肢を 1 つ選び、表示中の位置を添えて回答を送る
     picked = first_choice(q)
     st, ans, text = c.call("POST", f"/sessions/{sid}/answer", {"idx": q["idx"], "answer": picked})
     if not r.status(f"{L} 6 回答を送る", st, 200, None if st == 200 else text[:200]):
         return
 
-    # 7. 出題時の正解と比べた正誤と、問題ごとの解説を返す
     ans = ans if isinstance(ans, dict) else {}
     if not isinstance(ans.get("correct"), bool) or not ans.get("correctAnswer"):
         r.error(f"{L} 7: 正誤か正解の記号が返らない")
@@ -1846,13 +1738,11 @@ def check_scenario_uc004(c: Client, r: Report, got: dict):
     if ans.get("remaining") != total - 1:
         r.error(f"{L} 7: 残りの問数が {ans.get('remaining')}（{total - 1} のはず）")
 
-    # 8.「次の問題へ」で 4 に戻る（次の未回答の最小 index）
     st, cur, _ = c.call("GET", f"/sessions/{sid}/current")
     if r.status(f"{L} 8 次の問題", st, 200):
         if ((cur or {}).get("question") or {}).get("idx") != 1:
             r.error(f"{L} 8: 次の問題の index が {((cur or {}).get('question') or {}).get('idx')}（1 のはず）")
 
-    # 9. 未回答が無くなると締めが呼ばれ、正答数を集計してセッションを完了にする
     for _ in range(total + 1):
         st, cur, _ = c.call("GET", f"/sessions/{sid}/current")
         if st != 200:
@@ -1873,7 +1763,6 @@ def check_scenario_uc004(c: Client, r: Report, got: dict):
     if fin.get("total") != total:
         r.error(f"{L} 9: 締めの total が {fin.get('total')}（{total} のはず）")
 
-    # 事後条件: セッションが完了になり、正答数と 1 問ごとの正誤・選んだ選択肢が残る
     st, res, text = c.call("GET", f"/sessions/{sid}")
     if not r.status(f"{L} 事後条件 結果", st, 200, None if st == 200 else text[:200]):
         return
@@ -1905,7 +1794,6 @@ def check_scenario_uc008(c: Client, r: Report, got: dict, exam: str, db_name: st
         r.notes.append(f"{L}: ロードマップ型には公開回の模擬試験が無いので基本の流れは見ない（未検査）")
         return
 
-    # 1. 利用者が模擬試験の画面を開く。サーバは回ごとの問題数・自分の受験回数・最高正答数を返す
     st, data, _ = c.call("GET", "/exams")
     if not r.status(f"{L} 1 回ごとの一覧", st, 200):
         return
@@ -1920,9 +1808,6 @@ def check_scenario_uc008(c: Client, r: Report, got: dict, exam: str, db_name: st
     if "bestScore" not in before:
         r.error(f"{L} 1: 回の行に最高正答数（bestScore）が無い")
 
-    # 2. 画面は公開回の一覧とランダム構成の入口を出す（画面）
-    # 3. 利用者が受験を開始する。画面は制限時間が始まることを確認する（画面）
-    # 4. サーバは、その試験の設定値の問題数と制限時間でセッションを作る
     c.call("DELETE", "/sessions/current")
     st, created, text = c.call("POST", "/sessions", {"kind": "mock", "exam": before["exam"]})
     if not r.status(f"{L} 4 {before['exam']} の受験を開始", st, 201, None if st == 201 else text[:200]):
@@ -1939,9 +1824,6 @@ def check_scenario_uc008(c: Client, r: Report, got: dict, exam: str, db_name: st
             f"（{before['exam']} の過去問 {before['questions']} 問のはず）"
         )
 
-    # 5. 利用者が公開回を選んだとき、サーバはその回の過去問だけを問番号の昇順で出題する
-    # 6. ランダム構成（分野比率に寄せた設定値の問題数・並びを毎回同じにしない）は REQ の検査が見る
-    # 7. 画面は残り時間を数えながら出題し、1 問ごとの正誤と解説は出さずに次の問題へ送る
     numbers: list[int] = []
     for i in range(2):
         st, cur, _ = c.call("GET", f"/sessions/{sid}/current")
@@ -1966,7 +1848,6 @@ def check_scenario_uc008(c: Client, r: Report, got: dict, exam: str, db_name: st
     if len(numbers) == 2 and numbers[0] >= numbers[1]:
         r.error(f"{L} 5: 公開回が問番号の昇順でない（問{numbers[0]} → 問{numbers[1]}）")
 
-    # 8. 残り時間が 0 になると、画面は自動で締める（時間の経過は待てないので開始時刻を epoch に戻す）
     try:
         d1(exam, db_name, f"UPDATE sessions SET started_at = 0 WHERE id = '{sid}'")
     except Exception as ex:
@@ -1983,7 +1864,6 @@ def check_scenario_uc008(c: Client, r: Report, got: dict, exam: str, db_name: st
     if not r.status(f"{L} 8 締める", st, 200, None if st == 200 else text[:200]):
         return
 
-    # 9. サーバは総合と分野別の正答率を集計し、合否の目安と、公式スコアと一致しない旨を返す
     st, res, text = c.call("GET", f"/sessions/{sid}", None)
     if not r.status(f"{L} 9 結果", st, 200, None if st == 200 else text[:200]):
         return
@@ -2005,8 +1885,6 @@ def check_scenario_uc008(c: Client, r: Report, got: dict, exam: str, db_name: st
     if not res.get("approximation"):
         r.error(f"{L} 9: 公式スコアと一致しない旨（approximation）が返らない")
 
-    # 10. 画面は合否の目安・分野別の正答率・断り書きを出す（9 の応答で描く。描画は check_render.tsx）
-    # 11. 画面は間違えた問題を一覧し、問題ごとの解説とその論点への導線を出す（その材料）
     items = res.get("items") or []
     if len(items) != created["questionCount"]:
         r.error(f"{L} 11: 1 問ごとの記録が {len(items)} 件（{created['questionCount']} 件のはず）")
@@ -2014,7 +1892,6 @@ def check_scenario_uc008(c: Client, r: Report, got: dict, exam: str, db_name: st
         if items and key not in items[0]:
             r.error(f"{L} 11: 1 問ごとの記録に {key} が無い（誤答の一覧と論点への導線が出せない）")
 
-    # 事後条件: 履歴と結果から見返せる。回ごとの受験回数と最高正答数が一覧に反映される
     st, hist, _ = c.call("GET", "/sessions")
     if r.status(f"{L} 事後条件 履歴", st, 200):
         if not any(s["id"] == sid for s in ((hist or {}).get("sessions") or [])):
@@ -2049,7 +1926,6 @@ def check_scenario_uc006_007(c: Client, r: Report, got: dict, exam: str, db_name
         return
     topic_id = detail["topic"]["id"]
 
-    # 前提: 進行中のテストを 1 つ作り、1 問だけ答えて回答の途中にする
     c.call("DELETE", "/sessions/current")
     size = min(3, len(detail["questions"]))
     if size < 2:
@@ -2072,11 +1948,6 @@ def check_scenario_uc006_007(c: Client, r: Report, got: dict, exam: str, db_name
     if not r.status(f"{L} の前提 1 問だけ答える", st, 200):
         return
 
-    # 1. 利用者が回答の途中で「中断してホームへ」を押す。画面はそこまでの回答を残したまま出題を離れる
-    #    （画面の操作。API は呼ばず、そこまでの回答は残る）
-    # 2. 利用者がホームを開く。画面は進行中のテストがあればその案内を出し、再開の画面へ進める
-    # 3. 利用者が練習テストの画面を開く。サーバは進行中のセッションと回答済みの問数を返す
-    #    （2 の案内も 3 と同じ進行中の有無から出るので、ここで両方の材料を見る）
     st, data, _ = c.call("GET", "/sessions/current")
     if not r.status(f"{L} 2・3 進行中のセッション", st, 200):
         return
@@ -2086,8 +1957,6 @@ def check_scenario_uc006_007(c: Client, r: Report, got: dict, exam: str, db_name
     if session.get("answered") != 1:
         r.error(f"{L} 1・3: 回答済みの問数が {session.get('answered')}（中断しても残るので 1 のはず）")
 
-    # 4. 画面は進行中のテストと回答済みの問数を知らせ、「再開する」で出題の画面へ戻す
-    #    （続きは未回答の最小 index から出る）
     st, cur, _ = c.call("GET", f"/sessions/{sid}/current")
     if r.status(f"{L} 4 再開", st, 200):
         if ((cur or {}).get("question") or {}).get("idx") != 1:
@@ -2096,8 +1965,6 @@ def check_scenario_uc006_007(c: Client, r: Report, got: dict, exam: str, db_name
                 "（未回答の最小の 1 のはず）"
             )
 
-    # 5. 利用者が「破棄する」を押す。画面は回答済みの問数を示して確認する（画面）
-    # 6. サーバは進行中のセッションを消す（そのセッションの回答も一緒に消える）
     st, _, _ = c.call("DELETE", "/sessions/current")
     r.status(f"{L} 6 破棄", st, 200)
     st, cur, _ = c.call("GET", "/sessions/current")
@@ -2110,7 +1977,6 @@ def check_scenario_uc006_007(c: Client, r: Report, got: dict, exam: str, db_name
     except Exception as ex:
         r.warn(f"{L} 6: 破棄したセッションの回答を D1 で数えられなかった: {str(ex)[:80]}")
 
-    # 7. 利用者が履歴の画面を開く。サーバは自分の完了したセッションだけを新しい順に返す
     st, hist, _ = c.call("GET", "/sessions")
     if not r.status(f"{L} 7 履歴", st, 200):
         return
@@ -2128,7 +1994,6 @@ def check_scenario_uc006_007(c: Client, r: Report, got: dict, exam: str, db_name
     if back:
         r.error(f"{L} 7: 履歴が新しい順でない（{back[:3]} 件目で新しくなる）")
 
-    # 8. 画面は種別・範囲・正答率・日時を一覧し、結果の画面へ進める
     if not rows:
         r.error(f"{L} 8: 完了したセッションが 1 件も無く、一覧と結果への導線を確かめられない")
     else:
@@ -2139,8 +2004,6 @@ def check_scenario_uc006_007(c: Client, r: Report, got: dict, exam: str, db_name
         st, _, text = c.call("GET", f"/sessions/{row['id']}")
         r.status(f"{L} 8 履歴から結果へ", st, 200, None if st == 200 else text[:200])
 
-    # 事後条件: 破棄したセッションは進行中として残らず、履歴にも出ない（6・7）。
-    #           再開は未回答の最小 index から（4）
     st, cur, _ = c.call("GET", "/sessions/current")
     if r.status(f"{L} 事後条件 破棄後の進行中の有無", st, 200):
         if "session" not in (cur or {}):
@@ -2152,15 +2015,12 @@ def check_scenario_uc006_007(c: Client, r: Report, got: dict, exam: str, db_name
     )
 
 
-# 横断の決まり（BR-028 同一内容）の検査。UC のシナリオではないので @scenario は付けない
 def check_same_content_questions(c: Client, r: Report, got: dict, exam: str, db_name: str):
     """同一内容の過去問を全問残したまま、学習側の出題では 1 問にまとめ、公開回の通し受験では畳まない。"""
     L = "横断の決まり BR-028"
     sys.path.insert(0, str(Path(__file__).parent)); from targets import target as _target
     roadmap = bool(_target(exam).get("roadmap"))
 
-    # 1. 投入の前の門（同一内容で正解が割れていないか）は scripts/check_seed.py の担当
-    # 2. 投入は同一内容を 1 問も畳まずに入れる
     rows = d1(
         exam, db_name,
         "SELECT COUNT(*) AS all_q,"
@@ -2183,7 +2043,6 @@ def check_same_content_questions(c: Client, r: Report, got: dict, exam: str, db_
             "（同一内容の組があるのに全問残っていない）"
         )
 
-    # 3. 範囲を絞った演習では同一内容を 1 問にまとめる（代表に同一内容の件数が付く）
     topics = (got.get("/topics?limit=500") or {}).get("topics") or []
     detail = got.get("topic_detail")
     pick = detail if detail and any(q["timesAsked"] > 1 for q in (detail.get("questions") or [])) else None
@@ -2230,7 +2089,6 @@ def check_same_content_questions(c: Client, r: Report, got: dict, exam: str, db_
         if dupes:
             r.error(f"{L} 3: 1 回の出題に同じ内容の問題が 2 度出ている {len(dupes)} 件: {dupes[0][:40]}…")
 
-        # 4. 同じ内容が何回出題されたかと、代表以外の出典が問題に付く
         hit = next((squeeze(q["text"]) for q in folded if squeeze(q["text"]) in marks), None)
         if hit is None:
             r.warn(f"{L} 4: 同一内容の代表が今回の出題に入らず未検査")
@@ -2245,7 +2103,6 @@ def check_same_content_questions(c: Client, r: Report, got: dict, exam: str, db_
                 )
         c.call("DELETE", "/sessions/current")
 
-    # 5. 公開回の通し受験は同一内容をまとめず、原本どおりに出す
     exams = (got.get("/exams") or {}).get("exams") or []
     if roadmap or not exams:
         r.warn(f"{L} 5: 公開回の通し受験が無い対象なので未検査")
@@ -2271,16 +2128,13 @@ def check_same_content_questions(c: Client, r: Report, got: dict, exam: str, db_
 def check_scenario_uc010(c: Client, r: Report, exam: str, db_name: str):
     """種類・本文・直前に開いていた画面を送ると、未処理で保存され、受け付けた印だけが返る。"""
     L = "UC-010"
-    # 1〜4. 直前に開いていた画面を端末に覚えて添え先として示すのは画面側（check_render.tsx）
     d1(exam, db_name, "DELETE FROM feedback WHERE body LIKE 'apicheck scenario %'")
     marker = f"apicheck scenario {uuid.uuid4()}"
 
-    # 5〜6. 種類を 1 つ選び、本文（2,000 字以内）と添え先（パス・論点 ID）を送る
     st, data, text = c.call("POST", "/feedback", {"body": marker, "kind": "improve", "page": "/topics/1", "topicId": 1})
     if not r.status(f"{L} 6 フィードバックを送る", st, 201, None if st == 201 else text[:200]):
         return
 
-    # 7. 本文・種類・添え先を利用者に紐づけて未処理で残し、受け付けたことだけを返す（その場の応答は返さない）
     fid = (data or {}).get("id")
     if not isinstance(fid, str) or not fid:
         r.error(f"{L} 7: 受け付けた印（id）が返らない")
@@ -2299,19 +2153,13 @@ def check_scenario_uc010(c: Client, r: Report, exam: str, db_name: str):
             r.error(f"{L} 7: 保存された種類が送った種類と違う（{row.get('kind')!r}）")
         if row.get("page") != "/topics/1" or row.get("topic_id") != 1:
             r.error(f"{L} 7: 保存された画面（パス・論点 ID）が送った値と違う")
-        # 事後条件: 未処理の状態で溜まり、開発側が取り出して改善に回せる
         if row.get("status") != "new":
             r.error(f"{L} 事後条件: 状態が未処理（new）でない（{row.get('status')!r}）")
-    # 8. 受付文と導線を出し本文を残さないのは画面（check_render.tsx）
     d1(exam, db_name, f"DELETE FROM feedback WHERE id = '{fid}'")
     r.notes.append(f"{L} の基本の流れ: 種類・本文・添え先を送信 → 未処理で保存 → 受け付けた印だけが返る")
 
 
 # @scenario UC-017
-# UC-017「学びとまなびばの要求の受け口を一様に守る」の主シナリオのうち、学び側の受け口を見る
-# （まなびばの側は scripts/check_portal_api.py が同じ流儀で見る）。下の番号はこの検査の順で、
-# UC-017 の step 4（どの応答にもヘッダ）→ step 1・3（本人の確定）→ step 2（本文の検証）→
-# step 6（断りの形）に当たる。
 def check_scenario_uc017(c: Client, r: Report, got: dict):
     """セキュリティヘッダ → Bearer トークンで本人を確定 → 本文の検証 → 本人でない呼び出しは断る。"""
     L = "UC-017"
@@ -2331,21 +2179,16 @@ def check_scenario_uc017(c: Client, r: Report, got: dict):
             elif value is not None and got_value != value:
                 r.error(f"{L}: {label} のヘッダ {name} が {got_value!r}（{value!r} のはず）")
 
-    # 1. 学び側の全応答にセキュリティヘッダが載る
     st, _, _ = c.call("GET", "/health", token=None)
     if r.status(f"{L} 1 公開の経路", st, 200):
         headers_on("公開の経路の応答")
 
-    # 2. まなびばの応答は scripts/check_portal_api.py の担当（別のサーバ）
-    # 3. 保護された API を Bearer トークン付きで呼ぶ → 本人を確定してから処理に進む
     st, me, _ = c.call("GET", "/me")
     if r.status(f"{L} 3 トークン付きの呼び出し", st, 200):
         if not ((me or {}).get("user") or {}).get("id"):
             r.error(f"{L} 3: 本人（user）が応答に無い（本人を確定していない）")
         headers_on("認証の要る経路の応答")
 
-    # 4. まなびばの Cookie の経路は scripts/check_portal_api.py の担当
-    # 5. POST の本文をスキーマで検証し、通った値だけを使う
     detail = got.get("drill_detail")
     if not detail:
         r.error(f"{L} 5: 出題できる論点が取れなかったので本文の検証を通せない")
@@ -2359,7 +2202,6 @@ def check_scenario_uc017(c: Client, r: Report, got: dict):
                 r.error(f"{L} 5: 送った問題数が使われていない（{(created or {}).get('questionCount')}）")
         c.call("DELETE", "/sessions/current")
 
-    # 事後条件: 本人として呼ばれたときだけ処理され、失敗はステータスと日本語の {error} で返る
     st, data, _ = c.call("GET", "/me", token=None)
     if r.status(f"{L} 事後条件 本人でない呼び出し", st, 401, data):
         r.error_body(f"{L} 事後条件 401 の本文", data)
@@ -2373,21 +2215,16 @@ def check_scenario_uc015(c: Client, r: Report, exam: str, db_name: str):
     L = "UC-015"
     sys.path.insert(0, str(Path(__file__).parent)); from targets import target as _target
 
-    # 1. 学び側の死活確認を認証なしで叩く
     st, data, _ = c.call("GET", "/health", token=None)
     if r.status(f"{L} 1 学び側の死活確認", st, 200) and data != {"ok": True}:
         r.error(f"{L} 1: 本文が {{ok: true}} でない（{json.dumps(data, ensure_ascii=False)[:60]}）")
 
-    # 2. まなびばの死活確認は scripts/check_portal_api.py の担当
-    # 3. 本番のトークンの秘密は scripts/check_sso_prod.sh の担当（ローカルは開発用の既定値）
-    # 4. データの保存先（学びごとの D1）をスキーマの表として読み書きする
     for table in ("users", "topics", "past_questions", "sessions", "feedback"):
         try:
             d1(exam, db_name, f"SELECT COUNT(*) AS n FROM {table}")
         except Exception as ex:
             r.error(f"{L} 4: 学びごとの D1 の {table} を引けない: {str(ex)[:80]}")
 
-    # 5. 対象の名前と設定は登録簿の 1 か所から解決する
     t = _target(exam)
     want_size, want_sec = t.get("mockSize"), (t.get("mockMinutes") or 0) * 60
     if not want_size or not want_sec:
@@ -2402,9 +2239,6 @@ def check_scenario_uc015(c: Client, r: Report, exam: str, db_name: str):
                 f"登録簿の {want_size} 問 / {want_sec} 秒と違う"
             )
 
-    # 6. seed の門（回ごとの問題数）は scripts/check_seed.py の担当
-    # 7. 本番の秘密の一覧は scripts/check_sso_prod.sh の担当（本番には当てない）
-    # 事後条件: 死活確認は認証なしで通り、他の API は同じ条件で 401
     st, data, _ = c.call("GET", "/me", token=None)
     r.status(f"{L} 事後条件 死活確認以外は認証なしで 401", st, 401, data)
     r.notes.append(f"{L} の基本の流れ: 死活確認 → 学びごとの D1 の 5 表 → 対象の設定は登録簿と一致")
@@ -2429,7 +2263,6 @@ def main() -> int:
         return 1
 
     try:
-        # 偽物が発行するコードの宛て先は、学び側の配備が認証の形で答える受け持つ学び（getAuthConfig の app）
         _, config, _ = c.call("GET", "/auth/config", token=None)
         sso = SsoFake(str((config or {}).get("app") or args.exam))
     except OSError as ex:
@@ -2459,8 +2292,6 @@ def main() -> int:
     check_exam_attempts(c, r, got, args.exam, other)
     check_security_headers(c, r)
     check_feedback(c, r, args.exam, db_name)
-    # UC の基本の流れの写し。ここまでの検査が作った進行中のセッションと feedback の行を
-    # 片付けたあと（＝素の状態）に回すので、最後に置く。
     check_scenario_uc004(c, r, got)
     check_scenario_uc008(c, r, got, args.exam, db_name)
     check_scenario_uc006_007(c, r, got, args.exam, db_name)
@@ -2469,7 +2300,6 @@ def main() -> int:
     check_scenario_uc017(c, r, got)
     check_scenario_uc015(c, r, args.exam, db_name)
 
-    # --- 結果 -------------------------------------------------------------
     print(f"{args.base}  試験『{args.exam}』  D1『{db_name}』")
     print(f"  保護経路 {len(PROTECTED)} 本 × 未認証3通り = {len(PROTECTED) * 3} 回の認証境界")
     for n in r.notes:
