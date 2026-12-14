@@ -1,12 +1,3 @@
-/**
- * まなびばの app（`portal/src/index.ts` の default export）に実例を渡す前提の部品。
- *
- * 実例ごとに portalWorld() で空のまなびばの D1（portal/migrations を当てたメモリの SQLite）を作り、
- * アカウント・権限・セッションの行を前提の値で置く（パスワードの持ち方は tests/portal の土台と同じく hashPassword）。
- * 実例の要求は `world.request` で渡す。重なった別の求めが先に書き込む前提は `world.beforeFirstWrite` で作る:
- * 実例の要求が最初の書き込みの文に達したところで止め、別の求め（`world.other`。止めない口）を先に済ませてから進める。
- */
-
 import portal from '../../../portal/src/index'
 import { hashPassword } from '../../../src/server/lib/auth'
 import { portalD1, sqliteOf, type DatabaseSync } from '../../../tests/portal/repay_UC-014_sqlite_d1'
@@ -15,11 +6,8 @@ import type { Answer, ExampleLine } from './protocol'
 
 export type PortalEnv = Parameters<typeof portal.request>[2]
 
-/** _shared/components.yaml の authSchemes.session の Cookie 名。 */
 export const SESSION_COOKIE = 'mb_session'
-/** 配備の共有秘密（authSchemes.sharedSecret の値）。 */
 export const SHARED_SECRET = 'contract-adapter-shared'
-/** 秒でもミリ秒でもまだ切れていない期限。 */
 const FAR_FUTURE = 4_100_000_000_000
 const WRITE = /^\s*(insert|update|delete|replace)\b/i
 
@@ -35,23 +23,16 @@ export type AccountSpec = {
 
 export type PortalWorld = {
   db: DatabaseSync
-  /** 実例の要求を渡す口（書き込みの前に差し込みを置ける）。 */
   request: (path: string, init?: RequestInit) => Promise<Response>
-  /** 差し込みを置かない口（重なった別の求めを渡す）。 */
   other: (path: string, init?: RequestInit) => Promise<Response>
   account: (spec: AccountSpec) => Promise<void>
-  /** 期限の切れていないセッションを置き、Cookie の値を返す。 */
   session: (accountId: string) => string
   cookie: (value: string) => Record<string, string>
-  /** 実例の要求が最初の書き込みの文に達したとき、1 度だけ body を済ませてから進める。 */
   beforeFirstWrite: (body: () => Promise<unknown>) => void
-  /** 実例を境界から叩いて答えに読む。sessionId を渡すとその Cookie を付ける（本人を持たない前提の実例には付けない）。 */
   send: (line: ExampleLine, sessionId: string | null, options?: PieceOptions) => Promise<Answer>
-  /** fetch と同じ形で、まなびばを手元の偽の相手として呼ぶ（学び側の外への口をここへ向ける）。 */
   asFetch: typeof globalThis.fetch
 }
 
-/** 書き込みの文の前に 1 度だけ前提を済ませる D1 の包み。まなびばの app が使う口（prepare・batch）だけを持つ。 */
 class HookedD1 {
   hook: ((sql: string) => Promise<void>) | null = null
   constructor(readonly inner: D1Database) {}
@@ -91,10 +72,6 @@ class HookedD1 {
   }
 }
 
-/**
- * 実例 1 件のまなびばの配備を作る。
- * @implements REQ-570
- */
 export async function portalWorld(extraEnv: Record<string, unknown> = {}): Promise<PortalWorld> {
   const d1 = await portalD1()
   const db = sqliteOf(d1)

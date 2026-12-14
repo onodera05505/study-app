@@ -5,16 +5,9 @@ import { getLastPage } from '../lib/lastPage'
 import { getFeedbackDraft, setFeedbackDraft } from '../lib/feedbackDraft'
 import { withoutStorage } from '../lib/storage'
 
-/** フィードバック（要件 §5.5-4）。自由記述を送る。送った本人には受付の文だけ返す。
- *  その場で AI は応答しない（溜めて開発側が改善フェーズで読む）。 */
-// @implements REQ-151, REQ-153
 export function Feedback() {
-  // 添え先が読めなければ覚えていない扱いにし、送ることは止めない
-  // @implements REQ-242
   const last = withoutStorage(getLastPage, null)
-  // 途中の入力は遷移しても消さない（警告ではなく下書きの保持で応える。受け付けられたら消す）
   const [text, setText] = useState(() => readDraft())
-  // 種類（良かった／改善の提案／その他）。どれか 1 つを選んでから送る
   const [kind, setKind] = useState<'good' | 'improve' | 'other' | ''>('')
   const [attach, setAttach] = useState(!!last)
   const [busy, setBusy] = useState(false)
@@ -25,8 +18,6 @@ export function Feedback() {
     writeDraft(text)
   }, [text])
 
-  // 送信中に画面を離れても送信は取り消さない。受け付けられれば下書きを消し、拒まれるか届かなければ下書きを残す
-  // @implements REQ-155, REQ-156, REQ-157, REQ-349, BR-014
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (busy) return
@@ -53,7 +44,6 @@ export function Feedback() {
     }
   }
 
-  // @implements REQ-158
   if (done) {
     return (
       <>
@@ -118,7 +108,6 @@ export function Feedback() {
           />
           <small className="muted">{text.length} / 2,000</small>
         </label>
-        {/* @implements REQ-151, REQ-152, BR-012 */}
         {last && (
           <label className="feedback-attach">
             <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} />{' '}
@@ -127,7 +116,6 @@ export function Feedback() {
         )}
         {error && <p className="error">{error}</p>}
         <div className="btn-row">
-          {/* @implements REQ-154 */}
           <button type="submit" className="btn btn-primary" disabled={busy || text.trim() === '' || kind === ''}>
             {busy ? '送信中…' : '送信する'}
           </button>
@@ -143,11 +131,9 @@ const KINDS = [
   { value: 'other' as const, label: 'その他' },
 ]
 
-/** 下書きを読む。端末の記憶が使えなければ下書きが無い扱いにする。 */
 function readDraft(): string {
   return withoutStorage(getFeedbackDraft, '')
 }
-/** 下書きを置く・捨てる。端末の記憶が使えなければ保持しないだけにする。 */
 function writeDraft(v: string) {
   withoutStorage(() => setFeedbackDraft(v), '')
 }

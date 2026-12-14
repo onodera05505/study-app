@@ -1,19 +1,3 @@
-/**
- * UC-010 の端末の記憶の受け持ち（setLastPage・annotateLastPage・readLastPage・saveFeedbackDraft・readFeedbackDraft）。
- * `http` の操作（submitFeedback）は handlers/UC-010.ts が持つ。
- * 入口は `src/client/lib/` の export（save… は set…、read… は get…）。実例ごとに端末の記憶の代わりを新しく置く（kit/tc.ts）。
- * 応答は契約どおり「書いた・足したあとに読む」値（getLastPage・getFeedbackDraft）。
- * 前提:
- * - setLastPage.unavailable・saveFeedbackDraft.unavailable: 端末の記憶に書けない。
- * - annotateLastPage.okTopic: 論点の画面（setLastPage の実例の添え先）を覚えた端末。okQuestion: 問題の画面
- *   （submitFeedback の okWithQuestion の添え先の場所）を覚えた端末。noRecord: 添え先を覚えていない端末。
- *   unavailable: 添え先を覚えたあと、端末の記憶が読めず書けない。
- * - readLastPage.ok: 論点の画面を覚え、その論点を足した端末。okTopicThenQuestion: さらにその画面で問題を読み終えて足した端末。
- *   none: 覚えていない端末。broken: 覚えた値が壊れている端末。unavailable: 端末の記憶が読めない。
- * - saveFeedbackDraft.cleared: 下書きがある端末で空の本文を渡す。
- * - readFeedbackDraft.ok: 下書きがある端末。none: 下書きの無い端末。unavailable: 端末の記憶が読めない。
- */
-
 import { answerFrom, deviceWorld } from '../kit/tc'
 import { defineHandler, type ExampleLine } from '../kit/protocol'
 
@@ -27,9 +11,6 @@ const DRAFT = '単位「LTV」の 1÷解約率のところが分かりにく'
 
 const requested = <T>(line: ExampleLine) => line.request as T
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-010',
   operations: {

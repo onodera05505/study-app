@@ -1,16 +1,3 @@
-/**
- * UC-020 の受け持ち（書き手の束の門 checkRoadmapBundle ＝ `python3 scripts/check_roadmap_bundle.py --data <学びの置き場> --bundle <束の名前>`）。
- * 引数は request の各欄と同じ名前（kit/td.ts の argsOf）。道具は実例ごとの影の根（登録簿だけを写す。kit/tb.ts の inShadow）を
- * 作業ディレクトリにして回す。応答は標準出力の最後の行の JSON（kit/td.ts の answerOf。止める理由ありの 1 も応答）。
- *
- * 前提（例の名前と契約の errors の when から）:
- * - pass（itc の bundle_01）: ロードマップの論点 8 つを束 bundle_01 に割り当て、教材 8 つと確認問題 16 問（論点ごとに 2 問）を置く。
- *   本文は実例ごとに重ならない漢字の並びで作り、止める理由にも警告にも当たらない（正解の選択肢と教材は 14 字続けて一致しない）
- * - badArguments: 同じ学びを置き、束の名前を渡さない
- * - unknownLearning（zzz）・notRoadmap（ip）: 同じ形の学びを置き、束の教材は途中で途切れている（確かめれば止まる）
- * - noAssignment（itc の bundle_99）・notRoadmapBeforeNoAssignment（ip の bundle_99）: 学びはあり、bundle_99 の割り当てが無い
- */
-
 import { defineHandler, Unanswerable } from '../kit/protocol'
 import { inShadow, kanjiSource, keyOf, runScript, writeJson } from '../kit/tb'
 import { answerOf, argsOf } from '../kit/td'
@@ -18,10 +5,6 @@ import type { Shadow } from '../kit/tool'
 
 const LABELS = ['ア', 'イ', 'ウ', 'エ'] as const
 
-/**
- * data/<key> に、論点 count 個を束 bundle_01 に割り当てた学びを置く。brokenMaterials なら束の教材を途中で途切れさせる。
- * @implements REQ-570
- */
 async function writeBundleLearning(shadow: Shadow, key: string, count: number, brokenMaterials: boolean): Promise<void> {
   const k = kanjiSource()
   const terms = Array.from({ length: count }, () => k(4))
@@ -69,9 +52,6 @@ const PRECONDITIONS: Record<string, (shadow: Shadow, key: string) => Promise<voi
   notRoadmapBeforeNoAssignment: (shadow, key) => writeBundleLearning(shadow, key, 2, false),
 }
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-020',
   parallel: true,

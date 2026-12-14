@@ -1,23 +1,3 @@
-/**
- * 道具を回す操作（UC-027・UC-030・UC-032 の inbound）の受け持ちが共有する部品。kit/tool.ts の上に、次の 3 つを足す。
- *
- * - projectShadow: リポジトリが追跡する物（git の索引の並び）だけで、リポジトリと同じ並びの影の根を実例ごとに作る。
- *   書きうる場所（scripts・src・portal と、前提として名指した学びの置き場・fixture）は、その下の追跡するファイルの写し
- *   （APFS では複製の印だけを作る写し）、それ以外の追跡する最上位の物は元の場所へのリンクにする。`data` と `tests` は
- *   ディレクトリを作り、`data` の名指していない学びだけをリンクにする。追跡しない物は影の根に置かない（共有の置き場の検査と
- *   同じく、リポジトリが追跡する物と宣言した依存だけで回る）。宣言した依存（node_modules・原本 harness）は元へのリンク。
- *   git を指定した影の根は git の作業ツリーで、索引にはリポジトリの索引の並びを入れる（追跡を確かめる道具が、リポジトリと同じ答えを得る）。
- * - 外の世界の偽物: 配備の道具（wrangler）を、影の根の node_modules（固定した版の位置）・PATH・npx の先の 3 か所で偽物にする。
- *   偽物は保存先を本番（`--remote`）と手元（付けないとき）の 2 つの SQLite で受け、構造の変更の確かめ・問い合わせ・投入を
- *   本物と同じ形で返す。curl は外へ出さない。子の環境は親の環境を引き継ぎ（外への通信を見張る変数を捨てない）、
- *   PATH の先頭と保存先の置き場と、効かない資格情報だけを足す（REQ-569）。
- * - answerOf: 道具を回した結果を答えに読む。断りの名前は kit/tool.ts の toolErrorCode（CLAUDE.md の「操作 → 入口」の読み方）、
- *   応答は標準出力の全体か最後の空でない行の JSON をそのまま使い、契約が exitCode を持つのでプロセスの終了の状態を添える
- *   （JSON が exitCode を持てばそちらを使う）。契約が応答として認める 0 でない終了の状態は、道具がその結果を標準出力に
- *   出したときだけ応答と読む（標準出力が空なら結果を出していない）。それ以外の名前の無い止まりは kit/tool.ts の unnamedStop の答え。
- *   Python の Traceback を残して止まった（名前の無い例外）ときは Unanswerable を投げる。
- */
-
 import { spawnSync } from 'node:child_process'
 import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
@@ -27,14 +7,10 @@ import { join } from 'node:path'
 import { Unanswerable, type Answer, type ExampleLine } from './protocol'
 import { REPO_ROOT, fakeCommands, runTool, shadowRoot, toolErrorCode, unnamedStop, type Shadow, type ToolRun } from './tool'
 
-/** 書きうるので必ず写す最上位の置き場。 */
 const ALWAYS_COPIED = ['scripts', 'src', 'portal']
-/** 影の根の中に作り直す最上位の置き場（data は学びごとに、tests は前提として名指した物だけ）。 */
 const REBUILT = new Set(['data', 'tests'])
-/** 宣言した依存のうち、元へのリンクにする置き場（原本 harness。node_modules は layNodeModules が組む）。 */
 const PROVIDED_LINKED = ['.harness']
 
-/** git を、手元の git の設定を読まずに回す。 */
 function git(cwd: string, args: string[], input?: string): string {
   const r = spawnSync('git', args, {
     cwd,
@@ -48,31 +24,23 @@ function git(cwd: string, args: string[], input?: string): string {
 }
 
 let trackedCache: string[] | null = null
-/** リポジトリが追跡するパス（git の索引の並び。根からの相対）。 */
 function trackedPaths(): string[] {
   trackedCache ??= git(REPO_ROOT, ['ls-files', '-z']).split('\0').filter(Boolean)
   return trackedCache
 }
 
-/** rel（根からの相対）の下の、リポジトリが追跡するパス。rel がファイルならそれ自身。 */
 const trackedUnder = (rel: string) => trackedPaths().filter((p) => p === rel || p.startsWith(`${rel}/`))
 
-/** リポジトリが追跡する最上位の名前。 */
 const trackedTop = () => [...new Set(trackedPaths().map((p) => p.split('/')[0]))]
 
 let untrackedCache: string[] | null = null
-/** 手元にあってリポジトリが追跡しないパス（git が無視する物も含む。追跡しない置き場は 1 つにまとめた、末尾が / の名前）。
- *  写すときに、追跡しない物を含まない置き場を見分けるのにだけ使う。 */
 function untrackedPaths(): string[] {
   untrackedCache ??= git(REPO_ROOT, ['ls-files', '-o', '-z', '--directory']).split('\0').filter(Boolean)
   return untrackedCache
 }
 
-/** rel の下の直下の名前（rel/<名前>/… の <名前>）。 */
 const childrenOf = (paths: string[], rel: string) => [...new Set(paths.filter((p) => p.startsWith(`${rel}/`)).map((p) => p.slice(rel.length + 1).split('/')[0]).filter(Boolean))]
 
-/** 写しの組（リポジトリの中の元 → 影の根の中の先）を、1 つの Python で写す。APFS では元ごと 1 回の複製（clonefile。
- *  ディレクトリは丸ごと、リンクはリンクのまま）、複製できない置き場ではその場で写す（shutil）。 */
 const CLONE_PAIRS = String.raw`
 import ctypes, json, os, shutil, sys
 pairs = json.load(sys.stdin)
@@ -98,10 +66,6 @@ async function clonePairs(pairs: Array<[string, string]>): Promise<void> {
   if (r.status !== 0) throw new Unanswerable(`前提の写しを作れない: ${(r.stderr ?? '').trim().slice(0, 200)}`)
 }
 
-/**
- * リポジトリの from（根からの相対）の下の追跡するファイルだけを、影の根の to（根からの相対）の下へ同じ並びで写す組を挙げる。
- * 追跡しない物を含まない直下の物は丸ごと 1 組にし、含む物だけを 1 段ずつ下りて分ける。
- */
 function trackedPairs(root: string, from: string, to: string = from): Array<[string, string]> {
   const files = trackedUnder(from)
   if (files.length === 0) throw new Unanswerable(`前提の写しの元をリポジトリが追跡していない: ${from}`)
@@ -112,33 +76,23 @@ function trackedPairs(root: string, from: string, to: string = from): Array<[str
   )
 }
 
-/** from の下の追跡するファイルだけを、影の根の to の下へ写す。 */
 const copyTracked = (root: string, from: string, to: string = from) => clonePairs(trackedPairs(root, from, to))
 
-/** root を git の作業ツリーにし、索引にリポジトリの索引の並び（パス・種類・中身の名前）をそのまま入れる。 */
 function trackLikeRepository(root: string): void {
   git(root, ['init', '-q'])
   git(root, ['update-index', '-z', '--index-info'], git(REPO_ROOT, ['ls-files', '-s', '-z']))
 }
 
 export type ProjectShadow = Shadow & {
-  /** 影の根を cwd にし、偽物を PATH に入れた環境。 */
   env: NodeJS.ProcessEnv
-  /** 手元の保存先と本番の保存先（偽物が受ける SQLite）。 */
   localDb: string
   remoteDb: string
-  /** 影の根を cwd にして道具を回す（scripts/ の道具は影の根の写しを使う）。 */
   run: (command: string[], timeoutMs?: number) => Promise<ToolRun>
-  /** 学びの置き場を、リポジトリの学び from の写しとして to（`data/<名前>`）に置く。 */
   learning: (from: string, to?: string) => Promise<void>
   readJson: (rel: string) => Promise<any>
   writeJson: (rel: string, value: unknown) => Promise<void>
 }
 
-/**
- * 実例 1 件の影の根を作る。learnings は写す学び（リポジトリの data/<key> を data/<key> に）、copy は写すリポジトリの相対パス
- * （tests/fixtures/... など。親はディレクトリを作る）。git は影の根を git の作業ツリーにする（上の説明）。
- */
 export async function projectShadow(options: { learnings?: string[]; copy?: string[]; git?: boolean } = {}): Promise<ProjectShadow> {
   const shadow = await shadowRoot()
   const root = shadow.root
@@ -179,7 +133,6 @@ export async function projectShadow(options: { learnings?: string[]; copy?: stri
       npx: npxBody(fake),
       curl: `echo "契約の実例の確かめでは外へ出ない（curl $*）" >&2\nexit 7`,
     })
-    // npm run が PATH に足すリポジトリの node_modules/.bin（本物の wrangler がある）を外す
     const repoBin = join(REPO_ROOT, 'node_modules', '.bin')
     const env: NodeJS.ProcessEnv = {
       ...base,
@@ -217,7 +170,6 @@ export async function projectShadow(options: { learnings?: string[]; copy?: stri
   }
 }
 
-/** 学びの置き場を、リポジトリが追跡するその学びのファイルの写しとして置く（追跡しない物は写さない。投入は組み立てで書き出す）。 */
 async function cloneLearning(root: string, from: string, to: string): Promise<void> {
   if (trackedUnder(`data/${from}`).length === 0) throw new Unanswerable(`前提の学びの置き場がリポジトリに無い: data/${from}`)
   const target = join(root, 'data', to)
@@ -226,7 +178,6 @@ async function cloneLearning(root: string, from: string, to: string): Promise<vo
   await copyTracked(root, `data/${from}`, `data/${to}`)
 }
 
-/** 影の根の node_modules。中身は元へのリンクで、wrangler だけを固定した版の位置に置いた偽物にする。 */
 async function layNodeModules(root: string): Promise<void> {
   const real = join(REPO_ROOT, 'node_modules')
   if (!existsSync(real)) return
@@ -252,7 +203,6 @@ async function layNodeModules(root: string): Promise<void> {
   await symlink(join(pkg, 'bin', 'wrangler'), join(bin, 'wrangler2'))
 }
 
-/** 偽の npx。今いる場所から上へ node_modules/.bin を探して使い、wrangler が無ければ偽物、それ以外は入れずに本物の npx に渡す。 */
 const npxBody = (fake: string) => `orig="$*"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -280,7 +230,6 @@ done
 echo "npx が見つからない: $orig" >&2
 exit 127`
 
-/** 固定した wrangler の版（package-lock の node_modules/wrangler）。 */
 const PINNED_WRANGLER: string = (() => {
   try {
     const lock = JSON.parse(readFileSync(join(REPO_ROOT, 'package-lock.json'), 'utf8')) as { packages?: Record<string, { version?: string }> }
@@ -290,7 +239,6 @@ const PINNED_WRANGLER: string = (() => {
   }
 })()
 
-/** 決めた配備のアカウント（正本は scripts/pages_projects.json の account_id）。 */
 const ACCOUNT: string = (() => {
   try {
     return (JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'pages_projects.json'), 'utf8')) as { account_id?: string }).account_id ?? ''
@@ -299,7 +247,6 @@ const ACCOUNT: string = (() => {
   }
 })()
 
-/** migrations をすべて当て、当てた名前を d1_migrations に記録した保存先（流す前の状態）。 */
 function makeStorage(file: string): void {
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: false })
   try {
@@ -321,10 +268,6 @@ function readdirSyncSorted(dir: string): string[] {
     .sort()
 }
 
-/**
- * 保存先に投入を流した状態にする（流したあとの DB の前提）。
- * @implements REQ-570
- */
 export function flowInto(dbFile: string, sql: string): void {
   const db = new DatabaseSync(dbFile, { enableForeignKeyConstraints: true })
   try {
@@ -334,7 +277,6 @@ export function flowInto(dbFile: string, sql: string): void {
   }
 }
 
-/** 偽の wrangler（python3）。保存先は TD_DB_REMOTE（--remote）と TD_DB_LOCAL（付けないとき）。 */
 const FAKE_WRANGLER = `import json, os, sqlite3, sys
 args = sys.argv[1:]
 side = 'remote' if '--remote' in args else 'local'
@@ -447,14 +389,8 @@ print('契約の実例の確かめの偽の wrangler は受けない: ' + ' '.jo
 sys.exit(1)
 `
 
-/** 契約の request の欄の名前を引数の名前にする（大文字の前に - を入れた小文字）。 */
 const flagOf = (key: string) => `--${key.replace(/([A-Z])/g, '-$1').toLowerCase()}`
 
-/**
- * 契約の request を道具の引数にする。positional は第 1 引数にする欄、repeated は値ごとに名前を繰り返す配列の欄
- * （ほかの配列は名前の後ろに値を並べる）。真の真偽値は名前だけ、偽は渡さない。
- * @implements REQ-567
- */
 export function argsOf(request: Record<string, unknown> | null, options: { positional?: string[]; repeated?: string[] } = {}): string[] {
   const body = request ?? {}
   const out: string[] = []
@@ -470,7 +406,6 @@ export function argsOf(request: Record<string, unknown> | null, options: { posit
   return out
 }
 
-/** 標準出力の全体か、最後の空でない行の JSON の物（読めなければ null）。 */
 function lastJson(stdout: string): Record<string, unknown> | null {
   const read = (text: string) => {
     try {
@@ -486,15 +421,10 @@ function lastJson(stdout: string): Record<string, unknown> | null {
   return lines.length > 0 ? read(lines[lines.length - 1]) : null
 }
 
-/**
- * 道具を回した結果を答えに読む。exitCodes は契約が応答として認める終了の状態。
- * @implements REQ-567, REQ-568, BR-064
- */
 export function answerOf(run: ToolRun, exitCodes: number[] = [0]): Answer {
   const code = toolErrorCode(run.stdout)
   if (code !== null) return { error: code }
   const crashed = /Traceback \(most recent call last\)/.test(run.stderr)
-  // 0 でない終了の状態は、道具が結果を標準出力に出したときだけ応答（何も出さずに止まったのは名前の無い止まり）
   const shown = run.code === 0 || run.stdout.trim() !== ''
   if (exitCodes.includes(run.code) && shown && !crashed) return { response: { exitCode: run.code, ...(lastJson(run.stdout) ?? {}) } }
   if (crashed) {
@@ -504,10 +434,6 @@ export function answerOf(run: ToolRun, exitCodes: number[] = [0]): Answer {
   return unnamedStop(run)
 }
 
-/**
- * 影の根を作って body を回し、終われば消す。
- * @implements REQ-570
- */
 export async function inShadow(
   options: { learnings?: string[]; copy?: string[]; git?: boolean },
   body: (shadow: ProjectShadow) => Promise<Answer>,
@@ -520,20 +446,12 @@ export async function inShadow(
   }
 }
 
-/**
- * 前提の手順（投入の組み立てなど）が通らなかったら、例の前提を作れないとして止める。
- * @implements REQ-570
- */
 export function premise(run: ToolRun, what: string, line: ExampleLine): void {
   if (run.code === 0) return
   const tail = (run.stderr || run.stdout).trim().split('\n').slice(-3).join(' / ')
   throw new Unanswerable(`${line.case}: 前提（${what}）を作れない（終了の状態 ${run.code}）: ${tail.slice(0, 300)}`)
 }
 
-/**
- * 例の名前ごとの前提が無いときに止める（前提を決められない例は実装に渡さない）。
- * @implements REQ-568
- */
 export function unknownCase(line: ExampleLine): never {
   throw new Unanswerable(`${line.operation}.${line.case}: 前提を決められない例の名前`)
 }

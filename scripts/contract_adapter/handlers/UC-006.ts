@@ -1,9 +1,3 @@
-/**
- * UC-006 の受け持ち（進行中のテストを取る・捨てる）。
- * 本人は実例の userId（u_01HQ8Z3K5M）。okInProgress・okDiscarded は、本人に進行中の演習 7b1e…（論点: RAID・10 問のうち 4 問に回答済み・
- * 開始 1759276800）がある学び。okNone・okNothingToDiscard は進行中のテストが無い学び。
- */
-
 import { learningWorld, putItem, putQuestion, putSession, putSessionQuestion, type Item } from '../kit/learning'
 import { defineHandler, type Operation } from '../kit/protocol'
 
@@ -33,9 +27,6 @@ const run: Operation = async (line) => {
   return w.send(line, ME)
 }
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-006',
   operations: { getCurrentSession: run, discardCurrentSession: run },

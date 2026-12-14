@@ -9,12 +9,10 @@ import { formatChoice } from '../lib/choice'
 import { exam } from '../exam'
 
 type ResultData = {
-  /** sourceExam が入っているのは公開回の通し受験。ランダム構成の模試は null。 */
   session: { kind: string; scopeLabel: string; questionCount: number; sourceExam: string | null }
   overall: { total: number; correct: number; pct: number }
   fields: { field: string; total: number; correct: number; pct: number }[]
   passed: boolean
-  /** 制限時間切れで締められたか。押して終えたのか切れたのかを区別する。 */
   expired: boolean
   criteria: { overallPct: number; fieldPct: number }
   approximation: string
@@ -30,28 +28,20 @@ type ResultData = {
     hasFigure: boolean
     figureDescription: string | null
     figureImage: string | null
-    /** 同一内容が何回出題されたか。1 なら出さない。 */
     timesAsked: number
     otherCitations: string[]
     topicId: number | null
     topicTerm: string | null
-    /** 問題ごとの解説。まだ書かれていない問題は null。模試の結果にも出す。 */
     explanation: ExplanationData | null
   }[]
 }
 
-/** 合否の目安の見せ方。判定そのものは /api/sessions/:id が返す passed
- *  （基準は criteria: 総合の割合と分野の割合）。画面は文言と色だけを決める。 */
-// @implements REQ-120
 export function verdict(passed: boolean): { label: string; color: string } {
   return passed
     ? { label: '合格ライン', color: 'var(--ok)' }
     : { label: '未達', color: 'var(--ng)' }
 }
 
-/** 分野別の正答率に付ける色。分野ごとの基準点がある試験でだけ色を付ける。
- *  基準点の無い試験（応用情報の午前）で色を付けると、落ちると誤解させる。 */
-// @implements REQ-122
 export function fieldPctColor(
   pct: number,
   fieldPct: number,
@@ -61,13 +51,10 @@ export function fieldPctColor(
   return pct >= fieldPct ? 'var(--ok)' : 'var(--ng)'
 }
 
-// @implements REQ-120, REQ-125
 export function Result() {
   const { id } = useParams()
   const [data, setData] = useState<ResultData | null>(null)
   const [onlyWrong, setOnlyWrong] = useState(true)
-  // 解説は問題ごとに畳んでおく。全件展開だと 100 問の「すべて」が数万px になり、
-  // 誤答を一覧して見比べるという読み方ができない（論点詳細と同じ流儀）。
   const [openExpl, setOpenExpl] = useState<Record<number, boolean>>({})
   const [error, setError] = useState('')
 
@@ -110,7 +97,6 @@ export function Result() {
         )}
       </div>
 
-      {/* @implements REQ-124 */}
       {data.expired && (
         <div className="notice">制限時間切れのため、そこまでの回答で採点しています。</div>
       )}
@@ -118,7 +104,6 @@ export function Result() {
       {data.fields.length > 0 && (
         <>
           <h2>分野別</h2>
-          {/* 狭い画面で表がページごと横に伸びないよう、表だけをスクロールさせる */}
           <div className="table-wrap">
           <table className="table">
             <thead>
@@ -166,10 +151,6 @@ export function Result() {
       <ul className="list">
         {items.map((i) => (
           <li key={i.idx} className="card">
-            {/* 出さないのは**公開回の通し受験だけ**（原本どおり全問出しているため）。
-                ランダム構成の模試は同一内容を1問にまとめているので、練習テストと
-                同じくバッジを出す。判別は sourceExam の有無で行う（Session.tsx と同じ）。 */}
-            {/* @implements REQ-249 */}
             {!data.session.sourceExam && (
               <DupBadge timesAsked={i.timesAsked} otherCitations={i.otherCitations} />
             )}
@@ -220,7 +201,6 @@ export function Result() {
               </div>
             )}
             {openExpl[i.idx] && <Explanation data={i.explanation} answer={i.answer} />}
-            {/* @implements REQ-252, BR-027 */}
             {!exam.roadmap && (
               <p className="citation">
                 {i.citation}

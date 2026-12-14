@@ -11,18 +11,13 @@ type Exam = {
   bestScore: number | null
 }
 
-/** 進行中のテストの範囲と回答の進み具合（GET /api/sessions/current の session の一部） */
 type InProgress = { scopeLabel: string; questionCount: number; answered: number }
 
-// @implements REQ-102, REQ-103
 export function Exams() {
-  // null は「まだ取得していない」、[] は「取得した結果が空」
   const [exams, setExams] = useState<Exam[] | null>(null)
   const [error, setError] = useState('')
-  // 取得の失敗は操作の失敗と別に持つ。null のままにすると「読み込み中…」が消えない。
   const [loadError, setLoadError] = useState('')
   const [busy, setBusy] = useState(false)
-  // 作れなかったあとに進行中のテストそのものを取れなかった理由
   const [guideError, setGuideError] = useState('')
   const navigate = useNavigate()
 
@@ -38,11 +33,6 @@ export function Exams() {
     load()
   }, [load])
 
-  /** 進行中のテストがあって作れなかったときの案内。断りの本文は ErrorBody だけなので、
-   *  範囲と回答の進み具合は GET /api/sessions/current で取り直して添える。
-   *  取り直せなかったときは、範囲と進み具合の代わりに入口への案内と取れなかった理由を出し、読み直す手段を添える。
-   *  取り直したら進行中のテストが無かったときは、入口への案内だけを出す。 */
-  // @implements REQ-110, BR-017, BR-014
   async function inProgressGuide() {
     const guide = '練習テスト画面から再開または破棄してください。'
     setGuideError('')
@@ -59,10 +49,7 @@ export function Exams() {
     }
   }
 
-  // @implements REQ-104, REQ-109, REQ-110
   async function start(body: Record<string, unknown>) {
-    // 開始するとタイマーが走り出し、終わるまで練習系のテストが作れなくなる。
-    // 1クリックで始まるのは重いので、一度受け止める。
     if (!window.confirm(`${exam.mockMinutes}分のタイマーが始まります。受験を開始しますか？`)) return
     setBusy(true)
     setError('')
@@ -105,7 +92,6 @@ export function Exams() {
       )}
 
       <h2>{exam.roadmap ? '1 日分（3 単位・6 問）を解く' : '公開回をそのまま解く'}</h2>
-      {/* @implements REQ-102, REQ-103 */}
       <ul className="list">
         {(exams ?? []).map((e) => (
           <li key={e.exam} className="row">
@@ -114,8 +100,6 @@ export function Exams() {
               <span className="meta">
                 {' '}
                 {e.questions}問
-                {/* bestScore は正答数（点数ではない）。IPA の本試験は1000点満点なので、
-                    「点」と書くと別の数字に見える。 */}
                 {e.attempts > 0 &&
                   ` ・ ${e.attempts}回受験 ・ 最高 ${e.bestScore ?? 0}/${e.questions}問`}
               </span>
@@ -129,7 +113,6 @@ export function Exams() {
             </button>
           </li>
         ))}
-        {/* @implements REQ-103, BR-014, BR-015 */}
         {loadError && (
           <li>
             <p className="error">{loadError}</p>
@@ -145,7 +128,6 @@ export function Exams() {
       </ul>
 
       <h2>全範囲からランダム</h2>
-      {/* @implements REQ-103 */}
       <div className="card">
         <p style={{ marginTop: 0 }}>
           {exam.roadmap ? '全 42 単位から 1 問ずつ、分野の単位数（' : '取り込み済みの全回から、本番の分野比率（'}

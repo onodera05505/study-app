@@ -1,15 +1,3 @@
-/**
- * UC-002 の受け持ち（分野・単元の集計と論点の一覧・論点の教材。資格対策の学び ip）。
- *
- * 前提は例ごとに、例の値が成り立つ学びの写しを置く。
- * - 集計（listFields・listCategories）: listFields.ok はテクノロジ系の 1 分野だけを置く。論点ごとに出題頻度の数だけ別々の内容の過去問を紐づけ、理解度の内訳は本人の
- *   理解度の記録（上書き）で作る。記録も回答も無い論点は未（BR-029）。
- * - 論点の一覧（listTopics）: 単元 12「セキュリティ」は単元の構成（全体像と 2 つのまとまり）を持ち、単元 7 は持たない。
- *   未理解の判定（auto）は、最新の回答が誤答の履歴で作る（BR-049）。
- * - 論点の教材（getTopicDetail）: 論点 418 に、同一内容の 2 問（平成30年度秋期 問38 と平成28年度春期 問40）を紐づけ、
- *   前提の論点 419、同じまとまりの 419・421 を置く。次に学ぶの先頭が 421 になるよう、419 は理解の記録を持つ。
- */
-
 import { LEARNER, learningWorld, putProgress, putQuestion, putSession, putSessionQuestion, putTopic, type Item, type LearningWorld } from '../kit/learning'
 import { defineHandler, type Operation } from '../kit/protocol'
 
@@ -27,10 +15,6 @@ async function world(): Promise<LearningWorld> {
   return w
 }
 
-/**
- * 論点を count 個置き、出題頻度の合計が questions になるよう配り、理解度の内訳を記録で作る（残りは未）。
- * @implements REQ-570
- */
 function fieldOf(w: LearningWorld, item: Item, firstId: number, count: number, questions: number, statuses: { understood: number; partly: number; untouched: number }) {
   const base = Math.floor(questions / count)
   const extra = questions - base * count
@@ -59,7 +43,6 @@ const listCategories: Operation = async (line) => {
   return w.send(line, LEARNER)
 }
 
-/** 単元 12 の単元の構成（全体像と 2 つのまとまり）。 */
 function plan12(w: LearningWorld, groups: Record<number, number[]>) {
   w.db.prepare('INSERT INTO unit_plans (middle_no, overview) VALUES (12, ?)').run('情報を守る考え方と、それを支える暗号・認証の仕組みを学ぶ。')
   const put = w.db.prepare('INSERT INTO unit_groups (middle_no, group_no, name, description) VALUES (12, ?, ?, ?)')
@@ -72,7 +55,6 @@ function plan12(w: LearningWorld, groups: Record<number, number[]>) {
   }
 }
 
-/** 本人が論点の過去問に誤答した履歴（演習を締めたテスト 1 つ）を置く。 */
 function wrongAnswer(w: LearningWorld, topicId: number) {
   const questionId = (w.db.prepare('SELECT question_id FROM topic_questions WHERE topic_id = ? LIMIT 1').get(topicId) as { question_id: string }).question_id
   const sessionId = `answered-${topicId}`
@@ -138,9 +120,6 @@ const getTopicDetail: Operation = async (line) => {
   return w.send(line, LEARNER)
 }
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-002',
   operations: { listFields, listCategories, listTopics, getTopicDetail },

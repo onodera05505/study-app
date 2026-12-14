@@ -1,43 +1,3 @@
-/** 表示側（React コンポーネント）を実データ全件で描画して検査する。
- *
- *     bash scripts/check_render.sh ip
- *     bash scripts/check_render.sh ap
- *
- * ## なぜ要るか
- *
- * データ側の検査（check_materials / check_explanations / check_seed）は DB に入る
- * 文字列を見るので、描画だけが壊れる不具合（例: `Markdown.tsx` の行内パーサが
- * `**[[用語]]**` の `[[…]]` を文字のまま出す）を素通りする。描画の結果を門にするのが
- * このスクリプト。
- *
- * ## 何をするか
- *
- * jsdom を立てて、実データ**全件**（教材の explanation / detail、問題解説）を
- * 本物の `Markdown` / `Explanation` / `TermPop` で描き、DOM を見る。
- * 抜き取りではない。担当ごとに書き方がぶれるので、代表例だけ見ても落ちる。
- *
- * 用語集は API から来るので `fetch` をスタブし、**入力に出てくる `[[用語]]` と
- * 解説の `choices[].term` を全部返す**。こうすると「用語集にある語は必ず
- * ボタンになる」が検査できる。用語が用語集で解決するかどうかはここの仕事ではない
- * （それは `check_explanations.py` が見ている）。
- *
- * 見るもの:
- *
- *   1. 描画後の文字に `[[` `]]` `**` が残っていない（記法が素通しになっていない）
- *   2. `[[用語]]` の数 ＝ 用語ボタンの数（太字の中・表のセル・見出し・箇条書きを含む）
- *   3. 教材の図の行が `<img>` になり、その画像が `public/` に実在する
- *   4. 表の行（`|` で始まる行が2行以上）が `<table>` になっている
- *   5. 解説は4選択肢が描かれ、正解の行に `correct` が付き、`term` はボタンになる
- *   6. 用語ボタンを押すとポップが出る・説明が入る・**ページが移らない**。
- *      論点に結び付いた語だけ「この論点を学ぶ」が出る
- *   7. 用語集が未取得（null）の間も `[[` が文字として出ない
- *   8. 配信物に版の印 `dist/version.json` があり、`build`（コミットの短い ID）と
- *      `at`（時刻）を持つ（ビルドの出力がある環境だけで見る）。配備の手続きは版の印を
- *      書いた後・配信の前にこの検査を回すので、配信する dist そのものを見る
- *
- * error は終了コード1（デプロイを止める）、warning は0。
- */
-
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -45,10 +5,8 @@ import { JSDOM } from 'jsdom'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..')
 
-/** ポップの中身。用語集の実際の文言は見ないので固定でよい。 */
 const BRIEF = '検査用の1行説明です。'
 
-/** Markdown.tsx と同じ記法。ここがずれると検査が意味を失うので、写したことを明示しておく。 */
 const TERM_RE = /\[\[([^\[\]\n]+)\]\]/g
 const IMAGE_RE = /^!\[((?:[^\]]|\](?!\())*)\]\(([^)\s]+)\)$/
 const FIGURE_PREFIX = '/figures/materials/'
@@ -65,13 +23,10 @@ type Expl = {
 
 type Issue = { where: string; what: string; excerpt: string }
 
-// ---------------------------------------------------------------- 入力を読む
-
 function readJson(p: string): any {
   return JSON.parse(fs.readFileSync(p, 'utf-8'))
 }
 
-/** 論点ごとに配る本文と同じ選び方で選んだ教材と、世代ごとの論点の数。選び方の 1 か所は scripts/material_generations.py。 */
 function loadMaterials(dataDir: string): { materials: Map<number, Material>; topicsByGeneration: Record<string, number> } {
   const r = spawnSync('python3', [path.join(ROOT, 'scripts', 'material_generations.py'), '--data', dataDir], {
     encoding: 'utf-8',
@@ -82,7 +37,6 @@ function loadMaterials(dataDir: string): { materials: Map<number, Material>; top
   return { materials: new Map(got.materials.map((m) => [m.topic_id, m])), topicsByGeneration: got.topicsByGeneration }
 }
 
-/** 問題解説を読む（build_seed.py の read_explanations と同じ。後勝ち）。 */
 function loadExplanations(dataDir: string): Map<string, Expl> {
   const out = new Map<string, Expl>()
   const dir = path.join(dataDir, 'question_explanations')
@@ -95,7 +49,6 @@ function loadExplanations(dataDir: string): Map<string, Expl> {
   return out
 }
 
-/** 正解表。`2026r08-q97` → answer_keys["2026r08"]["97"]。 */
 function loadAnswers(dataDir: string): (qid: string) => string | null {
   const keys = readJson(path.join(dataDir, 'answer_keys.json'))
   return (qid) => {
@@ -105,15 +58,11 @@ function loadAnswers(dataDir: string): (qid: string) => string | null {
   }
 }
 
-// ------------------------------------------------- 入力から期待値を数える側
-
-/** 行が図の画像行か（Markdown.tsx と同じ条件。置き場所が違うものは段落になる）。 */
 function figureSrc(line: string): string | null {
   const m = IMAGE_RE.exec(line)
   return m && m[2].startsWith(FIGURE_PREFIX) ? m[2] : null
 }
 
-/** 本文に書かれた `[[用語]]`。画像行の中は行内記法として解釈されないので数えない。 */
 function termRefs(text: string): string[] {
   const out: string[] = []
   for (const raw of (text ?? '').split('\n')) {
@@ -124,7 +73,6 @@ function termRefs(text: string): string[] {
   return out
 }
 
-/** 図の行の src 一覧。 */
 function figureSrcs(text: string): string[] {
   const out: string[] = []
   for (const raw of (text ?? '').split('\n')) {
@@ -134,7 +82,6 @@ function figureSrcs(text: string): string[] {
   return out
 }
 
-/** `|` で始まる行が2行以上続く塊の数。1つの塊が1つの表になるはず。 */
 function tableRuns(text: string): number {
   const lines = (text ?? '').split('\n').map((l) => l.trim())
   let runs = 0
@@ -154,14 +101,11 @@ function excerpt(text: string): string {
   return (text ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
 }
 
-// ------------------------------------------------------------------- jsdom
-
 function setupDom() {
   const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
     url: 'http://localhost/',
   })
   const g = globalThis as any
-  // navigator は代入するとエラーになるので触らない（Node が持っているもので足りる）
   g.window = dom.window
   g.document = dom.window.document
   g.localStorage = dom.window.localStorage
@@ -181,7 +125,6 @@ async function main(): Promise<number> {
   const di = argv.indexOf('--data')
   const dataDir = path.resolve(di >= 0 ? argv[di + 1] : 'data/ip')
   const pi = argv.indexOf('--public')
-  // 図の置き場は学びの置き場（<根>/data/<key>）の根の public/
   const publicDir = pi >= 0 ? path.resolve(argv[pi + 1]) : path.resolve(dataDir, '..', '..', 'public')
 
   const { materials, topicsByGeneration } = loadMaterials(dataDir)
@@ -191,7 +134,6 @@ async function main(): Promise<number> {
     readJson(path.join(dataDir, 'topics.json')).topics ?? []
   const topicIdOf = new Map(topics.map((t) => [t.term, t.id]))
 
-  // --- 用語集（スタブ）。入力に出てくる語を全部返す ---------------------
   const terms = new Set<string>()
   for (const m of materials.values()) {
     for (const t of termRefs(m.explanation ?? '')) terms.add(t)
@@ -204,8 +146,6 @@ async function main(): Promise<number> {
       for (const t of termRefs(c.note ?? '')) terms.add(t)
     }
   }
-  // topic_id は「この論点を学ぶ →」の出し分けを見るために付ける。
-  // 実データと同じで、論点名に一致する語にだけ付く。
   const glossary = [...terms].sort().map((term) => ({
     term,
     brief: BRIEF,
@@ -226,8 +166,6 @@ async function main(): Promise<number> {
     return { ok: true, status: 200, text: async () => JSON.stringify(body) }
   }
 
-  // React の警告（key の重複など）は失敗にせず拾い、先頭の数件と件数を示す
-  // @implements REQ-665
   const consoleWarnings: string[] = []
   const realError = console.error
   console.error = (...a: any[]) => {
@@ -256,9 +194,6 @@ async function main(): Promise<number> {
   const warn = (where: string, what: string, ex: string) =>
     warnings.push({ where, what, excerpt: ex })
 
-  // === 7. 用語集が未取得（null）でも `[[` が文字として出ない ==============
-  // explanation に [[用語]] が 1 つも無い対象（mkt。用語は detail 側だけ）で fetch 未検出の誤報が出たので、
-  // explanation → detail の順で用語を含む本文を探す（2026-09-15）
   const sampleText = (m: Material) =>
     termRefs(m.explanation ?? '').length > 0 ? m.explanation ?? '' : m.detail ?? ''
   const sample = [...materials.values()].find((m) => termRefs(sampleText(m)).length > 0)
@@ -272,15 +207,12 @@ async function main(): Promise<number> {
       err(`論点 ${sample.topic_id}`, '用語集が未取得なのにボタンが出ている', '')
     }
   }
-  // 用語集を返す。以降は取得済みの状態で描く
   openGlossary()
   await act(async () => {})
   if (fetched === 0) {
     err('用語集', 'fetch が呼ばれていない（TermPop が用語集を取りに行っていない）', '')
   }
 
-  // === 1〜4. 教材 =======================================================
-  // 記法の解釈（1・4）・用語ポップ（2）・教材の図が試験ごとの場所に実在すること（3）
   let termTotal = 0
   let buttonTotal = 0
   let figureTotal = 0
@@ -291,7 +223,6 @@ async function main(): Promise<number> {
     await draw(h(Markdown, { source }))
     const text = container.textContent ?? ''
 
-    // 1. 記法が素通しになっていない
     for (const mark of ['[[', ']]', '**']) {
       if (text.includes(mark)) {
         const at = text.indexOf(mark)
@@ -300,7 +231,6 @@ async function main(): Promise<number> {
       }
     }
 
-    // 2. [[用語]] の数 ＝ ボタンの数
     const refs = termRefs(source)
     const buttons = container.querySelectorAll('button.term-btn').length
     termTotal += refs.length
@@ -310,7 +240,6 @@ async function main(): Promise<number> {
         excerpt(refs.join(' / ')))
     }
 
-    // 3. 図の行は <img> になり、画像が実在する
     const srcs = figureSrcs(source)
     const imgs = [...container.querySelectorAll('img')].map((i) => i.getAttribute('src') ?? '')
     figureTotal += srcs.length
@@ -325,7 +254,6 @@ async function main(): Promise<number> {
       }
     }
 
-    // 4. 表の行は <table> になる
     const runs = tableRuns(source)
     const tables = container.querySelectorAll('table').length
     if (runs > tables) {
@@ -344,7 +272,6 @@ async function main(): Promise<number> {
     await checkText(`論点 ${tid}（${m.term ?? ''}）detail`, m.detail ?? '')
   }
 
-  // === 5. 問題解説 ======================================================
   const LABELS = ['ア', 'イ', 'ウ', 'エ']
   for (const ck of [...explanations.keys()].sort()) {
     const e = explanations.get(ck)!
@@ -389,7 +316,6 @@ async function main(): Promise<number> {
       err(where, '選択肢の記号がア〜エに揃っていない', choices.map((c) => c.label).join('/'))
     }
 
-    // term のある選択肢はボタンになる（＋本文の [[…]] も）
     const refs = [
       ...termRefs(e.correct_reason ?? ''),
       ...choices.flatMap((c) => termRefs(c.note)),
@@ -404,7 +330,6 @@ async function main(): Promise<number> {
     }
   }
 
-  // === 6. 押したときの挙動 ==============================================
   const withTopic = glossary.find((x) => x.topicId !== null)
   const withoutTopic = glossary.find((x) => x.topicId === null)
   for (const [kind, entry] of [
@@ -444,7 +369,6 @@ async function main(): Promise<number> {
     if (link && entry.topicId !== null && link.getAttribute('href') !== `/topics/${entry.topicId}`) {
       err(where, `リンク先が違う（${link.getAttribute('href')}）`, entry.term)
     }
-    // 開いたままだと次の描画に残るので閉じる
     await act(async () => {
       btn.click()
     })
@@ -455,13 +379,10 @@ async function main(): Promise<number> {
   })
   console.error = realError
 
-  // === 8. 版の印（version.json）=========================================
   const stamp = checkVersionStamp()
   errors.push(...stamp.errors)
   warnings.push(...stamp.warnings)
 
-  // --- 出力 -------------------------------------------------------------
-  // 人が読む報告は標準エラー、標準出力は契約の checkRender の結果の JSON 1 つ
   const say = (line: string) => process.stderr.write(`${line}\n`)
   const secs = ((Date.now() - started) / 1000).toFixed(1)
   say(`描画検査 ${path.relative(process.cwd(), dataDir) || dataDir}（${secs} 秒）`)
@@ -492,8 +413,6 @@ async function main(): Promise<number> {
   return exitCode
 }
 
-/** 配信物に版の印（version.json）が入っているか。ビルドの出力がある環境で見る。
- *  build はコミットの短い ID、at は時刻として読める文字列であること。 */
 function checkVersionStamp(): { errors: Issue[]; warnings: Issue[] } {
   const errors: Issue[] = []
   const warnings: Issue[] = []
@@ -540,7 +459,6 @@ function checkVersionStamp(): { errors: Issue[]; warnings: Issue[] } {
 main().then(
   (code) => process.exit(code),
   (e) => {
-    // 描画の途中で落ちると console.error が差し替えられたままのことがあるので、標準エラーへ直に書く
     process.stderr.write(`${e instanceof Error ? e.stack : String(e)}\n`)
     process.exit(1)
   },

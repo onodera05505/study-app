@@ -1,22 +1,3 @@
-/**
- * UC-016 の受け持ち（fetchVersionStamp。画面が自分の配備の配信物から版の印を取りに行く `http` outbound）。
- *
- * 入口は `src/client/lib/version.ts` の rememberBuild・checkForUpdate（CLAUDE.md の「操作 → 入口」）。どちらも取れた印を返さないので、
- * 印は入口のふるまいから読む:
- * 1. 例ごとに入口の module を読み直し（最初の印を持たない画面）、配信物を前提の物にして rememberBuild を呼ぶ。
- * 2. 配信物を別の印（見比べ用）に替えて checkForUpdate を呼ぶ。知らせが出なければ、最初の印は覚えられていない（印は null）。
- * 3. 知らせが出たら、配信物を前提の物に戻して checkForUpdate を呼ぶ。知らせが出なければ、覚えた印の build は前提の build と同じ。
- * 入口から読めるのは build だけで、配信の時点（at）は読めないので応答に含めない（含めると読んでいない値を作ることになる）。
- * 配信物（前提）: ok は build と at を持つ印、noStamp は印の形を持たない中身、unreachable は届かない。
- * 画面の外への口は偽の配信物に向け、要求が契約の wire（GET /version.json）であることを確かめる。
- *
- * まなびばの配備の手続き deployPortal（`bash scripts/deploy_portal.sh`）は、UC-032 の受け持ちと同じ影の根と偽の配備の道具で回す
- * （handlers/UC-032.ts の runDeployProcedure。配信は偽物が受け、外への通信は塞ぐ）。前提（例の名前から）:
- * - ok: ログイン中のアカウントが配備を持つアカウントで、固定した版の配備の道具が入っている
- * - pinnedToolMissing: 向け先のアカウントの環境変数を与えず、固定した版の配備の道具を影の根から除く（別の版の偽物だけが残る）
- * - envAccountDiffersWithoutPinnedTool: 向け先のアカウントの環境変数に配備を持つアカウントと違う値を与え、固定した版の配備の道具を除く
- */
-
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { OTHER_ACCOUNT, type Shadow, type World } from '../../../tests/server/UC-032_fixture.local'
@@ -38,7 +19,6 @@ const PROBE: Shelf = { kind: 'stamp', body: { build: 'contract-adapter-probe', a
 
 let windows = 0
 
-/** 影の根から固定した版の配備の道具（node_modules/wrangler と node_modules/.bin/wrangler・wrangler2）を除く。PATH の wrangler と npx wrangler の先は別の版の偽物のまま。 */
 const withoutPinnedTool = (s: Shadow) => {
   rmSync(join(s.root, 'node_modules', 'wrangler'), { recursive: true, force: true })
   for (const name of ['wrangler', 'wrangler2']) rmSync(join(s.root, 'node_modules', '.bin', name), { force: true })
@@ -82,12 +62,8 @@ const fetchVersionStamp: Operation = async (line) => {
   })
 }
 
-/**
- * @implements REQ-567, REQ-569, REQ-570
- */
 export default defineHandler({
   uc: 'UC-016',
-  // プロセスに 1 つの物（口・時計・ID）を差し替えるので、ほかの受け持ちと混ざらないよう自分のプロセスで回す
   ownProcess: true,
   operations: {
     fetchVersionStamp,

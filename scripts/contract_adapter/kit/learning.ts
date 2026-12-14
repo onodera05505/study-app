@@ -1,11 +1,3 @@
-/**
- * 学び側の app（`src/server/index.ts` の default export）に実例を渡す前提の部品。
- *
- * 実例ごとに learningWorld() で空の学びの D1（migrations を当てたメモリの SQLite。tests/portal/repay_UC-014_sqlite_d1）を作り、
- * 前提の行を `world.db` に直接置いてから `world.send(line, ...)` で境界から叩く。本人は `world.user()` で置き、
- * 実例が本人を持たない前提（kit/http.ts の withoutIdentity）ならトークンを付けない。
- */
-
 import app from '../../../src/server/index'
 import type { Bindings } from '../../../src/server/lib/db'
 import { issueToken } from '../../../src/server/lib/auth'
@@ -18,15 +10,11 @@ export const SIGNING_SECRET = 'contract-adapter-secret'
 export type LearningWorld = {
   db: DatabaseSync
   env: Bindings
-  /** 本人の行を置く（既定は一般の利用者）。 */
   user: (id: string, name?: string, role?: string) => void
-  /** 実例を境界から叩いて答えに読む。asUser を渡すとその本人のトークンを付ける（本人を持たない前提の実例には付けない）。 */
   send: (line: ExampleLine, asUser?: { id: string; name: string; role: string } | null, options?: PieceOptions) => Promise<Answer>
-  /** 境界から叩いて Response をそのまま返す（前提を操作で作るとき）。 */
   raw: (method: string, path: string, asUser: { id: string; name: string; role: string } | null, body?: unknown) => Promise<Response>
 }
 
-/** 保存先の口を包み、sql が pattern に当たる文を実行すると失敗させる（保存の途中の失敗を前提とする実例）。 */
 function failing(inner: D1Database, pattern: RegExp): D1Database {
   const refuse = (sql: string) => {
     if (pattern.test(sql)) throw new Error(`保存に失敗した（前提）: ${sql.slice(0, 60)}`)
@@ -53,10 +41,6 @@ function failing(inner: D1Database, pattern: RegExp): D1Database {
   } as unknown as D1Database
 }
 
-/**
- * 実例 1 件の学びの配備（空の D1・学びの key・署名の秘密）を作る。failWrites を渡すと、当たる文の実行が失敗する保存先にする。
- * @implements REQ-570
- */
 export async function learningWorld(extraEnv: Record<string, unknown> = {}, exam = 'ip', failWrites?: RegExp): Promise<LearningWorld> {
   const d1 = await learningD1()
   const db = sqliteOf(d1)
@@ -83,19 +67,15 @@ export async function learningWorld(extraEnv: Record<string, unknown> = {}, exam
   }
 }
 
-/** 契約の実例が名指す学びの本人（UC-003 の getHomeSummary.ok の user）。学び側の実例はこの本人として渡す。 */
 export const LEARNER = { id: '8a0f1d62-3c47-4b10-9f85-d2e6a1c70b33', name: '山田 太郎', role: 'MEMBER' }
 
-/** シラバスの小項目（syllabus_items の 1 行。id が小項目の番号）。 */
 export type Item = { id: number; name: string; field: string; majorNo: number; major: string; middleNo: number; middle: string }
 
 export type TopicSpec = {
   id: number
   term: string
   item: Item
-  /** 出題頻度（topics.question_count）。linked を省くと、この数だけ別々の内容の過去問を紐づける。 */
   questions: number
-  /** 紐づける過去問を自分で置くとき true（数だけを持たせる）。 */
   manualQuestions?: boolean
   explanation?: string | null
   detail?: string | null
@@ -119,10 +99,6 @@ export type QuestionSpec = {
   modified?: 0 | 1
 }
 
-/**
- * 小項目を置く（同じ id が既にあれば置かない）。
- * @implements REQ-570
- */
 export function putItem(db: DatabaseSync, item: Item): void {
   db.prepare('INSERT OR IGNORE INTO syllabus_items (id, name, field, major_no, major, middle_no, middle) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
     item.id,
@@ -137,10 +113,6 @@ export function putItem(db: DatabaseSync, item: Item): void {
 
 let filler = 0
 
-/**
- * 過去問を置き、topicId を渡せばその論点に紐づける。
- * @implements REQ-570
- */
 export function putQuestion(db: DatabaseSync, q: QuestionSpec, topicId?: number, primary = 1): void {
   db.prepare(
     'INSERT INTO past_questions (id, exam, exam_label, number, text, choices, answer, has_figure, figure_description, citation, modified, figure_image, content_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -162,10 +134,6 @@ export function putQuestion(db: DatabaseSync, q: QuestionSpec, topicId?: number,
   if (topicId !== undefined) db.prepare('INSERT INTO topic_questions (topic_id, question_id, is_primary) VALUES (?, ?, ?)').run(topicId, q.id, primary)
 }
 
-/**
- * 論点を置く（小項目も置く）。manualQuestions でなければ出題頻度の数だけ別々の内容の過去問を紐づける。
- * @implements REQ-570
- */
 export function putTopic(db: DatabaseSync, t: TopicSpec): void {
   putItem(db, t.item)
   db.prepare(
@@ -178,18 +146,10 @@ export function putTopic(db: DatabaseSync, t: TopicSpec): void {
   }
 }
 
-/**
- * 本人の理解度の記録（上書き）を置く。
- * @implements REQ-570
- */
 export function putProgress(db: DatabaseSync, userId: string, topicId: number, status: number, updatedAt = 1_700_000_000): void {
   db.prepare('INSERT INTO progress (user_id, topic_id, status, updated_at) VALUES (?, ?, ?, ?)').run(userId, topicId, status, updatedAt)
 }
 
-/**
- * テストの行を置く。
- * @implements REQ-570
- */
 export function putSession(
   db: DatabaseSync,
   s: {
@@ -223,10 +183,6 @@ export function putSession(
   )
 }
 
-/**
- * テストの出題の行を置く（snapshot は出題の時点の問題の写し。result は 0 未回答 / 1 正答 / 2 誤答）。
- * @implements REQ-570
- */
 export function putSessionQuestion(
   db: DatabaseSync,
   q: { sessionId: string; questionId: string; idx: number; snapshot: Record<string, unknown>; userAnswer?: string | null; result?: 0 | 1 | 2; answeredAt?: number | null },

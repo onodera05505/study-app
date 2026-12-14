@@ -1,14 +1,3 @@
-/**
- * UC-003 の受け持ち（理解度の記録とホームの集計。資格対策の学び ip）。
- *
- * - recordUnderstanding: 論点 418 がある学び。999999 の論点は無い。
- * - getHomeSummary: 本人は山田（8a0f…）。時刻は日本時間の 2026-10-01 の昼に止める（visits.today）。
- *   ok: 論点 532 のうち理解 48・やや理解 16（どちらも本人の記録）。過去問が紐づき理解でない論点は 418（9 問）と 419（7 問）だけ
- *   （次に学ぶの候補）。締めた演習が 1 つ。開いた日は今日を含む 4 日連続・11 日連続の時期・飛び飛びの日で合計 37 日。
- *   okNoNextTopics: 532 の論点がすべて理解の記録を持つ。締めたテストは無い。開いた日は今日だけの連続・11 日連続の時期・
- *   飛び飛びの日で合計 38 日。
- */
-
 import { LEARNER, learningWorld, putItem, putProgress, putSession, putTopic, type Item, type LearningWorld } from '../kit/learning'
 import { withClock } from '../kit/outside'
 import { defineHandler, type Operation } from '../kit/protocol'
@@ -24,10 +13,8 @@ const recordUnderstanding: Operation = async (line) => {
   return w.send(line, LEARNER)
 }
 
-/** 日本時間の暦日（today から daysBefore 日前）。 */
 const dayOf = (daysBefore: number) => new Date(TODAY_NOON_JST - daysBefore * DAY + 9 * 3_600_000).toISOString().slice(0, 10)
 
-/** 開いた日を置く: 今日まで streak 日連続、そのあと 1 日空けて飛び飛びに scattered 日、さらに空けて longest 日連続。 */
 function visits(w: LearningWorld, streak: number, scattered: number, longest: number) {
   const days: number[] = []
   for (let i = 0; i < streak; i++) days.push(i)
@@ -39,7 +26,6 @@ function visits(w: LearningWorld, streak: number, scattered: number, longest: nu
   for (const d of days) put.run(LEARNER.id, dayOf(d))
 }
 
-/** 論点を count 個置く（過去問は紐づけない）。status があれば本人の記録を置く。 */
 function quietTopics(w: LearningWorld, firstId: number, count: number, status: number | null) {
   for (let i = 0; i < count; i++) {
     putTopic(w.db, { id: firstId + i, term: `論点${firstId + i}`, item: CRYPTO, questions: 0 })
@@ -77,9 +63,6 @@ const getHomeSummary: Operation = async (line) => {
   return withClock(TODAY_NOON_JST, () => w.send(line, LEARNER))
 }
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-003',
   operations: { recordUnderstanding, getHomeSummary },

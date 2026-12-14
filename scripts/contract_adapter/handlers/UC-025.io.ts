@@ -1,11 +1,3 @@
-/**
- * UC-025 の読み書きの受け持ち（道具の中の読み書き。入口は kit/py.ts の橋で呼ぶ Python の関数。ADR-0013）。
- * 前提のファイルは実例ごとの影の根に置き、関数は影の根を作業ディレクトリにして呼ぶ。
- * - ok: 実例が読むファイルに、契約の例の応答と同じ中身を置く（図の仕様は図の種類と論点の名前も持つ）
- * - missing: 読むファイルを置かない
- * - unreadable: 読むファイルに途中で途切れた JSON を置く
- */
-
 import { defineHandler, Unanswerable, type ExampleLine, type Operation } from '../kit/protocol'
 import { callOperation, pyAnswer } from '../kit/py'
 import { field, inShadow, writeJson } from '../kit/tb'
@@ -38,9 +30,6 @@ function readOperation(okContent: unknown): Operation {
   }
 }
 
-/**
- * @implements REQ-567, REQ-570, REQ-579
- */
 export default defineHandler({
   uc: 'UC-025',
   parallel: true,

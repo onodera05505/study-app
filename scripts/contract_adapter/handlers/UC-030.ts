@@ -1,20 +1,3 @@
-/**
- * UC-030 の受け持ち（ロードマップ型の学びの組み立ての道具の入口 3 つ。local-store inbound）。
- *
- * 入口は CLAUDE.md の「操作 → 入口」の「道具を回す操作」の行（`scripts/<操作名を snake_case にした名前>.py`）。
- * 引数は request の各欄と同じ名前（applySummaryOverride の id と summary は、同じ順で組にして値ごとに名前を繰り返す）。
- * 道具は実例ごとの影の根（kit/td.ts の projectShadow）を cwd にして回す。
- *
- * 前提（例の名前と契約の errors の when から）:
- * - data/<学び> を指す例は、リポジトリのその学びの写し
- * - tests/fixtures/<名前>/<学び> を指す例は、リポジトリにその fixture があれば写す。buildTargetDataset の fixture
- *   （roadmap-dataset-*）がリポジトリに無いときは、学びの写しを同じ相対パスに置き、例の名前が示す 1 つ（両方の例は 2 つ）の
- *   状態にする: 教材の無い単位（教材の束から 1 単位の教材を外す）・確認問題の数が違う単位（1 単位の確認問題を 1 つ外す）・
- *   登録簿の段に無い印の単位（印を段の最大より 1 大きくする）・副題が空の単位・ロードマップのデータが無い（roadmap.json を外す）
- * - buildTargetDataset の unknownLearning は、登録簿に無い学びの置き場を、組み立てに要る物がそろった学び itc の写しとして置く
- * - buildRoadmap の candidatesMissing は、ロードマップの設定だけを持つ fixture（論点の候補のファイルが無い）
- */
-
 import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -26,14 +9,12 @@ type Json = Record<string, any>
 
 const py = (script: string, args: string[]) => ['python3', `scripts/${script}`, ...args]
 
-/** request の data が指す置き場の、リポジトリでの在り方。 */
 function placeOf(line: ExampleLine): { data: string; key: string; fixture: string | null } {
   const data = String(line.request?.data ?? 'data/itc')
   const key = data.split('/').pop() ?? ''
   return { data, key, fixture: data.startsWith('tests/') ? data : null }
 }
 
-/** 置き場を前提どおりに置いて道具を回す。body は、リポジトリに無い fixture の置き場を学びの写しから作ったあとに前提を足す物（足す物が無ければ null）。 */
 async function withPlace(line: ExampleLine, body: ((s: ProjectShadow, data: string, key: string) => Promise<void>) | null, script: string, args: string[]) {
   const { data, key, fixture } = placeOf(line)
   const inRepo = fixture !== null && existsSync(join(REPO_ROOT, fixture))
@@ -51,7 +32,6 @@ async function withPlace(line: ExampleLine, body: ((s: ProjectShadow, data: stri
 const bundleFiles = async (s: ProjectShadow, data: string, sub: string) =>
   (await readdir(s.path(`${data}/${sub}`))).filter((n) => n.endsWith('.json')).sort().map((n) => `${data}/${sub}/${n}`)
 
-/** 学ぶ順に並べたロードマップの単位。 */
 const unitsOf = async (s: ProjectShadow, data: string): Promise<Json[]> =>
   [...((await s.readJson(`${data}/roadmap.json`)).units as Json[])].sort((a, b) => a.order - b.order)
 
@@ -83,7 +63,6 @@ async function setUnitField(s: ProjectShadow, data: string, id: number, field: s
   await s.writeJson(`${data}/roadmap.json`, roadmap)
 }
 
-/** 登録簿のその学びの印の段の最大より 1 大きい印。 */
 function tierOutside(key: string): number {
   const registry = JSON.parse(readFileSync(join(REPO_ROOT, 'src', 'shared', 'targets.json'), 'utf8')) as Json
   const levels = ((registry[key]?.roadmapSpec?.tiers ?? []) as Json[]).map((t) => Number(t.level))
@@ -120,7 +99,6 @@ const DATASET_PREMISE: Record<string, (s: ProjectShadow, data: string, key: stri
 
 const buildTargetDataset: Operation = (line) => {
   if (line.case === 'unknownLearning') {
-    // 登録簿に無い学びの置き場は、組み立てに要る物がそろった学び itc の写しとして置く（登録簿だけで断るかを見る）
     const { key } = placeOf(line)
     return inShadow({}, async (s) => {
       await s.learning('itc', key)
@@ -132,9 +110,6 @@ const buildTargetDataset: Operation = (line) => {
   return withPlace(line, premise, 'build_target_dataset.py', argsOf(line.request))
 }
 
-/**
- * @implements REQ-567, REQ-569, REQ-570
- */
 export default defineHandler({
   uc: 'UC-030',
   parallel: true,

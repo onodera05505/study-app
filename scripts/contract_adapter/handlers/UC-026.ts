@@ -1,22 +1,3 @@
-/**
- * UC-026 の受け持ち（束を作る道具。入口は `python3 scripts/build_rewrite_bundles.py`）。
- * - buildUnitInputs ＝ `--unit-inputs --data <学びの置き場> --out <出力先> [--units <番号>…]`
- * - buildRewriteBundles ＝ `--data <学びの置き場> --out <出力先> [--units <番号>…]`
- * 前提は実例の名前ごとに影の根へ作る（kit/tb.ts）。基の学びは次のとおり。
- * - シラバスの単元は 1・21・23・24。論点は単元 1 に 11〜13、21 に 211〜219、23 に 231〜233（24 は論点を持たない）
- * - 単元の構成は 21（まとまり 3 つ: 211〜213・214〜216・217〜219）と 23（まとまり 1 つ）で、どちらも止める理由に当たらない。
- *   単元 1 は単元の構成を持たない
- * - 論点 211 に過去問 2019h31h の 7 が紐づき、正解表・問題解説・図の仕様があり、全論点に教材の世代 materials の教材がある
- * 実例ごとの違い:
- * - outputExists・unknownUnitBeforeOutputExists（buildUnitInputs）: 出力先に単元の入力の束の名前のファイル 21.json がある
- * - outputExists・outputExistsBeforePlanMissing（buildRewriteBundles）: 出力先に書き直しの束の名前のファイル 21-1.json がある
- * - planStops: 単元 23 の構成で論点 233 がどのまとまりにも入っていない
- * - answerMissing: 正解表に過去問 2019h31h の 7 の正解が無い
- * - writeFailed: 出力先の位置にふつうのファイルがあり、出力先を作れない（束を書き出せない）
- * - unknownLearning（zzz）・notQualification（itc）: 基の学びと同じ形
- * - syllabusMissing（fe）: 論点の一覧はあり、シラバスが無い。syllabusUnreadable（ap）: シラバスが JSON として読めない
- */
-
 import { defineHandler, Unanswerable, type ExampleLine, type Operation } from '../kit/protocol'
 import {
   answerOf, chunk, contentKeyOf, field, inShadow, keyOf, planOf, range, removeFile, runScript, writeJson, writeLearning, writePlan,
@@ -36,7 +17,6 @@ const topicsOf = (ids: number[], item: number): TopicSeed[] => ids.map((id) => (
 
 type Variant = { answerMissing?: boolean; plan23Stops?: boolean; existing?: string }
 
-/** 基の学びを置き、実例ごとの違いを重ねる。 */
 async function learning(shadow: Shadow, key: string, v: Variant = {}) {
   const t21 = range(211, 9)
   const t23 = range(231, 3)
@@ -93,7 +73,6 @@ const syllabusUnreadable: Prepare = async (shadow, key) => {
   await learning(shadow, key)
   await shadow.write(`data/${key}/syllabus.json`, '{"items": [')
 }
-/** 出力先に name のファイルを置く。 */
 const existing = (name: string): Prepare => (shadow, key, out) => learning(shadow, key, { existing: `${out}/${name}` })
 
 const UNIT_INPUTS: Record<string, Prepare> = {
@@ -126,7 +105,6 @@ const REWRITE_BUNDLES: Record<string, Prepare> = {
   },
 }
 
-/** 実例の request を道具の引数にして回す。 */
 function build(operation: string, preconditions: Record<string, Prepare>, leading: string[]): Operation {
   return async (line: ExampleLine) => {
     const prepare = preconditions[line.case]
@@ -143,9 +121,6 @@ function build(operation: string, preconditions: Record<string, Prepare>, leadin
   }
 }
 
-/**
- * @implements REQ-567, REQ-570
- */
 export default defineHandler({
   uc: 'UC-026',
   parallel: true,

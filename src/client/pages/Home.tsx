@@ -8,7 +8,6 @@ import { KIND_LABEL } from '../lib/labels'
 
 type Me = {
   user: { name: string }
-  /** 全論点数と、理解済み・やや理解の件数。サーバが数えているものをそのまま出す。 */
   topics: { total: number; understood: number; partly: number }
   recentSessions: {
     id: string
@@ -18,7 +17,6 @@ type Me = {
     correctCount: number | null
     finishedAt: number | null
   }[]
-  /** 次に学ぶの候補（BR-030）。候補が無いときは空の配列。 */
   nextTopics: {
     id: number
     term: string
@@ -38,10 +36,6 @@ type CurrentSession = {
   } | null
 }
 
-/** 受験した日を「今日」「昨日」「9/1」で出す。
- *
- *  年月日時分まで書くと行が2倍の長さになるうえ、知りたいのは
- *  「最近やったか」だけ。直近2日は言葉で、それより前は月日で出す。 */
 function formatDay(sec: number): string {
   const d = new Date(sec * 1000)
   const midnight = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
@@ -51,11 +45,6 @@ function formatDay(sec: number): string {
   return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
-/** 数字を 0 から目標値まで数え上げる。
- *
- *  連続記録は毎日ほとんど変わらない数字なので、静止していると見慣れて意識に入らなくなる。
- *  開くたびに数え上げると、そのたびに「積み上がっている」ことが目に入る。
- *  動きを減らす設定の人には、いきなり結果だけ出す。 */
 function useCountUp(target: number, ms = 700): number {
   const [n, setN] = useState(target)
   const raf = useRef(0)
@@ -69,7 +58,6 @@ function useCountUp(target: number, ms = 700): number {
     const start = performance.now()
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / ms)
-      // 終わりに向かって減速させる。最後の1つが置かれる感じを出すため。
       const eased = 1 - Math.pow(1 - p, 3)
       setN(Math.round(target * eased))
       if (p < 1) raf.current = requestAnimationFrame(tick)
@@ -82,15 +70,10 @@ function useCountUp(target: number, ms = 700): number {
   return n
 }
 
-/** ホーム。連続記録・次に学ぶ・前回の続きへの導線。 */
-// @implements REQ-044
 export function Home() {
   const [me, setMe] = useState<Me | null>(null)
   const [error, setError] = useState('')
   const [last, setLast] = useState<LastTopic | null>(null)
-  // 進行中のテスト。ここでは補助情報なので、取れなくても黙って出さない
-  // （進行中の有無を正面から扱うのは /practice の役目）。
-  // @implements REQ-093
   const [current, setCurrent] = useState<CurrentSession['session']>(null)
 
   const load = useCallback(() => {
@@ -110,11 +93,8 @@ export function Home() {
 
   const shown = useCountUp(me?.visits.streak ?? 0)
 
-  // h1 はどの状態でも1つ出す（axe の page-has-heading-one）。ホームには
-  // 見出しとして出したい文字が無いので、読み上げ専用で置く。
   const heading = <h1 className="sr-only">ホーム</h1>
 
-  // @implements REQ-047, BR-014
   if (error)
     return (
       <>
@@ -140,8 +120,6 @@ export function Home() {
     <>
       {heading}
 
-      {/* 中断したテストへ戻る道を、開いた最初の画面のいちばん上で示す。 */}
-      {/* @implements REQ-083, REQ-086 */}
       {current && (
         <div className="notice">
           進行中のテストがあります（{current.scopeLabel}・回答 {current.answered}/
@@ -168,9 +146,6 @@ export function Home() {
         </p>
       </div>
 
-      {/* 設計の中核は「出題頻度＝重要度」。頻出でまだ理解していない論点が最短合格の
-          経路なので、ホームの正面に出す。 */}
-      {/* @implements REQ-044, REQ-046, BR-015 */}
       {next.length > 0 && (
         <section className="next-up">
           <h2>次に学ぶ</h2>
@@ -196,7 +171,6 @@ export function Home() {
         </section>
       )}
 
-      {/* @implements REQ-079, REQ-080, REQ-081, REQ-082 */}
       {last ? (
         <Link to={`/topics/${last.id}`} state={RESUME_LINK_STATE} className="resume">
           <span className="resume-label">前回の続き</span>
@@ -230,7 +204,6 @@ export function Home() {
                     <span className="term">{KIND_LABEL[s.kind] ?? s.kind}</span>
                     <span className="meta">{s.scopeLabel}</span>
                   </span>
-                  {/* いつ受けたかが無いと、履歴のどれが直近か分からない */}
                   {s.finishedAt && <span className="when">{formatDay(s.finishedAt)}</span>}
                 </Link>
               </li>

@@ -1,26 +1,3 @@
-/**
- * UC-041 の受け持ち（過去問の回を取り込む道具 11 本。入口は CLAUDE.md の「操作 → 入口」の「道具を回す操作」の行:
- * 操作名を snake_case にした `scripts/<名前>.py`）。request の各欄は同じ名前の引数（契約の先頭の決まり: 回の ID は第 1 引数、
- * ほかは --名前。pdfDir は --pdf-dir のように大文字の前に - を入れた小文字。exams は名前の後ろに値を並べる）。
- * 応答は終了の状態（契約の exitCode）。道具は断りの種類の名前を出さない（errors: []）。
- *
- * 囲いは UC-041 のテストの土台（tests/server/UC-041_fixture.local.ts の shadow41）をそのまま使う: 影の根に scripts と src/shared を写し、
- * 道具は OS の囲い（外への接続と、作業ツリー・本体への書き込みを断つ）の中で回す。前提の PDF と JSON は影の根の中に作る
- * （契約が名指す tests/fixtures/import の下のパスも影の根の中に作り、リポジトリには置かない）。
- * 前提（例の名前ごと。どれも ok）:
- * - fetchPdfs・fetchPdfsAp: 例の origin（http://127.0.0.1:<口>）に、受け渡し役が手元の偽の配布先を起こし、公開の場所と同じパスの一覧のページと
- *   PDF を返す（IT パスポートは回 2024r06、応用情報は年度 2024r06 の回 2024r06h）。例が終われば片付ける
- * - renderPages: 問題冊子 2024r06_ip_qs.pdf（3 ページ）
- * - mergeQuestions: data/ip/extracted/2024r06 に 2 つの範囲で 100 問
- * - extractAnswerKeys: 解答例 2024r06_ip_ans.pdf（100 問）
- * - extractAnswerKeysAp: 解答例 2024r06h_ap_am_ans.pdf（80 問と分野）
- * - parseSyllabus: リポジトリのシラバスの PDF（data/ip/syllabus_ip_ver6_5.pdf）の写し
- * - parseSyllabusAp: リポジトリのシラバスの PDF（data/ap/syllabus_ap_ver7_2.pdf）の写し
- * - buildClassifyBundles: 回 2024r06h の 4 問と公式の分野と索引
- * - buildTopics: 2 回の各 3 問の分類の結果・問題・シラバス・回の名前・正解表
- * - cropFigures: 問題冊子と、2 問の図の位置の一覧
- */
-
 import { copyFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
@@ -31,7 +8,6 @@ import { toolAnswer } from '../kit/tool'
 
 type Request = Record<string, unknown>
 const flag = (name: string) => `--${name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`
-/** 契約の request を道具の引数にする（positional の欄を先に。ほかは --名前、配列は名前の後ろに値を並べる）。 */
 function argumentsOf(request: Request | null, positional: string[]): string[] {
   const body = request ?? {}
   const out: string[] = positional.filter((k) => body[k] !== undefined).map((k) => String(body[k]))
@@ -144,7 +120,6 @@ function operation(name: string): Operation {
     }
   }
 }
-/** 例の origin に手元の偽の配布先を起こして道具を回し、終われば片付ける。 */
 const fetching = (script: string, site: () => Site): Operation => async (line: ExampleLine) => {
   if (line.case !== 'ok') throw new Unanswerable(`UC-041 ${line.operation} の例 ${line.case} の前提を知らない`)
   const origin = new URL(str(line.request, 'origin', ''))
@@ -159,12 +134,8 @@ const fetching = (script: string, site: () => Site): Operation => async (line: E
   }
 }
 
-/**
- * @implements REQ-567, REQ-569, REQ-570
- */
 export default defineHandler({
   uc: 'UC-041',
-  // 土台が同期の子プロセス（spawnSync）で道具を回すので、受け渡し役の本体を止めないよう、自分のプロセスで 1 件ずつ回す
   ownProcess: true,
   operations: {
     ...Object.fromEntries(Object.keys(PLANS).map((name) => [name, operation(name)])),

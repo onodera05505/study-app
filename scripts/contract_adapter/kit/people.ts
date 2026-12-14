@@ -1,5 +1,3 @@
-/** 契約の実例（UC-011・013・014）が名指す本人の値。前提のアカウントはこの値で置く。 */
-
 export const YUDAI = {
   id: '8a0f1d62-3c47-4b10-9f85-d2e6a1c70b33',
   email: 'yudai@example.com',

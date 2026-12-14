@@ -1,17 +1,3 @@
-/**
- * UC-042 の受け持ち（束を作り教材を手入れし学びを足す道具 9 個。入口は CLAUDE.md の「道具を回す操作」の行: 操作名を snake_case にした
- * `scripts/<名前>.py`）。request の各欄は同じ名前の引数（newTarget の key は第 1 引数。大文字の前に - を入れた小文字）。
- *
- * 道具は学びの置き場や登録簿を書き換えうるので、実例ごとの影の根（kit/td.ts の projectShadow）で回し、道具が読み書きする学びの置き場は
- * 影の根の中の写しにする。前提はどの実例も ok で、リポジトリの今の状態の写し:
- * - buildAnswerabilityBundles・buildExplanationBundles・buildMaterialBundles: ip の写し
- * - planMaterialFigures: ap の写し、planRoadmapFigures: itc の写し、scanWords: msg の写し、tightenNumberUnits: mkt の写し
- * - summarizeReview: 全部の学びの置き場（リンクのまま。道具は読むだけ）
- * - newTarget（check）: 影の根の写しの登録簿と配備先の一覧。影の根は git の作業ツリーで、索引にリポジトリの索引の並びを入れる
- *   （登録簿の整合の確かめは、追跡を確かめられない置き場では失敗で終える）
- * 応答は終了の状態（契約の exitCode）。道具は断りの種類の名前を出さない（errors: []）。
- */
-
 import { defineHandler, type ExampleLine, type Operation } from '../kit/protocol'
 import { answerOf, argsOf, inShadow, unknownCase } from '../kit/td'
 
@@ -22,9 +8,6 @@ const tool =
     return inShadow({ learnings, git }, async (s) => answerOf(await s.run(['python3', `scripts/${script}`, ...argsOf(line.request, { positional })], 300_000), codes))
   }
 
-/**
- * @implements REQ-567, REQ-569, REQ-570
- */
 export default defineHandler({
   uc: 'UC-042',
   parallel: true,
