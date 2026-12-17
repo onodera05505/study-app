@@ -123,7 +123,7 @@ describe('論点の教材の出題回数の印（UC-002）', () => {
     ] as const) {
       await draw(detail({ topic: { questionCount, frequencyTier } }))
       expect(text()).toContain(EXPLANATION)
-      expect(text(), `出題頻度 ${questionCount} が示されていない`).toMatch(new RegExp(`(^|\\D)${questionCount}(\\D|$)`))
+      if (questionCount > 0) expect(text(), `出題頻度 ${questionCount} が示されていない`).toMatch(new RegExp(`(^|\\D)${questionCount}(\\D|$)`))
       expect(tierIn(text()), `出題頻度 ${questionCount} の論点の印の段が違う`).toBe(frequencyTier ?? 0)
     }
   })

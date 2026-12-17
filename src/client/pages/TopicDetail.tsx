@@ -186,7 +186,10 @@ export function TopicDetail() {
           <TierBadge level={t.tier} label={tierLabelOf(exam.roadmapSpec, t.tier)!} />
         </p>
       )}
-      {!exam.roadmap && (
+      {!exam.roadmap && t.questionCount === 0 && (
+        <p className="lead">過去問ではまだ出題されていない範囲を学ぶ、シラバスを補う論点です。</p>
+      )}
+      {!exam.roadmap && t.questionCount > 0 && (
         <p className="lead">
           過去問で <b>{t.questionCount} 回</b> 出題されています。
           {t.frequencyTier && (
