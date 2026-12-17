@@ -1,0 +1,915 @@
+{
+  "bundle": "10-9",
+  "unit_no": 10,
+  "unit": "ネットワーク",
+  "overview": "データを小分けにして層ごとに包み、層ごとのアドレスを頼りに相手まで届ける仕組みを学びます。層の考え方と LAN の中でフレームを中継する仕組み、無線や電力線などのつなぎ方から入り、IP アドレスの区切り方、TCP と UDP、名前とアドレスの対応づけと配布、データ量の計算、経路の制御、ISP への接続、Web やメールの通信、ネットワークの管理の順に進みます。IP から MAC を求める ARP と、その逆の RARP、結果を見る arp コマンドは別物です。",
+  "group": {
+    "index": 9,
+    "name": "Web とメールの通信",
+    "description": "URL の組み立てから、公開サーバの手前での中継、メールでバイナリを運ぶ符号化、XML でのサービスの呼出しまでを扱います。"
+  },
+  "groups_in_unit": [
+    {
+      "index": 1,
+      "name": "LAN でフレームを中継する",
+      "topics": [
+        {
+          "topic_id": 358,
+          "term": "イーサネットフレーム"
+        },
+        {
+          "topic_id": 165,
+          "term": "CSMA/CD"
+        },
+        {
+          "topic_id": 569,
+          "term": "スイッチングハブ"
+        },
+        {
+          "topic_id": 719,
+          "term": "ルータ"
+        },
+        {
+          "topic_id": 479,
+          "term": "ブロードキャスト"
+        },
+        {
+          "topic_id": 167,
+          "term": "スパニングツリー"
+        },
+        {
+          "topic_id": 718,
+          "term": "ブロードキャストストーム"
+        },
+        {
+          "topic_id": 172,
+          "term": "VLAN"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "name": "無線と電力線でつなぐ",
+      "topics": [
+        {
+          "topic_id": 525,
+          "term": "無線 LAN アクセスポイント"
+        },
+        {
+          "topic_id": 676,
+          "term": "SSID"
+        },
+        {
+          "topic_id": 526,
+          "term": "IEEE 802.11a/b/g/n/ac/ax"
+        },
+        {
+          "topic_id": 359,
+          "term": "ハンドオーバー"
+        },
+        {
+          "topic_id": 677,
+          "term": "LPWA（LTE-M，NB-IoT，Wi-SUN，LoRaWAN）"
+        },
+        {
+          "topic_id": 356,
+          "term": "電力線通信（PLC）"
+        },
+        {
+          "topic_id": 166,
+          "term": "PoE（Power over Ethernet）"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "name": "IP アドレスの区切り方",
+      "topics": [
+        {
+          "topic_id": 31,
+          "term": "サブネットマスク"
+        },
+        {
+          "topic_id": 163,
+          "term": "アドレスクラス"
+        },
+        {
+          "topic_id": 169,
+          "term": "CIDR（Classless Inter Domain Routing）"
+        },
+        {
+          "topic_id": 164,
+          "term": "グローバル IP アドレス"
+        },
+        {
+          "topic_id": 175,
+          "term": "マルチキャスト"
+        },
+        {
+          "topic_id": 446,
+          "term": "IPv6"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "name": "端末どうしで届け合う",
+      "topics": [
+        {
+          "topic_id": 171,
+          "term": "TCP"
+        },
+        {
+          "topic_id": 357,
+          "term": "UDP"
+        },
+        {
+          "topic_id": 174,
+          "term": "ポート番号"
+        },
+        {
+          "topic_id": 447,
+          "term": "NTP"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "name": "アドレスを対応づけて配る",
+      "topics": [
+        {
+          "topic_id": 161,
+          "term": "DNS"
+        },
+        {
+          "topic_id": 505,
+          "term": "ARP（アドレス解決プロトコル）"
+        },
+        {
+          "topic_id": 402,
+          "term": "DHCP"
+        },
+        {
+          "topic_id": 656,
+          "term": "RARP（Reverse Address Resolution Protocol：逆アドレス解決プロトコル）"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "name": "送る時間と量を計算する",
+      "topics": [
+        {
+          "topic_id": 5,
+          "term": "転送速度（伝送速度）"
+        },
+        {
+          "topic_id": 29,
+          "term": "ビット誤り率"
+        },
+        {
+          "topic_id": 170,
+          "term": "MTU（Maximum Transmission Unit）"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "name": "経路を決めて守る",
+      "topics": [
+        {
+          "topic_id": 176,
+          "term": "ルーティング"
+        },
+        {
+          "topic_id": 30,
+          "term": "ICMP（Internet Control Message Protocol）"
+        },
+        {
+          "topic_id": 173,
+          "term": "VRRP"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "name": "ISP へつなぐ",
+      "topics": [
+        {
+          "topic_id": 720,
+          "term": "PPP"
+        },
+        {
+          "topic_id": 448,
+          "term": "PPPoE（Point to Point Protocol over Ethernet）"
+        },
+        {
+          "topic_id": 595,
+          "term": "マルチホーミング"
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "name": "Web とメールの通信",
+      "topics": [
+        {
+          "topic_id": 404,
+          "term": "URL"
+        },
+        {
+          "topic_id": 168,
+          "term": "リバースプロキシサーバ"
+        },
+        {
+          "topic_id": 179,
+          "term": "base64"
+        },
+        {
+          "topic_id": 721,
+          "term": "SOAP"
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "name": "ネットワークを管理し制御する",
+      "topics": [
+        {
+          "topic_id": 178,
+          "term": "arp"
+        },
+        {
+          "topic_id": 177,
+          "term": "SDN（Software-Defined Networking）"
+        },
+        {
+          "topic_id": 657,
+          "term": "NFV（Network Functions Virtualization）"
+        }
+      ]
+    }
+  ],
+  "owners": [
+    {
+      "subject": "ポート番号の既定値（http は 80、https は 443）",
+      "owner": {
+        "topic_id": 174,
+        "term": "ポート番号"
+      },
+      "topics": [
+        174,
+        404
+      ]
+    },
+    {
+      "subject": "HTTP の要求と応答（メソッド・URL・ステータスコード）",
+      "owner": {
+        "topic_id": 404,
+        "term": "URL"
+      },
+      "topics": [
+        404,
+        168,
+        721
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "topic_id": 404,
+      "term": "URL",
+      "field": "テクノロジ系",
+      "major": "技術要素",
+      "middle": "ネットワーク",
+      "syllabus_item_name": "ネットワーク応用",
+      "question_count": 1,
+      "related_terms": [
+        "ポート番号",
+        "HTTP over TLS（HTTPS）",
+        "クエリ文字列"
+      ],
+      "prerequisites": [
+        {
+          "topic_id": 161,
+          "term": "DNS"
+        },
+        {
+          "topic_id": 174,
+          "term": "ポート番号"
+        }
+      ],
+      "current": {
+        "generation": "materials_v4",
+        "explanation": "**URL**とは、Web 上の資源の場所を示す表記で、決まった順に並べた部品で書き表します。\n- **キーワード**: スキーム・ホスト名・クエリ文字列\n\n- [[ポート番号]]を書けるのは、**ホスト名の直後**にコロンで区切った位置だけです\n- ポート番号を省略すると、スキームごとに決まった既定の番号が使われます。スキームと既定の番号の対応は [[ポート番号]] の表が持ちます\n\n![1 本の URL を左から 5 つの部品に分け、それぞれの役割を引き出しています。部品は決まった順に並びます。](/figures/materials/ap/404-1.svg)",
+        "detail": "### なぜホスト名の直後なのか\nポート番号は「**どのサーバの、どの窓口に接続するか**」を決める情報で、接続先を表すホスト名と一体で解釈されます。そのため、ホスト名にコロンでつないだ位置に書きます。パスとクエリ文字列は、接続ができた**後に**サーバへ渡す情報です。\n### 部品が使われる順と名前解決\nURL の部品は、ブラウザが使う順に左から並んでいます。ホスト名の位置には IP アドレスを書くこともできます。名前で書いたときは、[[DNS]] で IP アドレスに変えてから接続を張ります。\n![URL の部品が使われる順に、ブラウザのやり取りを上から並べています。ホスト名とポート番号は接続の前に、パスとクエリ文字列は接続の後に使われます。](/figures/materials/ap/404-2.svg)"
+      },
+      "questions": [
+        {
+          "question_id": "2022r04a-q35",
+          "content_key": "8beaec03088824d0",
+          "exam_label": "令和4年度 秋期",
+          "stem": "次の URL に対し，受理する Web サーバのポート番号(8080)を指定できる箇所はどれか。\nhttps://www.example.com/member/login?id=user",
+          "choices": {
+            "ア": "クエリ文字列(id=user)の直後\nhttps://www.example.com/member/login?id=user:8080",
+            "イ": "スキーム(https)の直後\nhttps:8080://www.example.com/member/login?id=user",
+            "ウ": "パス(/member/login)の直後\nhttps://www.example.com/member/login:8080?id=user",
+            "エ": "ホスト名(www.example.com)の直後\nhttps://www.example.com:8080/member/login?id=user"
+          },
+          "answer": "エ",
+          "has_figure": false,
+          "figure_description": null
+        }
+      ],
+      "question_explanations": [
+        {
+          "question_id": "2022r04a-q35",
+          "content_key": "8beaec03088824d0",
+          "correct_reason": "[[URL]] は スキーム://ホスト名:ポート番号/パス?クエリ文字列 という構造をもち、[[ポート番号]]を書けるのは**ホスト名の直後にコロンで区切った位置**だけです。ポート番号は「どのサーバのどの窓口につなぐか」という接続先の情報なので、接続先を表すホスト名と一体で解釈される位置に置きます。パスやクエリ文字列は接続が確立した後にサーバへ渡す情報なので、その後ろに書いても接続時には使えません。",
+          "choices": [
+            {
+              "label": "ア",
+              "term": "クエリ文字列",
+              "note": "URL の「?」以降に付く「名前=値」形式のパラメタ。接続後にサーバへ渡す追加情報で、接続先の指定には使えません"
+            },
+            {
+              "label": "イ",
+              "term": "スキーム",
+              "note": "URL の先頭で使うプロトコルを示す部分。http や https など。直後は必ず「://」でホスト名につながります"
+            },
+            {
+              "label": "ウ",
+              "term": "パス（URL）",
+              "note": "URL のホスト名の後ろに続く、サーバ内のどの資源を要求するかを示す部分。接続後に解釈されます"
+            },
+            {
+              "label": "エ",
+              "term": null,
+              "note": "正解。"
+            }
+          ]
+        }
+      ],
+      "figure_file": "data/ap/material_figures/404.json",
+      "figures": [
+        {
+          "id": 1,
+          "type": "parts",
+          "after": "explanation",
+          "caption": "1 本の URL を左から 5 つの部品に分け、それぞれの役割を引き出しています。部品は決まった順に並びます。",
+          "whole": {
+            "label": "https://shop.example.jp:8443/cart?item=3",
+            "icon": "network"
+          },
+          "parts": [
+            {
+              "label": "スキーム https\n使うプロトコル\n「://」で区切る"
+            },
+            {
+              "label": "ホスト名 shop.example.jp\n接続先のサーバ"
+            },
+            {
+              "label": "ポート番号 :8443\nサーバの中の窓口の番号\n省略すると既定の番号"
+            },
+            {
+              "label": "パス /cart\nサーバ内の資源の場所"
+            },
+            {
+              "label": "クエリ文字列 ?item=3\nサーバへ渡す名前=値"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "sequence",
+          "after": "### 部品が使われる順と名前解決",
+          "caption": "URL の部品が使われる順に、ブラウザのやり取りを上から並べています。ホスト名とポート番号は接続の前に、パスとクエリ文字列は接続の後に使われます。",
+          "actors": [
+            {
+              "id": "b",
+              "label": "ブラウザ",
+              "icon": "device"
+            },
+            {
+              "id": "d",
+              "label": "DNS サーバ",
+              "icon": "server"
+            },
+            {
+              "id": "w",
+              "label": "Web サーバ",
+              "icon": "server"
+            }
+          ],
+          "steps": [
+            {
+              "from": "b",
+              "to": "d",
+              "label": "ホスト名 shop.example.jp の IP アドレスを問い合わせる"
+            },
+            {
+              "from": "d",
+              "to": "b",
+              "label": "IP アドレスを返す"
+            },
+            {
+              "from": "b",
+              "to": "w",
+              "label": "IP アドレスとポート番号 8443 へ TCP 接続を張る",
+              "note": "ここまでが接続の前に要る情報"
+            },
+            {
+              "from": "b",
+              "to": "w",
+              "label": "HTTP リクエストでパスとクエリ文字列を送る",
+              "note": "/cart?item=3 は接続の後に渡す"
+            },
+            {
+              "from": "w",
+              "to": "b",
+              "label": "指定された資源を応答で返す"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic_id": 168,
+      "term": "リバースプロキシサーバ",
+      "field": "テクノロジ系",
+      "major": "技術要素",
+      "middle": "ネットワーク",
+      "syllabus_item_name": "データ通信と制御",
+      "question_count": 2,
+      "related_terms": [
+        "プロキシサーバ",
+        "DMZ（非武装地帯）",
+        "ARP（アドレス解決プロトコル）",
+        "Webサーバ",
+        "VPN",
+        "IDS（Intrusion Detection System：侵入検知システム）"
+      ],
+      "prerequisites": [
+        {
+          "topic_id": 404,
+          "term": "URL"
+        }
+      ],
+      "current": {
+        "generation": "materials_v4",
+        "explanation": "**リバースプロキシサーバ**とは、公開する Web サーバの手前に置き、インターネットから内部のサーバへの通信を中継するサーバです。\n- **キーワード**: 中継・外から内・公開 Web サーバ\n\n- 利用者から見える相手はリバースプロキシだけになるので、本体の IP アドレスや台数、構成を外に見せずに済みます\n- 同じ位置で、負荷分散・TLS（通信の暗号化）処理の集約・検査の一元化もまとめて引き受けられます\n\n![上の段は内から外、下の段は外から内への中継です。同じ中継でも向きが逆で、下の段のリバースプロキシは公開サーバを奥に隠します。](/figures/materials/ap/168-1.svg)",
+        "detail": "### 手前の 1 台が引き受けること\n外から内への中継なので、公開サーバを奥に隠したまま、手前の 1 台で次の処理をまとめて行えます。\n\n| 引き受けること | 中身 |\n| --- | --- |\n| 負荷分散 | 同じ内容の複数サーバへ要求を振り分け |\n| 暗号化処理の集約 | TLS をここで終え、内部の負荷を軽く |\n| 検査の一元化 | 不正な要求の遮断、アクセスログの取得 |\n### 混同しやすい用語\n- **[[フォワードプロキシ]]** — 組織の内側に置き、社内の PC が外部のサイトを見るときの出口になる通常のプロキシです。名前だけが対になっています\n[[DMZ（非武装地帯）]]との違いは、その論点で説明します。"
+      },
+      "questions": [
+        {
+          "question_id": "2025r07a-q31",
+          "content_key": "ab3bccc404a80454",
+          "exam_label": "令和7年度 秋期",
+          "stem": "リバースプロキシの説明として，適切なものはどれか。",
+          "choices": {
+            "ア": "インターネットから内部ネットワークの公開Webサーバへの通信を，中継するために利用される。",
+            "イ": "インターネットと内部ネットワークとの通信を監視し，インターネットからの攻撃を検知するための技術である。",
+            "ウ": "仮想的な専用ネットワークを確立するための技術である。",
+            "エ": "内部ネットワークのPCからインターネットへの通信を，中継するために利用される。"
+          },
+          "answer": "ア",
+          "has_figure": false,
+          "figure_description": null
+        },
+        {
+          "question_id": "2019h31h-q35",
+          "content_key": "e4317f95dee2d7e5",
+          "exam_label": "平成31年度 春期",
+          "stem": "Web サーバを使ったシステムにおいて，インターネット経由でアクセスしてくるクライアントから受け取ったリクエストを Web サーバに中継する仕組みはどれか。",
+          "choices": {
+            "ア": "DMZ",
+            "イ": "フォワードプロキシ",
+            "ウ": "プロキシ ARP",
+            "エ": "リバースプロキシ"
+          },
+          "answer": "エ",
+          "has_figure": false,
+          "figure_description": null
+        }
+      ],
+      "question_explanations": [
+        {
+          "question_id": "2025r07a-q31",
+          "content_key": "ab3bccc404a80454",
+          "correct_reason": "リバースプロキシは公開する Web サーバの手前に置き、外から来た要求をいったん受けてから内部のサーバへ渡します。**中継の向きが外から内**である点が決め手で、サーバの隠蔽や負荷分散、TLS 処理の集約もここで引き受けられます。",
+          "choices": [
+            {
+              "label": "ア",
+              "term": null,
+              "note": "正解。"
+            },
+            {
+              "label": "イ",
+              "term": "IDS（侵入検知システム）",
+              "note": "通信を監視して攻撃の兆候を検知し、管理者に知らせる仕組みです。通信の中継はしません"
+            },
+            {
+              "label": "ウ",
+              "term": "VPN",
+              "note": "公衆網の上に、暗号化などによって仮想的な専用ネットワークを確立する技術です"
+            },
+            {
+              "label": "エ",
+              "term": "フォワードプロキシ",
+              "note": "内部の PC から外部サイトへの通信を代理して中継する仕組みです。向きは内から外になります"
+            }
+          ]
+        },
+        {
+          "question_id": "2019h31h-q35",
+          "content_key": "e4317f95dee2d7e5",
+          "correct_reason": "外部のクライアントから来た要求をいったん受け取り、内部の Web サーバへ渡す位置に置かれるのが**リバースプロキシ**です。利用者から見える相手はリバースプロキシだけになるので、実際のサーバのアドレスや台数を隠せます。",
+          "choices": [
+            {
+              "label": "ア",
+              "term": "DMZ（非武装地帯）",
+              "note": "内部とも外部とも切り離した中間の区画です。公開サーバを置く場所であり、中継する機器ではありません"
+            },
+            {
+              "label": "イ",
+              "term": "フォワードプロキシ",
+              "note": "内部の PC から外部サイトへの通信を代理して中継する仕組みです。向きは内から外になります"
+            },
+            {
+              "label": "ウ",
+              "term": "プロキシ ARP",
+              "note": "ルータが他の機器に代わって ARP の問合せに応答する仕組みです。Web の中継とは関係がありません"
+            },
+            {
+              "label": "エ",
+              "term": null,
+              "note": "正解。"
+            }
+          ]
+        }
+      ],
+      "figure_file": "data/ap/material_figures/168.json",
+      "figures": [
+        {
+          "id": 1,
+          "type": "blocks",
+          "after": "explanation",
+          "caption": "上の段は内から外、下の段は外から内への中継です。同じ中継でも向きが逆で、下の段のリバースプロキシは公開サーバを奥に隠します。",
+          "nodes": [
+            {
+              "id": "pc",
+              "label": "社内 PC\n外部サイトを見る側",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "id": "fp",
+              "label": "プロキシ\n（内→外の中継）",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "id": "net1",
+              "label": "外部サイト\n社外にある",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "id": "web",
+              "label": "公開 Web サーバ\n（アドレスは隠れる）",
+              "row": 1,
+              "col": 0
+            },
+            {
+              "id": "rp",
+              "label": "リバースプロキシ\n（外→内の中継）",
+              "row": 1,
+              "col": 1,
+              "emphasis": true
+            },
+            {
+              "id": "user",
+              "label": "外部の利用者\nインターネット側",
+              "row": 1,
+              "col": 2
+            }
+          ],
+          "edges": [
+            {
+              "from": "pc",
+              "to": "fp",
+              "label": "外部サイトへの要求"
+            },
+            {
+              "from": "fp",
+              "to": "net1",
+              "label": "代わりに送る"
+            },
+            {
+              "from": "user",
+              "to": "rp",
+              "label": "公開サーバへの要求"
+            },
+            {
+              "from": "rp",
+              "to": "web",
+              "label": "代わりに渡す"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic_id": 179,
+      "term": "base64",
+      "field": "テクノロジ系",
+      "major": "技術要素",
+      "middle": "ネットワーク",
+      "syllabus_item_name": "ネットワーク応用",
+      "question_count": 1,
+      "related_terms": [
+        "MIME",
+        "SMTP",
+        "HTMLメール（MHTML）"
+      ],
+      "prerequisites": [],
+      "current": {
+        "generation": "materials_v4",
+        "explanation": "**base64**とは、任意のバイナリデータを英数字など 64 種類の文字だけで表す符号化方式です。\n- **キーワード**: MIME・添付ファイル・転送データ量\n\n- 中心の式は **符号化後のサイズ＝元のサイズ×4/3**（約 1.33 倍）です\n- 目的は、文字しか運べない [[SMTP]] で電子メールの添付ファイルなどのバイナリを運ぶことです。データ量を減らす圧縮や、内容を秘密にする暗号化とは別のはたらきです\n\n![3 バイトを 6 ビットずつに区切り直すと 4 つになり、それぞれが 1 文字になります。上から順にたどると、大きさが 4/3 倍になる理由が分かります。](/figures/materials/ap/179-1.svg)",
+        "detail": "### なぜ文字に置き換えるのか\nメールを運ぶ [[SMTP]] は、もともと 7 ビットの文字だけを扱う前提で作られています。画像や実行ファイルのようなバイナリデータをそのまま流すと、途中で壊れたり拒否されたりします。\n\nそこで MIME（メールの拡張仕様）の枠組みでバイナリを文字列に置き換えてから送ります。その代表が base64 です。受信側は同じ規則で元のバイト列に戻すので内容は失われませんが、**文字に置き換えた分だけデータ量は増えます**。\n### 計算の解き方\n30k バイトのファイルを base64 で符号化したときの転送データ量を求めます。\n1. 3 バイトが 4 文字になる比を当てるため、元のサイズに 4 を掛けます。30×4＝120 です\n2. 3 で割ります。120÷3＝**40k バイト**です\n3. 3 バイトに満たない端数は「=」で埋めますが、増えるのは数バイトです。およその値を求めるときは無視して構いません\n### 混同しやすい用語\n- **MIME** — メールで文字以外のデータや複数パートを扱えるようにする拡張仕様です。base64 はその中で使う符号化方式の 1 つです\n- **quoted-printable** — 元がほぼテキストのときに使う符号化です。ASCII 文字はそのまま残し、それ以外だけを置き換えるので、増加分は base64 より小さくなります"
+      },
+      "questions": [
+        {
+          "question_id": "2025r07h-q34",
+          "content_key": "b0ed48f83dbcb004",
+          "exam_label": "令和7年度 春期",
+          "stem": "30k バイトの JPEG ファイルを電子メールに添付するとき，実際の転送データはおよそ何 k バイトになるか。ここで，添付ファイルは MIME base64 を用いてエンコーディングされるものとする。",
+          "choices": {
+            "ア": "20",
+            "イ": "30",
+            "ウ": "40",
+            "エ": "60"
+          },
+          "answer": "ウ",
+          "has_figure": false,
+          "figure_description": null
+        }
+      ],
+      "question_explanations": [
+        {
+          "question_id": "2025r07h-q34",
+          "content_key": "b0ed48f83dbcb004",
+          "correct_reason": "[[base64]] は元のデータを 6 ビットずつに区切って 1 文字に対応させるので、3 バイト（24 ビット）が 4 文字になり、**符号化後のサイズは元の 4/3 倍**になります。30k×4÷3＝40k バイトです。端数を埋める「=」の分は数バイトなので、およその値を選ぶときは無視して構いません。",
+          "choices": [
+            {
+              "label": "ア",
+              "term": null,
+              "note": "3 バイトが 4 文字という比率を逆に当て、3/4 倍として計算するとおよそこの値になります。符号化後が元より小さくなることはありません"
+            },
+            {
+              "label": "イ",
+              "term": null,
+              "note": "符号化してもサイズが変わらないとしたときの値。文字に置き換える分だけ必ず増えます"
+            },
+            {
+              "label": "ウ",
+              "term": null,
+              "note": "正解。"
+            },
+            {
+              "label": "エ",
+              "term": null,
+              "note": "2 倍にしたときの値。3 バイトが 4 文字になるだけなので、増加は約 1.33 倍にとどまります"
+            }
+          ]
+        }
+      ],
+      "figure_file": "data/ap/material_figures/179.json",
+      "figures": [
+        {
+          "id": 1,
+          "type": "steps",
+          "after": "explanation",
+          "caption": "3 バイトを 6 ビットずつに区切り直すと 4 つになり、それぞれが 1 文字になります。上から順にたどると、大きさが 4/3 倍になる理由が分かります。",
+          "direction": "down",
+          "stages": [
+            {
+              "label": "元のデータ 3 バイト\n8 ビット × 3",
+              "next_label": "そのままつなげる"
+            },
+            {
+              "label": "24 ビット\n1 列に並べる",
+              "next_label": "6 ビットごとに区切る"
+            },
+            {
+              "label": "6 ビット × 4\nどれも 0〜63 の 64 通り",
+              "next_label": "1 区切りを 1 文字に置き換える"
+            },
+            {
+              "label": "4 文字（4 バイト）\n元の 4/3 倍の大きさ",
+              "emphasis": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic_id": 721,
+      "term": "SOAP",
+      "field": "テクノロジ系",
+      "major": "技術要素",
+      "middle": "ネットワーク",
+      "syllabus_item_name": "通信プロトコル",
+      "question_count": 1,
+      "related_terms": [
+        "XML",
+        "CORBA",
+        "SIP",
+        "Web API"
+      ],
+      "prerequisites": [],
+      "current": {
+        "generation": "materials_v4",
+        "explanation": "**SOAP**とは、他のコンピュータ上のデータやサービスを呼び出すためのプロトコルで、メッセージを **XML で記述したヘッダとボディ**で構成します。\n- **キーワード**: XML・ヘッダとボディ・サービスの呼出し\n\n遠隔の処理を手元の関数のように呼ぶ **RPC**（遠隔手続呼出し）のやり取りを、XML の文書として表したものです。\n\n![1 通の SOAP メッセージは、左の括弧のエンベロープがヘッダとボディを包む形です。強調したボディに呼び出しの中身が入ります。](/figures/materials/ap/721-1.svg)",
+        "detail": "### XML で書く狙いと代償\nXML はテキストなので、送り手と受け手の OS やプログラミング言語が違っても解釈できます。HTTP に載せれば、ファイアウォールも通しやすくなります。**特定のベンダや言語に縛られない**ことが SOAP の狙いです。\n\n一方で XML は冗長なため、通信量と解析の負荷は大きくなります。\n### Web サービスの中での受け持ち\nSOAP が定めるのは、メッセージの形式と、それを運ぶ手順だけです。Web サービスは、呼び方を記述する WSDL と、公開されたサービスを登録・検索する UDDI を組み合わせて成り立ちます。どちらも XML を土台にしています。\n![番号の順に、探す・呼び方を読む・呼び出す、と進みます。強調した SOAP はこのうち呼び出しのメッセージだけを受け持ちます。](/figures/materials/ap/721-2.svg)\n### REST・CORBA との違い\nREST は、HTTP のメソッドと URI で資源を操作する設計様式です。JSON をやり取りする Web API の多くがこれに当たります。[[CORBA]] は、SOAP と同じく遠隔のオブジェクトを呼び出す方式です。\n\n近年は REST 形式の Web API が主流です。それでも、**厳密な仕様記述とヘッダによる拡張が要る場面**では SOAP が使われます。\n![遠隔の処理を呼び出す 3 つの方式を、同じ観点で並べます。行をたどると、方式ごとのメッセージの形と呼び方の記述の違いが分かります。](/figures/materials/ap/721-3.svg)"
+      },
+      "questions": [
+        {
+          "question_id": "2016h28a-q35",
+          "content_key": "db33250289becac8",
+          "exam_label": "平成28年度 秋期",
+          "stem": "他のコンピュータ上にあるデータの取出しやサービスの呼出しを行うためのプロトコルであり，メッセージが XML で記述されたヘッダとボディで構成されているものはどれか。",
+          "choices": {
+            "ア": "CORBA",
+            "イ": "DCOM",
+            "ウ": "SIP",
+            "エ": "SOAP"
+          },
+          "answer": "エ",
+          "has_figure": false,
+          "figure_description": null
+        }
+      ],
+      "question_explanations": [
+        {
+          "question_id": "2016h28a-q35",
+          "content_key": "db33250289becac8",
+          "correct_reason": "[[SOAP]]は、離れたコンピュータ上の処理を呼び出すやり取りを XML 文書として表すプロトコルです。エンベロープと呼ぶ外枠の中に、認証やトランザクション制御を入れる**ヘッダ**と、メソッド名や引数を入れるボディを収めます。XML でメッセージを書く、と明示されているのは選択肢の中で SOAP だけです。",
+          "choices": [
+            {
+              "label": "ア",
+              "term": "CORBA",
+              "note": "OMG が定めた分散オブジェクトの標準です。IDL で定義し ORB 経由で呼び出すため、XML は使いません。"
+            },
+            {
+              "label": "イ",
+              "term": "DCOM",
+              "note": "COM をネットワーク越しに使えるよう拡張したマイクロソフトの分散オブジェクト技術です。"
+            },
+            {
+              "label": "ウ",
+              "term": "SIP",
+              "note": "IP 電話やビデオ会議で、セッションの確立・変更・終了を制御するプロトコルです。データの取出しには使いません。"
+            },
+            {
+              "label": "エ",
+              "term": null,
+              "note": "正解。"
+            }
+          ]
+        }
+      ],
+      "figure_file": "data/ap/material_figures/721.json",
+      "figures": [
+        {
+          "id": 1,
+          "type": "layers",
+          "after": "explanation",
+          "caption": "1 通の SOAP メッセージは、左の括弧のエンベロープがヘッダとボディを包む形です。強調したボディに呼び出しの中身が入ります。",
+          "shape": "stack",
+          "layers": [
+            {
+              "label": "ヘッダ\n認証・トランザクション制御"
+            },
+            {
+              "label": "ボディ\nメソッド名・引数・戻り値",
+              "emphasis": true
+            }
+          ],
+          "brackets": [
+            {
+              "from": 0,
+              "to": 1,
+              "label": "エンベロープ\n全体を包む外枠"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "blocks",
+          "after": "### Web サービスの中での受け持ち",
+          "caption": "番号の順に、探す・呼び方を読む・呼び出す、と進みます。強調した SOAP はこのうち呼び出しのメッセージだけを受け持ちます。",
+          "nodes": [
+            {
+              "id": "u",
+              "label": "利用者のプログラム\nサービスを呼び出す側",
+              "row": 1,
+              "col": 0,
+              "icon": "device"
+            },
+            {
+              "id": "uddi",
+              "label": "UDDI\nサービスを登録・検索する名簿",
+              "row": 0,
+              "col": 1,
+              "shape": "cylinder"
+            },
+            {
+              "id": "soap",
+              "label": "SOAP メッセージ\n呼出しを XML の封筒で運ぶ",
+              "row": 1,
+              "col": 1,
+              "emphasis": true,
+              "icon": "mail"
+            },
+            {
+              "id": "wsdl",
+              "label": "WSDL\nメソッド・引数・戻り値の定義",
+              "row": 2,
+              "col": 1,
+              "icon": "document"
+            },
+            {
+              "id": "s",
+              "label": "Web サービス\n処理を受け持つ",
+              "row": 1,
+              "col": 2,
+              "icon": "server"
+            }
+          ],
+          "edges": [
+            {
+              "from": "u",
+              "to": "uddi",
+              "label": "① サービスを探す"
+            },
+            {
+              "from": "u",
+              "to": "wsdl",
+              "label": "② 呼び方を読む"
+            },
+            {
+              "from": "u",
+              "to": "soap",
+              "label": "③ 呼出しを包む"
+            },
+            {
+              "from": "soap",
+              "to": "s",
+              "label": "HTTP などで届ける"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "type": "matrix",
+          "after": "### REST・CORBA との違い",
+          "caption": "遠隔の処理を呼び出す 3 つの方式を、同じ観点で並べます。行をたどると、方式ごとのメッセージの形と呼び方の記述の違いが分かります。",
+          "x": {
+            "label": "観点",
+            "values": [
+              "メッセージの形式",
+              "呼び方の記述",
+              "呼び出し方"
+            ]
+          },
+          "y": {
+            "label": "方式",
+            "values": [
+              "SOAP",
+              "REST",
+              "CORBA"
+            ]
+          },
+          "cells": [
+            [
+              "XML\nエンベロープに\nヘッダとボディ",
+              "WSDL\n（XML で書く）",
+              "HTTP などに\nXML 文書を載せる"
+            ],
+            [
+              "多くは JSON\n封筒構造は無い",
+              "厳密な記述は\n持たない",
+              "HTTP のメソッドで\nURI の資源を操作"
+            ],
+            [
+              "バイナリの\n独自形式",
+              "IDL\n言語に依らない\nインタフェース定義",
+              "仲介役の ORB を\n通して遠隔の\nオブジェクトを呼ぶ"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
