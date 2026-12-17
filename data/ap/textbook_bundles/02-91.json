@@ -1,0 +1,297 @@
+{
+ "bundle": "02-91",
+ "unit_no": 2,
+ "unit": "アルゴリズムとプログラミング",
+ "overview": "データを並べて持つ形（配列・リスト・スタックとキュー）から始め、処理の手順と呼出しの書き方、木、探索と整列、実行中の記憶領域とオブジェクト指向、プログラム言語、データと図を記述する言語の順に進みます。探索と整列では、件数が増えたときに手間がどう増えるか（計算量）で方法を比べます。整列法のヒープソートが使う順序木のヒープと、プログラムが実行中に使う記憶領域のヒープは別の意味です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 790,
+   "term": "コーディング規約",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "アルゴリズムとプログラミング",
+   "syllabus_item_name": "プログラミング",
+   "question_count": 0,
+   "group": "処理の手順を書き表す",
+   "covers": [
+    "命名規則",
+    "ネストの深さ",
+    "使用禁止命令",
+    "プログラムの機能適合性・性能効率性・使用性・保守性の向上"
+   ],
+   "related_terms": [
+    "命名規則",
+    "ネストの深さ",
+    "使用禁止命令",
+    "プログラムの機能適合性・性能効率性・使用性・保守性の向上"
+   ],
+   "teach": "プログラムの書き方を組織で揃える決まり（コーディング規約）の目的が、機能適合性・性能効率性・使用性・保守性の向上にあることと、その代表の項目である命名規則・ネストの深さの上限・使用禁止命令が、それぞれ何を防ぐかを短いコードの例で",
+   "before_in_learning_order": [
+    {
+     "topic_id": 74,
+     "term": "流れ図"
+    },
+    {
+     "topic_id": 701,
+     "term": "値呼出し"
+    },
+    {
+     "topic_id": 73,
+     "term": "再帰"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 75,
+     "term": "線形探索法"
+    },
+    {
+     "topic_id": 614,
+     "term": "2 分探索法"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 788,
+   "term": "文字列照合",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "アルゴリズムとプログラミング",
+   "syllabus_item_name": "アルゴリズム",
+   "question_count": 0,
+   "group": "データを探す",
+   "covers": [
+    "文字列照合",
+    "KMP 法（クヌース・モリス・プラット法）",
+    "BM 法（ボイヤ・ムーア法）"
+   ],
+   "related_terms": [
+    "文字列照合",
+    "KMP 法（クヌース・モリス・プラット法）",
+    "BM 法（ボイヤ・ムーア法）"
+   ],
+   "teach": "長い文字列（テキスト）の中から短い文字列（パターン）の出現位置を探す問題。先頭から 1 文字ずつずらす素朴な方法を基本形に、不一致のときに比べ済みの情報で大きくずらす KMP 法と、パターンの末尾から比べる BM 法の考え方を、短い例でずらす量まで追う",
+   "before_in_learning_order": [
+    {
+     "topic_id": 75,
+     "term": "線形探索法"
+    },
+    {
+     "topic_id": 614,
+     "term": "2 分探索法"
+    },
+    {
+     "topic_id": 72,
+     "term": "ハッシュ表探索法"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 613,
+     "term": "完全2分木"
+    },
+    {
+     "topic_id": 71,
+     "term": "後行順"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 789,
+   "term": "最短経路探索",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "アルゴリズムとプログラミング",
+   "syllabus_item_name": "アルゴリズム",
+   "question_count": 0,
+   "group": "木の形とたどり方",
+   "covers": [
+    "最短経路探索",
+    "ダイクストラ法",
+    "ベルマンフォード法"
+   ],
+   "related_terms": [
+    "最短経路探索",
+    "ダイクストラ法",
+    "ベルマンフォード法"
+   ],
+   "teach": "重み付きのグラフ（節点と、距離や費用を持つ辺）で、出発点から各節点への最短の距離を求める問題。ダイクストラ法を 5 節点程度の例で、確定した節点と仮の距離の表を 1 手ずつ更新して追い、負の重みの辺があるときはベルマンフォード法を使うことまで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 613,
+     "term": "完全2分木"
+    },
+    {
+     "topic_id": 71,
+     "term": "後行順"
+    },
+    {
+     "topic_id": 509,
+     "term": "幅優先探索"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 67,
+     "term": "2分探索木"
+    },
+    {
+     "topic_id": 68,
+     "term": "AVL 木"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 787,
+   "term": "挿入ソート",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "アルゴリズムとプログラミング",
+   "syllabus_item_name": "アルゴリズム",
+   "question_count": 0,
+   "group": "データを並べ替える",
+   "covers": [
+    "挿入ソート",
+    "選択ソート"
+   ],
+   "related_terms": [
+    "挿入ソート",
+    "選択ソート"
+   ],
+   "teach": "選択ソートと挿入ソートの手順を同じ 5 要素の列で追い、比較回数がどちらも O(n の 2 乗) であること、挿入ソートはほぼ整列済みの列に速く、シェルソートの部品になることまで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 68,
+     "term": "AVL 木"
+    },
+    {
+     "topic_id": 698,
+     "term": "B木"
+    },
+    {
+     "topic_id": 14,
+     "term": "バブルソート"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 586,
+     "term": "シェルソート"
+    },
+    {
+     "topic_id": 510,
+     "term": "分割統治法"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 786,
+   "term": "形態素解析",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "アルゴリズムとプログラミング",
+   "syllabus_item_name": "アルゴリズム",
+   "question_count": 0,
+   "group": "言語の構文の解析とプログラム言語の特徴",
+   "covers": [
+    "形態素解析",
+    "係り受け解析",
+    "文脈解析",
+    "n-gram",
+    "文章間類似度"
+   ],
+   "related_terms": [
+    "形態素解析",
+    "係り受け解析",
+    "文脈解析",
+    "n-gram",
+    "文章間類似度"
+   ],
+   "teach": "自然言語の文章をコンピュータで扱う手順として、文を意味を持つ最小の単位（形態素）に分けて品詞を決める形態素解析から、語どうしの係り受け解析、文をまたぐ文脈解析へ進む流れ。あわせて、連続する n 文字（n 語）の組で文章を表す n-gram と、それを使った文章間類似度の求め方を短い文の例で",
+   "before_in_learning_order": [
+    {
+     "topic_id": 648,
+     "term": "オーバーロード"
+    },
+    {
+     "topic_id": 80,
+     "term": "オブジェクト図"
+    },
+    {
+     "topic_id": 615,
+     "term": "BNF"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 469,
+     "term": "スクリプト言語"
+    },
+    {
+     "topic_id": 433,
+     "term": "Python"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 791,
+   "term": "記述言語（DDL・SDL・ADL）",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "アルゴリズムとプログラミング",
+   "syllabus_item_name": "その他の言語",
+   "question_count": 0,
+   "group": "データと図を記述し描く",
+   "covers": [
+    "DDL（Data Definition Language：データ定義言語）",
+    "SDL（Specification and Description Language）",
+    "ADL（Architecture Description Language：アーキテクチャ記述言語）"
+   ],
+   "related_terms": [
+    "DDL（Data Definition Language：データ定義言語）",
+    "SDL（Specification and Description Language）",
+    "ADL（Architecture Description Language：アーキテクチャ記述言語）"
+   ],
+   "teach": "処理の手順でなく、物の形や決まりを書き表すための言語として、データベースの表の構造を定義する DDL（CREATE TABLE の形まで）、通信システムなどの振る舞いを状態遷移で仕様として書く SDL、システムの構成要素とそのつながりを書く ADL を、何を記述するかで見分ける",
+   "before_in_learning_order": [
+    {
+     "topic_id": 79,
+     "term": "SVG（Scalable Vector Graphics）"
+    },
+    {
+     "topic_id": 432,
+     "term": "レイトレーシング法"
+    },
+    {
+     "topic_id": 702,
+     "term": "SMIL（Synchronized Multimedia Integration Language）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 700,
+     "term": "WebSocket"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

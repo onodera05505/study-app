@@ -1,0 +1,320 @@
+{
+ "bundle": "11-92",
+ "unit_no": 11,
+ "unit": "セキュリティ",
+ "overview": "情報を守るとは何を保つことかを確かめ、それを支える暗号・署名・認証の技術を土台として学びます。次に攻撃者が使う手口を段階・マルウェア・誘い込み・Web アプリへの攻撃の順に見て、通信路・境界・メールでの守り方と、監視と事後の対応へ進みます。最後に脆弱性の情報を扱う仕組み、インシデントに対応する組織、リスクの見積もり、クラウドと委託先の管理、経営向けの指針と制度で、組織として守る枠組みを押さえます。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 825,
+   "term": "クロスサイトリクエストフォージェリ",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ",
+   "question_count": 0,
+   "group": "ブラウザとセッションを狙う攻撃",
+   "covers": [
+    "クロスサイトリクエストフォージェリ"
+   ],
+   "related_terms": [
+    "クロスサイトリクエストフォージェリ"
+   ],
+   "teach": "ログイン中の利用者のブラウザに、罠のページから意図しない要求を送らせる攻撃と、要求ごとのトークンで正規の画面からの送信かを確かめる対策。XSS との違いで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 529,
+     "term": "セッションハイジャック"
+    },
+    {
+     "topic_id": 658,
+     "term": "クロスサイトスクリプティング"
+    },
+    {
+     "topic_id": 628,
+     "term": "クロスサイトスクリプティング対策"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 528,
+     "term": "クリックジャッキング"
+    },
+    {
+     "topic_id": 184,
+     "term": "OS コマンドインジェクション"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 823,
+   "term": "SQL インジェクション",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ",
+   "question_count": 0,
+   "group": "サーバへの入力を悪用する攻撃",
+   "covers": [
+    "SQL インジェクション",
+    "SQL インジェクション対策（プレースホルダほか）",
+    "データベースアクセス制御",
+    "データベース暗号化"
+   ],
+   "related_terms": [
+    "SQL インジェクション",
+    "SQL インジェクション対策（プレースホルダほか）",
+    "データベースアクセス制御",
+    "データベース暗号化"
+   ],
+   "teach": "入力が SQL 文の一部として解釈されるしくみと、プレースホルダで値と命令を分ける対策。' OR '1'='1 の例で。被害を狭める DB の権限の絞り込みと暗号化まで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 528,
+     "term": "クリックジャッキング"
+    },
+    {
+     "topic_id": 184,
+     "term": "OS コマンドインジェクション"
+    },
+    {
+     "topic_id": 207,
+     "term": "OS コマンドインジェクション対策"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 659,
+     "term": "ディレクトリトラバーサル"
+    },
+    {
+     "topic_id": 534,
+     "term": "SSL/TLS"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 836,
+   "term": "IDS と IPS",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ対策",
+   "question_count": 0,
+   "group": "境界で通信を絞る",
+   "covers": [
+    "IDS（Intrusion Detection System：侵入検知システム）",
+    "IPS（Intrusion Prevention System：侵入防止システム）",
+    "UTM（Unified Threat Management：統合脅威管理）",
+    "侵入検知",
+    "侵入防止"
+   ],
+   "related_terms": [
+    "IDS（Intrusion Detection System：侵入検知システム）",
+    "IPS（Intrusion Prevention System：侵入防止システム）",
+    "UTM（Unified Threat Management：統合脅威管理）",
+    "侵入検知",
+    "侵入防止"
+   ],
+   "teach": "通信の中身を見て侵入を見つける IDS と止める IPS の違い（置き場所・誤検知の影響）、シグネチャ型と異常検知型、複数の機能をまとめた UTM",
+   "before_in_learning_order": [
+    {
+     "topic_id": 209,
+     "term": "VPN"
+    },
+    {
+     "topic_id": 206,
+     "term": "IPsec"
+    },
+    {
+     "topic_id": 598,
+     "term": "パケットフィルタリング"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 201,
+     "term": "WAF（Web Application Firewall）"
+    },
+    {
+     "topic_id": 485,
+     "term": "DMZ（非武装地帯）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 834,
+   "term": "災害復旧",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ管理",
+   "question_count": 0,
+   "group": "監視と事後の対応",
+   "covers": [
+    "災害復旧",
+    "RAS 技術",
+    "RASIS（Reliability，Availability，Serviceability，Integrity，Security）",
+    "多重化技術",
+    "ストレージのミラーリング",
+    "耐震耐火設備",
+    "UPS"
+   ],
+   "related_terms": [
+    "災害復旧",
+    "RAS 技術",
+    "RASIS（Reliability，Availability，Serviceability，Integrity，Security）",
+    "多重化技術",
+    "ストレージのミラーリング"
+   ],
+   "teach": "障害や災害が起きても止めない・早く戻すための備えを、機器の多重化とミラーリング、電源と建物の設備、遠隔地での復旧の順で並べる。RASIS の 5 つの観点で評価する",
+   "before_in_learning_order": [
+    {
+     "topic_id": 680,
+     "term": "SIEM（Security Information and Event Management）"
+    },
+    {
+     "topic_id": 204,
+     "term": "デジタルフォレンジックス（証拠保全ほか）"
+    },
+    {
+     "topic_id": 205,
+     "term": "ランサムウェア対策（データのバックアップ，3-2-1 ルール，WORM（Write Once Read Many）機能，イミュータブルバックアップ）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 197,
+     "term": "CSIRT"
+    },
+    {
+     "topic_id": 34,
+     "term": "PSIRT"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 830,
+   "term": "ISMS（情報セキュリティマネジメントシステム）",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ管理",
+   "question_count": 0,
+   "group": "組織で守る仕組み",
+   "covers": [
+    "ISMS 適用範囲",
+    "ISMS 認証",
+    "JIS Q27001（ISO/IEC 27001）",
+    "情報セキュリティ目的",
+    "管理目的",
+    "情報セキュリティ管理策（組織的管理策，人的管理策，物理的管理策，技術的管理策）",
+    "情報セキュリティガバナンス（JIS Q 27014（ISO/IEC 27014））",
+    "情報セキュリティ委員会",
+    "サイバーハイジーン"
+   ],
+   "related_terms": [
+    "ISMS 適用範囲",
+    "ISMS 認証",
+    "JIS Q27001（ISO/IEC 27001）",
+    "情報セキュリティ管理策（組織的管理策，人的管理策，物理的管理策，技術的管理策）",
+    "情報セキュリティガバナンス（JIS Q 27014（ISO/IEC 27014））"
+   ],
+   "teach": "組織が情報セキュリティを PDCA で回す仕組みと、適用範囲を決めて第三者の認証を受ける流れ、管理策の 4 分類（組織・人・物理・技術）。経営が方向を示すガバナンスとの違いまで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 407,
+     "term": "JVN（Japan Vulnerability Notes）"
+    },
+    {
+     "topic_id": 483,
+     "term": "情報セキュリティ早期警戒パートナーシップ"
+    },
+    {
+     "topic_id": 36,
+     "term": "SBOM（Software Bill of Materials）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 832,
+     "term": "情報セキュリティポリシー"
+    },
+    {
+     "topic_id": 833,
+     "term": "情報セキュリティ諸規程"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 832,
+   "term": "情報セキュリティポリシー",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ管理",
+   "question_count": 0,
+   "group": "組織で守る仕組み",
+   "covers": [
+    "情報セキュリティ方針",
+    "情報セキュリティ対策基準",
+    "情報セキュリティポリシーに基づく情報の管理",
+    "プライバシーポリシー（個人情報保護方針）",
+    "規程の承認手続",
+    "例外の規程",
+    "規則更新の規程"
+   ],
+   "related_terms": [
+    "情報セキュリティ方針",
+    "情報セキュリティ対策基準",
+    "情報セキュリティポリシーに基づく情報の管理",
+    "プライバシーポリシー（個人情報保護方針）",
+    "規程の承認手続",
+    "例外の規程"
+   ],
+   "teach": "基本方針・対策基準・実施手順の 3 層と、それぞれを誰が決めて誰に向けて公開するか。承認・例外・更新の手続でポリシーを生きた物に保つ",
+   "before_in_learning_order": [
+    {
+     "topic_id": 483,
+     "term": "情報セキュリティ早期警戒パートナーシップ"
+    },
+    {
+     "topic_id": 36,
+     "term": "SBOM（Software Bill of Materials）"
+    },
+    {
+     "topic_id": 830,
+     "term": "ISMS（情報セキュリティマネジメントシステム）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 833,
+     "term": "情報セキュリティ諸規程"
+    },
+    {
+     "topic_id": 824,
+     "term": "アクセス管理"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

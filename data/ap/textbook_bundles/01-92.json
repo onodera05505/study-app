@@ -1,0 +1,259 @@
+{
+ "bundle": "01-92",
+ "unit_no": 1,
+ "unit": "基礎理論",
+ "overview": "コンピュータが数と論理をどう扱うかを土台に、確率・統計・近似計算、計算のモデル、符号と誤り検出、機械学習の評価、計測とセンサーまでを学びます。数の表し方と論理演算から始め、それを使う確率や近似の計算へ、最後に情報・通信・計測の理論へ進みます。情報落ちと桁落ちは 2 数の関係が正反対の誤差で、別物です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 781,
+   "term": "教師あり学習（回帰，分類など）",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "基礎理論",
+   "syllabus_item_name": "情報に関する理論",
+   "question_count": 0,
+   "group": "AI と機械学習のしくみと評価",
+   "covers": [
+    "教師あり学習（回帰，分類など）",
+    "教師なし学習（クラスタリング，次元削減など）",
+    "半教師あり学習",
+    "ロジスティック回帰",
+    "ランダムフォレスト",
+    "サポートベクトルマシン（SVM）",
+    "アンサンブル学習",
+    "バッチ学習",
+    "ミニバッチ学習",
+    "オンライン学習"
+   ],
+   "related_terms": [
+    "教師あり学習（回帰，分類など）",
+    "教師なし学習（クラスタリング，次元削減など）",
+    "半教師あり学習",
+    "ランダムフォレスト",
+    "サポートベクトルマシン（SVM）"
+   ],
+   "teach": "機械学習がデータから規則を学ぶことと、正解付きのデータで学ぶ教師あり（回帰と分類）・正解なしで構造を見つける教師なし・その中間の半教師ありの分け方、代表の手法（ロジスティック回帰・決定木を束ねたランダムフォレスト・SVM・アンサンブル学習）、データをまとめて学ぶかずつ学ぶか（バッチ・ミニバッチ・オンライン）",
+   "before_in_learning_order": [
+    {
+     "topic_id": 62,
+     "term": "ハミング符号"
+    },
+    {
+     "topic_id": 61,
+     "term": "CRC"
+    },
+    {
+     "topic_id": 778,
+     "term": "エキスパートシステム"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 58,
+     "term": "ディープラーニング"
+    },
+    {
+     "topic_id": 60,
+     "term": "過学習"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 780,
+   "term": "強化学習",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "基礎理論",
+   "syllabus_item_name": "情報に関する理論",
+   "question_count": 0,
+   "group": "AI と機械学習のしくみと評価",
+   "covers": [
+    "強化学習",
+    "Q学習",
+    "方策勾配法",
+    "価値反復法",
+    "深層強化学習"
+   ],
+   "related_terms": [
+    "強化学習",
+    "Q学習",
+    "方策勾配法",
+    "深層強化学習"
+   ],
+   "teach": "試行の結果に与える報酬を最大にする行動を学ぶしくみ（エージェント・環境・状態・行動・報酬）、行動の価値を表で直していく Q 学習、方策を直接直す方策勾配法、価値反復法、ニューラルネットワークと組み合わせた深層強化学習",
+   "before_in_learning_order": [
+    {
+     "topic_id": 60,
+     "term": "過学習"
+    },
+    {
+     "topic_id": 59,
+     "term": "交差検証"
+    },
+    {
+     "topic_id": 57,
+     "term": "ROC 曲線"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 779,
+     "term": "大規模言語モデル（LLM）"
+    },
+    {
+     "topic_id": 64,
+     "term": "サンプリング定理"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 779,
+   "term": "大規模言語モデル（LLM）",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "基礎理論",
+   "syllabus_item_name": "情報に関する理論",
+   "question_count": 0,
+   "group": "AI と機械学習のしくみと評価",
+   "covers": [
+    "言語モデル",
+    "大規模言語モデル（LLM）",
+    "Transformer",
+    "自己注意（Self-Attention）機構",
+    "自己教師あり学習",
+    "アラインメント",
+    "人間のフィードバックによる強化学習（RLHF）",
+    "ゼロショット学習",
+    "フューショット学習",
+    "インストラクションチューニング"
+   ],
+   "related_terms": [
+    "大規模言語モデル（LLM）",
+    "Transformer",
+    "自己注意（Self-Attention）機構",
+    "人間のフィードバックによる強化学習（RLHF）",
+    "ゼロショット学習"
+   ],
+   "teach": "次の語を予測する言語モデルと、大量の文で自己教師あり学習した LLM、Transformer と自己注意機構の役割（文中のどの語に注目するか）、指示に従わせる調整（インストラクションチューニング・RLHF・アラインメント）、例を与えずに・少し与えて使うゼロショット・フューショット",
+   "before_in_learning_order": [
+    {
+     "topic_id": 59,
+     "term": "交差検証"
+    },
+    {
+     "topic_id": 57,
+     "term": "ROC 曲線"
+    },
+    {
+     "topic_id": 780,
+     "term": "強化学習"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 64,
+     "term": "サンプリング定理"
+    },
+    {
+     "topic_id": 65,
+     "term": "パルス計測"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 785,
+   "term": "応答特性",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "基礎理論",
+   "syllabus_item_name": "計測・制御に関する理論",
+   "question_count": 0,
+   "group": "測るセンサーと動かす制御",
+   "covers": [
+    "応答特性",
+    "制御安定性",
+    "インパルス応答"
+   ],
+   "related_terms": [
+    "応答特性",
+    "制御安定性",
+    "インパルス応答"
+   ],
+   "teach": "目標値を変えたときに出力がどう追いつくか（立ち上がり時間・行き過ぎ量・整定時間）を応答の曲線で読み、一瞬だけ入力したときの出力（インパルス応答）で系の性質を表すこと、ゲインを上げすぎると振動して収まらない（制御安定性が失われる）ことまで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 340,
+     "term": "LiDAR（Light Detection And Ranging：レーザーレーダー）"
+    },
+    {
+     "topic_id": 66,
+     "term": "車載センサー"
+    },
+    {
+     "topic_id": 341,
+     "term": "ドップラー効果"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 784,
+     "term": "モーターとシリンダの種類"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 784,
+   "term": "モーターとシリンダの種類",
+   "field": "テクノロジ系",
+   "major": "基礎理論",
+   "middle": "基礎理論",
+   "syllabus_item_name": "計測・制御に関する理論",
+   "question_count": 0,
+   "group": "測るセンサーと動かす制御",
+   "covers": [
+    "ブラシレス DC モーター",
+    "DC サーボモーター",
+    "油圧シリンダ",
+    "空気圧シリンダ"
+   ],
+   "related_terms": [
+    "ブラシレス DC モーター",
+    "DC サーボモーター",
+    "油圧シリンダ",
+    "空気圧シリンダ"
+   ],
+   "teach": "回転を作るモーター（ブラシを電子回路の切り替えに置き換えて長寿命のブラシレス DC モーター、位置や速度を検出して帰還させ目標どおりに動かす DC サーボモーター）と、直進の力を作るシリンダ（大きな力の油圧、軽くて速い空気圧）の違いと向く用途",
+   "before_in_learning_order": [
+    {
+     "topic_id": 66,
+     "term": "車載センサー"
+    },
+    {
+     "topic_id": 341,
+     "term": "ドップラー効果"
+    },
+    {
+     "topic_id": 785,
+     "term": "応答特性"
+    }
+   ],
+   "after_in_learning_order": [],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

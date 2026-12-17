@@ -1,0 +1,113 @@
+{
+ "bundle": "13-92",
+ "unit_no": 13,
+ "unit": "ソフトウェア開発管理技術",
+ "overview": "変化に合わせて短い反復でソフトウェアを作るアジャイル開発の考え方と、その具体的な進め方であるスクラムと XP を中心に学びます。続いて開発プロセスを評価して改善する方法、共通の基盤や本番環境を活かす手法、開発で扱う知的財産の権利へ進みます。スプリントレビュー（成果物を外の関係者に見せる場）とふりかえり（チームの進め方を内で見直す場）は扱う対象が違います。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 869,
+   "term": "ソフトウェア構成管理",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "ソフトウェア開発管理技術",
+   "syllabus_item_name": "構成管理・変更管理",
+   "question_count": 0,
+   "group": "構成の管理と継続的な提供",
+   "covers": [
+    "ソフトウェア構成管理",
+    "ソフトウェア構成品目",
+    "構成管理計画",
+    "保管期間",
+    "更新履歴管理",
+    "アクセス権管理"
+   ],
+   "related_terms": [
+    "ソフトウェア構成管理",
+    "ソフトウェア構成品目",
+    "構成管理計画",
+    "更新履歴管理"
+   ],
+   "teach": "開発で作るソースコード・文書・ツールを構成品目として識別し、ベースラインと変更の履歴を管理する活動。構成管理計画で決める物（対象・保管期間・アクセス権）と、リポジトリとバージョン管理での実現まで。IT サービスの構成管理（668）との違いに触れる",
+   "before_in_learning_order": [
+    {
+     "topic_id": 864,
+     "term": "ソフトウェア部品の種類"
+    },
+    {
+     "topic_id": 223,
+     "term": "PWA（Progressive Web Apps：プログレッシブウェブアプリ）"
+    },
+    {
+     "topic_id": 865,
+     "term": "マッシュアップ"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 862,
+     "term": "DevOps"
+    },
+    {
+     "topic_id": 227,
+     "term": "カオスエンジニアリング"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 862,
+   "term": "DevOps",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "ソフトウェア開発管理技術",
+   "syllabus_item_name": "開発プロセス・手法",
+   "question_count": 0,
+   "group": "構成の管理と継続的な提供",
+   "covers": [
+    "DevOps",
+    "継続的デプロイ",
+    "Four Keys（デプロイの頻度，変更のリードタイム，変更障害率，平均修復時間（MTTR））",
+    "DevSecOps",
+    "MLOps"
+   ],
+   "related_terms": [
+    "DevOps",
+    "継続的デプロイ",
+    "Four Keys（デプロイの頻度，変更のリードタイム，変更障害率，平均修復時間（MTTR））",
+    "DevSecOps",
+    "MLOps"
+   ],
+   "teach": "開発と運用が協力して変更を速く安全に届ける考え方と、CI から継続的デリバリー・継続的デプロイへの段階の違い（本番への反映を人が承認するか自動か）、成果を測る Four Keys の 4 指標、セキュリティを組み込む DevSecOps、機械学習の運用に広げた MLOps まで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 223,
+     "term": "PWA（Progressive Web Apps：プログレッシブウェブアプリ）"
+    },
+    {
+     "topic_id": 865,
+     "term": "マッシュアップ"
+    },
+    {
+     "topic_id": 869,
+     "term": "ソフトウェア構成管理"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 227,
+     "term": "カオスエンジニアリング"
+    },
+    {
+     "topic_id": 232,
+     "term": "著作者人格権"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

@@ -1,0 +1,173 @@
+{
+ "bundle": "05-92",
+ "unit_no": 5,
+ "unit": "ソフトウェア",
+ "overview": "OS がタスクに CPU と記憶を割り振る仕組みを中心に、プログラムを作る道具と、OSS やサーバ側でアプリを動かす仕組みまでを学びます。タスクの切替えと順番、排他制御、主記憶の割当て、仮想記憶の順に OS の中を見てから、開発ツール、OSS とライセンス、サーバで動かす仕組みへ進みます。1 回ごとの事象であるページフォールトと、置換えが頻発する状態であるスラッシングは別物です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 797,
+   "term": "ユーザー管理",
+   "field": "テクノロジ系",
+   "major": "コンピュータシステム",
+   "middle": "ソフトウェア",
+   "syllabus_item_name": "オペレーティングシステム",
+   "question_count": 0,
+   "group": "入出力とファイルと利用者を管理する",
+   "covers": [
+    "ユーザー管理",
+    "ユーザーアカウント",
+    "プロファイル",
+    "システム利用権",
+    "ファイルアクセス権",
+    "ディスククオータ",
+    "スーパーユーザー",
+    "Administrator",
+    "ユーザーアカウント制御（UAC）",
+    "LDAP",
+    "Active Directory"
+   ],
+   "related_terms": [
+    "ユーザー管理",
+    "ユーザーアカウント",
+    "ファイルアクセス権",
+    "スーパーユーザー",
+    "LDAP",
+    "Active Directory"
+   ],
+   "teach": "OS が利用者を見分けて、使える機能とファイルの権限・使える容量を割り当てる仕組み。特権を持つ管理者（スーパーユーザー）と、普段は権限を下げて動かす UAC、多数の利用者を 1 か所で管理するディレクトリサービス（LDAP・Active Directory）まで。",
+   "before_in_learning_order": [
+    {
+     "topic_id": 802,
+     "term": "階層型ディレクトリ"
+    },
+    {
+     "topic_id": 800,
+     "term": "FAT ファイルシステム"
+    },
+    {
+     "topic_id": 801,
+     "term": "ブロッキング"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 111,
+     "term": "コンパイラ"
+    },
+    {
+     "topic_id": 110,
+     "term": "クロスコンパイラ"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 799,
+   "term": "ミドルウェア",
+   "field": "テクノロジ系",
+   "major": "コンピュータシステム",
+   "middle": "ソフトウェア",
+   "syllabus_item_name": "ミドルウェア",
+   "question_count": 0,
+   "group": "サーバでアプリを動かし続ける",
+   "covers": [
+    "アプリケーションプログラム間連携ソフトウェア",
+    "通信管理システム",
+    "ソフトウェア開発支援ツール",
+    "運用管理ツール"
+   ],
+   "related_terms": [
+    "アプリケーションプログラム間連携ソフトウェア",
+    "通信管理システム",
+    "ソフトウェア開発支援ツール",
+    "運用管理ツール"
+   ],
+   "teach": "OS とアプリケーションの間で、多くのアプリが共通に使う機能（データベース管理・通信・トランザクション処理・連携・運用監視）を提供するソフトウェアの全体と種類。どれが OS の仕事でどれがミドルウェアの仕事かを見分けられるところまで。",
+   "before_in_learning_order": [
+    {
+     "topic_id": 565,
+     "term": "ディストリビュータ"
+    },
+    {
+     "topic_id": 118,
+     "term": "コピーレフト（Copyleft）"
+    },
+    {
+     "topic_id": 715,
+     "term": "GPL（General Public License）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 713,
+     "term": "EJB（Enterprise JavaBeans）"
+    },
+    {
+     "topic_id": 351,
+     "term": "Docker"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 803,
+   "term": "構成管理と監視の OSS",
+   "field": "テクノロジ系",
+   "major": "コンピュータシステム",
+   "middle": "ソフトウェア",
+   "syllabus_item_name": "オープンソースソフトウェア",
+   "question_count": 0,
+   "group": "サーバでアプリを動かし続ける",
+   "covers": [
+    "Terraform",
+    "Ansible",
+    "Chef",
+    "Puppet",
+    "Prometheus",
+    "Zabbix",
+    "Grafana"
+   ],
+   "related_terms": [
+    "Terraform",
+    "Ansible",
+    "Chef",
+    "Puppet",
+    "Prometheus",
+    "Zabbix"
+   ],
+   "teach": "サーバの構築と設定をコードで自動化する OSS（Terraform・Ansible・Chef・Puppet）と、動いているサーバを見張って数値を集め・見せる OSS（Prometheus・Zabbix・Grafana）を、目的（作る／設定をそろえる／見張る／見せる）で見分けられるようにする。IaC の考え方は論点 20 に任せ、ここは道具の見分けに絞る。",
+   "before_in_learning_order": [
+    {
+     "topic_id": 799,
+     "term": "ミドルウェア"
+    },
+    {
+     "topic_id": 713,
+     "term": "EJB（Enterprise JavaBeans）"
+    },
+    {
+     "topic_id": 351,
+     "term": "Docker"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 117,
+     "term": "Swagger"
+    },
+    {
+     "topic_id": 439,
+     "term": "ホットスタンバイシステム"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

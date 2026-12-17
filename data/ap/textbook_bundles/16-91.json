@@ -1,0 +1,153 @@
+{
+ "bundle": "16-91",
+ "unit_no": 16,
+ "unit": "システム監査",
+ "overview": "独立した立場の監査人が、情報システムのガバナンス・マネジメント・コントロールを点検し、証拠に基づいて保証や助言を行う仕組みを学びます。監査の枠組みと監査人の立場、監査計画と予備調査から報告・フォローアップまでの進め方、良し悪しを見る判断尺度と着眼点、証拠を集める技法、内部統制と IT 統制、情報セキュリティ監査の順に進みます。監査人は調べて評価し助言するまでで、改善を決めて実行するのは経営者と被監査部門です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 879,
+   "term": "リスクの評価に基づく監査計画の策定（リスクアプローチ）",
+   "field": "マネジメント系",
+   "major": "サービスマネジメント",
+   "middle": "システム監査",
+   "syllabus_item_name": "システム監査",
+   "question_count": 0,
+   "group": "監査の進め方と記録",
+   "covers": [
+    "リスクの評価に基づく監査計画の策定（リスクアプローチ）",
+    "個別監査計画"
+   ],
+   "related_terms": [
+    "リスクの評価に基づく監査計画の策定（リスクアプローチ）",
+    "個別監査計画"
+   ],
+   "teach": "監査計画が中長期・年度・個別の 3 段階で立つことを示し、個別監査計画で決めること（目的・範囲・監査手続・日程・要員）と、リスクの大きい領域に監査の資源と深さを寄せるリスクアプローチを、2 つの業務システムのどちらを重く調べるかを決める例で教える。中長期計画・年度計画の中身は 261 に任せ、ここでは名前を出してつなぐ",
+   "before_in_learning_order": [
+    {
+     "topic_id": 262,
+     "term": "監査の独立性と客観性の保持"
+    },
+    {
+     "topic_id": 739,
+     "term": "システム監査人の権限と責任等"
+    },
+    {
+     "topic_id": 669,
+     "term": "システム監査規程"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 261,
+     "term": "予備調査"
+    },
+    {
+     "topic_id": 263,
+     "term": "監査証拠の入手と評価"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 880,
+   "term": "COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク",
+   "field": "マネジメント系",
+   "major": "サービスマネジメント",
+   "middle": "システム監査",
+   "syllabus_item_name": "内部統制",
+   "question_count": 0,
+   "group": "内部統制・IT 統制と IT ガバナンス",
+   "covers": [
+    "COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク",
+    "ERM（全社的リスクマネジメント）",
+    "コーポレートガバナンス"
+   ],
+   "related_terms": [
+    "COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク",
+    "ERM（全社的リスクマネジメント）",
+    "コーポレートガバナンス"
+   ],
+   "teach": "COSO が内部統制を 3 つの目的と 5 つの構成要素で定めた国際的な枠組みであること、日本の基準（374）がそれに IT への対応を足した物であること、ERM が同じ考えを全社のリスク管理へ広げた物であることを表で比べる。コーポレートガバナンス（企業統治）を、経営者を監視する仕組みとして内部統制の上に置く",
+   "before_in_learning_order": [
+    {
+     "topic_id": 639,
+     "term": "統計的サンプリング"
+    },
+    {
+     "topic_id": 637,
+     "term": "ペネトレーションテスト法"
+    },
+    {
+     "topic_id": 374,
+     "term": "財務報告に係る内部統制の評価及び監査の基準"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 265,
+     "term": "IT に係る業務処理統制"
+    },
+    {
+     "topic_id": 266,
+     "term": "IT への対応（IT 環境への対応，IT の利用，IT に係る全般統制，IT に係る業務処理統制）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 881,
+   "term": "JIS Q 38500",
+   "field": "マネジメント系",
+   "major": "サービスマネジメント",
+   "middle": "システム監査",
+   "syllabus_item_name": "内部統制",
+   "question_count": 0,
+   "group": "内部統制・IT 統制と IT ガバナンス",
+   "covers": [
+    "JIS Q 38500",
+    "COBIT",
+    "PRM-IT（Process Reference Model for IT）",
+    "データガバナンス"
+   ],
+   "related_terms": [
+    "JIS Q 38500",
+    "COBIT",
+    "PRM-IT（Process Reference Model for IT）",
+    "データガバナンス"
+   ],
+   "teach": "IT ガバナンスの規格 JIS Q 38500 の 6 原則と、経営陣の評価・指示・モニタの役割を示し、それを実務の管理目標とプロセスに落とした COBIT、IT 部門のプロセスの参照モデル PRM-IT を並べる。データガバナンスを、データの扱いに同じ考えを当てた物として 1 段落で置く",
+   "before_in_learning_order": [
+    {
+     "topic_id": 880,
+     "term": "COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク"
+    },
+    {
+     "topic_id": 265,
+     "term": "IT に係る業務処理統制"
+    },
+    {
+     "topic_id": 266,
+     "term": "IT への対応（IT 環境への対応，IT の利用，IT に係る全般統制，IT に係る業務処理統制）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 417,
+     "term": "情報セキュリティ監査"
+    },
+    {
+     "topic_id": 545,
+     "term": "情報セキュリティ管理基準"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

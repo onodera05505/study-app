@@ -1,0 +1,330 @@
+{
+ "bundle": "21-92",
+ "unit_no": 21,
+ "unit": "ビジネスインダストリ",
+ "overview": "業界ごとに使われる情報システムと、それを支える技術を学びます。IoT で現実のデータを集めて使う仕組みと現場で使う AI から始め、製造業の生産と製品情報の管理、企業間のデータ交換、インターネット上の決済とビジネスモデルの順に進みます。PDM は製品データ管理のことで、日程計画の技法の PDM（プレシデンスダイアグラム法）とは略語が同じだけの別物です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 899,
+   "term": "POS システム",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "ビジネスシステム",
+   "question_count": 0,
+   "group": "企業と行政の業務を支える情報システム",
+   "covers": [
+    "POS システム",
+    "オンライントランザクション処理",
+    "座席予約システム",
+    "金融情報システム"
+   ],
+   "related_terms": [
+    "POS システム",
+    "オンライントランザクション処理",
+    "座席予約システム",
+    "金融情報システム"
+   ],
+   "teach": "売った時点で商品と数量を記録して在庫と売上に使う POS システムを例に、1 件の取引をその場で処理して結果を返すオンライントランザクション処理の形を教え、座席予約や銀行の勘定系も同じ形であることを示す",
+   "before_in_learning_order": [
+    {
+     "topic_id": 382,
+     "term": "アグリゲーションサービス"
+    },
+    {
+     "topic_id": 760,
+     "term": "クラウドソーシング"
+    },
+    {
+     "topic_id": 908,
+     "term": "CGM（Consumer Generated Media：消費者生成メディア）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 900,
+     "term": "グループウェア"
+    },
+    {
+     "topic_id": 902,
+     "term": "デジタルガバメント"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 900,
+   "term": "グループウェア",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "ビジネスシステム",
+   "question_count": 0,
+   "group": "企業と行政の業務を支える情報システム",
+   "covers": [
+    "グループウェア",
+    "人事・給与システム",
+    "フィールド業務支援システム"
+   ],
+   "related_terms": [
+    "グループウェア",
+    "人事・給与システム",
+    "フィールド業務支援システム"
+   ],
+   "teach": "組織の中で予定・文書・連絡を共有して共同作業を支えるグループウェアと、社内の定型業務を支える人事・給与システム、外回りの担当者を携帯端末で支えるフィールド業務支援システムを、誰のどの作業を楽にするかで教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 760,
+     "term": "クラウドソーシング"
+    },
+    {
+     "topic_id": 908,
+     "term": "CGM（Consumer Generated Media：消費者生成メディア）"
+    },
+    {
+     "topic_id": 899,
+     "term": "POS システム"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 902,
+     "term": "デジタルガバメント"
+    },
+    {
+     "topic_id": 904,
+     "term": "公共情報システム"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 902,
+   "term": "デジタルガバメント",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "ビジネスシステム",
+   "question_count": 0,
+   "group": "企業と行政の業務を支える情報システム",
+   "covers": [
+    "デジタルガバメント",
+    "電子自治体",
+    "e-Gov",
+    "電子申請",
+    "電子調達",
+    "GEPS（Government Electronic Procurement System：政府電子調達システム）",
+    "マイナポータル",
+    "公的個人認証サービス",
+    "ガバメントクラウド",
+    "LGWAN（Local Government Wide Area Network：総合行政ネットワーク）"
+   ],
+   "related_terms": [
+    "デジタルガバメント",
+    "e-Gov",
+    "マイナポータル",
+    "公的個人認証サービス",
+    "ガバメントクラウド"
+   ],
+   "teach": "行政の手続とサービスをデジタルで完結させる考え方と、それを支える仕組み（申請の窓口 e-Gov・マイナポータル、本人を確かめる公的個人認証、調達の GEPS、自治体をつなぐ LGWAN、共通の基盤ガバメントクラウド）を、手続 1 件の流れで教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 908,
+     "term": "CGM（Consumer Generated Media：消費者生成メディア）"
+    },
+    {
+     "topic_id": 899,
+     "term": "POS システム"
+    },
+    {
+     "topic_id": 900,
+     "term": "グループウェア"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 904,
+     "term": "公共情報システム"
+    },
+    {
+     "topic_id": 913,
+     "term": "自動運転レベル"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 904,
+   "term": "公共情報システム",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "ビジネスシステム",
+   "question_count": 0,
+   "group": "企業と行政の業務を支える情報システム",
+   "covers": [
+    "公共情報システム",
+    "住民基本台帳ネットワークシステム",
+    "出入国管理システム",
+    "登記情報システム",
+    "社会保険オンラインシステム",
+    "地域気象観測システム（アメダス）",
+    "J アラート（全国瞬時警報システム）",
+    "緊急速報",
+    "ユニバーサルデザイン"
+   ],
+   "related_terms": [
+    "公共情報システム",
+    "住民基本台帳ネットワークシステム",
+    "J アラート（全国瞬時警報システム）",
+    "緊急速報",
+    "ユニバーサルデザイン"
+   ],
+   "teach": "国や自治体が国民の生活と安全のために動かす情報システム（住民の記録・登記・社会保険・出入国・気象観測・災害の警報）を、何の情報を誰に届けるかで表に整理し、誰でも使えるように作るユニバーサルデザインの考え方まで教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 899,
+     "term": "POS システム"
+    },
+    {
+     "topic_id": 900,
+     "term": "グループウェア"
+    },
+    {
+     "topic_id": 902,
+     "term": "デジタルガバメント"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 913,
+     "term": "自動運転レベル"
+    },
+    {
+     "topic_id": 898,
+     "term": "ITS（Intelligent Transport Systems：高度道路交通システム）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 913,
+   "term": "自動運転レベル",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "産業機器",
+   "question_count": 0,
+   "group": "クルマとエネルギーの情報システム",
+   "covers": [
+    "自動運転レベル",
+    "ADAS（Advanced Driving Assistant System）",
+    "コネクテッドカー",
+    "SDV（Software Defined Vehicle）",
+    "ソフトウェアファースト",
+    "ダイナミックマップ",
+    "車車間通信（V2V）",
+    "CAN（Controller Area Network）",
+    "自動バレー駐車システム",
+    "車載情報機器"
+   ],
+   "related_terms": [
+    "自動運転レベル",
+    "ADAS（Advanced Driving Assistant System）",
+    "ダイナミックマップ",
+    "車車間通信（V2V）",
+    "CAN（Controller Area Network）"
+   ],
+   "teach": "運転の主体が人からシステムへ移る段階（レベル 0〜5、レベル 3 からシステムが主体）と、それを支える技術（運転支援 ADAS・高精度の地図・車どうしの通信・車内のネットワーク CAN・ソフトウェアで機能を更新する SDV）を教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 900,
+     "term": "グループウェア"
+    },
+    {
+     "topic_id": 902,
+     "term": "デジタルガバメント"
+    },
+    {
+     "topic_id": 904,
+     "term": "公共情報システム"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 898,
+     "term": "ITS（Intelligent Transport Systems：高度道路交通システム）"
+    },
+    {
+     "topic_id": 901,
+     "term": "スマートグリッド"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 898,
+   "term": "ITS（Intelligent Transport Systems：高度道路交通システム）",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "ビジネスシステム",
+   "question_count": 0,
+   "group": "クルマとエネルギーの情報システム",
+   "covers": [
+    "ITS（Intelligent Transport Systems：高度道路交通システム）",
+    "VICS（Vehicle Information and Communication System：道路交通情報通信システム）",
+    "GPS（Global Positioning System：全地球測位システム）応用システム",
+    "MaaS（Mobility asa Service）",
+    "AIオンデマンド交通",
+    "グリーンスローモビリティ",
+    "超小型モビリティ"
+   ],
+   "related_terms": [
+    "ITS（Intelligent Transport Systems：高度道路交通システム）",
+    "VICS（Vehicle Information and Communication System：道路交通情報通信システム）",
+    "GPS（Global Positioning System：全地球測位システム）応用システム",
+    "MaaS（Mobility asa Service）"
+   ],
+   "teach": "道路・車・人を情報でつないで渋滞や事故を減らす ITS（VICS の渋滞情報・GPS による位置の把握）と、複数の交通手段を 1 つのサービスとして検索・予約・支払できるようにする MaaS、需要に合わせて走る AI オンデマンド交通や小さな乗り物を教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 902,
+     "term": "デジタルガバメント"
+    },
+    {
+     "topic_id": 904,
+     "term": "公共情報システム"
+    },
+    {
+     "topic_id": 913,
+     "term": "自動運転レベル"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 901,
+     "term": "スマートグリッド"
+    },
+    {
+     "topic_id": 912,
+     "term": "高信頼設計"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

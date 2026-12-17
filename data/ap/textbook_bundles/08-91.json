@@ -1,0 +1,103 @@
+{
+ "bundle": "08-91",
+ "unit_no": 8,
+ "unit": "情報メディア",
+ "overview": "文字・音・動画をディジタルデータとして持つ方法と、3 次元の物体から画面の絵を作る方法を学びます。前半は文字の持ち方から音声・動画のデータ量の計算、動画の圧縮へ進み、後半は形を作るモデルから絵にするレンダリング、少ない色での表示、立体に見せる表示へ進みます。色数を増やすディザリングと、輪郭のギザギザをぼかすアンチエイリアシングは狙いが違います。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 809,
+   "term": "可逆圧縮",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "情報メディア",
+   "syllabus_item_name": "マルチメディア技術",
+   "question_count": 0,
+   "group": "文字・音・動画のデータ",
+   "covers": [
+    "可逆圧縮",
+    "ランレングス",
+    "MH（Modified Huffman）",
+    "MR（Modified READ）",
+    "MMR（Modified Modified READ）",
+    "ZIP"
+   ],
+   "related_terms": [
+    "ランレングス",
+    "MH（Modified Huffman）",
+    "MMR（Modified Modified READ）",
+    "ZIP"
+   ],
+   "teach": "元のデータに完全に戻せる圧縮の基本形として、同じ値の続きを回数で表すランレングスを小さな白黒の行で符号化して圧縮率を求め、ファクシミリの MH・MR・MMR（ランレングスにハフマン符号を組み合わせ、MR・MMR は上の行との差分も使う）と、汎用の ZIP を位置づける。ハフマン符号の作り方そのものは単元 01（#560）に任せ、ここでは使い方だけ触れる",
+   "before_in_learning_order": [
+    {
+     "topic_id": 140,
+     "term": "アウトラインフォント"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 808,
+     "term": "JPEG"
+    },
+    {
+     "topic_id": 520,
+     "term": "音声のデータ量"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 808,
+   "term": "JPEG",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "情報メディア",
+   "syllabus_item_name": "マルチメディア技術",
+   "question_count": 0,
+   "group": "文字・音・動画のデータ",
+   "covers": [
+    "JPEG",
+    "GIF",
+    "PNG",
+    "BMP",
+    "TIFF",
+    "HEIF",
+    "Exif（Exchangeable Image File Format）"
+   ],
+   "related_terms": [
+    "JPEG",
+    "GIF",
+    "PNG",
+    "TIFF",
+    "Exif（Exchangeable Image File Format）"
+   ],
+   "teach": "静止画像の形式を、圧縮が可逆か非可逆か・扱える色数（GIF は 256 色）・透過の有無で比べ、写真は JPEG・HEIF、図やアイコンは PNG・GIF、無圧縮の BMP、多用途の TIFF と使い分けを言えるようにする。Exif は JPEG などに撮影日時や機種の情報を付ける決まりとして",
+   "before_in_learning_order": [
+    {
+     "topic_id": 140,
+     "term": "アウトラインフォント"
+    },
+    {
+     "topic_id": 809,
+     "term": "可逆圧縮"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 520,
+     "term": "音声のデータ量"
+    },
+    {
+     "topic_id": 141,
+     "term": "動画像のデータ量"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

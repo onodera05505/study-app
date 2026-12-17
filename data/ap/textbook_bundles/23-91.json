@@ -1,0 +1,311 @@
+{
+ "bundle": "23-91",
+ "unit_no": 23,
+ "unit": "法務",
+ "overview": "情報システムの仕事に関わる法律と決まりを、何を守るための決まりかで分けて学びます。契約と働き方の法律、作った物を守る知的財産権、個人情報とネット上の行為を扱うセキュリティ関連の法律、製品と社会への責任の順に進みます。著作権は創作した時点で自動的に生じ、特許権などの産業財産権は登録して初めて生じる点が違います。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 929,
+   "term": "著作権の制限",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "法務",
+   "syllabus_item_name": "知的財産権",
+   "question_count": 0,
+   "group": "作った物を守る権利",
+   "covers": [
+    "フェアユース",
+    "情報解析",
+    "非享受利用",
+    "教育機関",
+    "試験問題",
+    "コピープロテクト外し"
+   ],
+   "related_terms": [
+    "フェアユース",
+    "情報解析",
+    "非享受利用",
+    "コピープロテクト外し"
+   ],
+   "teach": "著作権者の許諾なしに著作物を使える場合を、日本の個別の権利制限規定（私的使用・引用・図書館・教育機関・試験問題・情報解析などの非享受利用）と、米国の一般条項のフェアユースの違いで示す。私的使用でもコピープロテクト外しをした複製は許されないこと、AI の学習のための情報解析が非享受利用に当たる筋までを、使ってよい・いけないの例で判定する",
+   "before_in_learning_order": [
+    {
+     "topic_id": 504,
+     "term": "36 協定"
+    },
+    {
+     "topic_id": 335,
+     "term": "労働施策総合推進法（パワハラ防止法）"
+    },
+    {
+     "topic_id": 1,
+     "term": "著作権"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 647,
+     "term": "クリエイティブコモンズ"
+    },
+    {
+     "topic_id": 769,
+     "term": "産業財産権"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 931,
+   "term": "プライバシーマーク",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "法務",
+   "syllabus_item_name": "セキュリティ関連法規",
+   "question_count": 0,
+   "group": "個人情報を扱う決まり",
+   "covers": [
+    "プライバシーマーク",
+    "JIS Q 15001"
+   ],
+   "related_terms": [
+    "プライバシーマーク",
+    "JIS Q 15001"
+   ],
+   "teach": "JIS Q 15001（個人情報保護マネジメントシステム）に適合して個人情報を適切に扱う事業者を第三者が認定し、マークの使用を認める任意の制度であること。法律（個人情報保護法）の義務との違いと、組織の情報セキュリティ全体を対象にする ISMS 認証との違いを表で比べる",
+   "before_in_learning_order": [
+    {
+     "topic_id": 333,
+     "term": "匿名加工情報"
+    },
+    {
+     "topic_id": 583,
+     "term": "マイナンバー法（行政手続における特定の個人を識別するための番号の利用等に関する法律）"
+    },
+    {
+     "topic_id": 772,
+     "term": "特定個人情報の適正な取扱いに関するガイドライン"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 932,
+     "term": "一般データ保護規則（GDPR）"
+    },
+    {
+     "topic_id": 503,
+     "term": "電子計算機損壊等業務妨害罪"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 932,
+   "term": "一般データ保護規則（GDPR）",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "法務",
+   "syllabus_item_name": "セキュリティ関連法規",
+   "question_count": 0,
+   "group": "個人情報を扱う決まり",
+   "covers": [
+    "一般データ保護規則（GDPR）",
+    "OECD プライバシーガイドライン（プライバシー保護と個人データの国際流通についてのガイドラインに関する理事会勧告）",
+    "プライバシー影響アセスメント（PIA）",
+    "プライバシーフレームワーク"
+   ],
+   "related_terms": [
+    "一般データ保護規則（GDPR）",
+    "OECD プライバシーガイドライン（プライバシー保護と個人データの国際流通についてのガイドラインに関する理事会勧告）",
+    "プライバシー影響アセスメント（PIA）"
+   ],
+   "teach": "EU の個人データ保護の規則で、EU 域外の事業者にも適用されること、域外への移転の制限、データ主体の権利（消去の権利など）。各国の法の土台になった OECD の 8 原則と、システムの計画段階でプライバシーへの影響を評価する PIA、プライバシーのリスクを管理する枠組み（プライバシーフレームワーク）まで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 583,
+     "term": "マイナンバー法（行政手続における特定の個人を識別するための番号の利用等に関する法律）"
+    },
+    {
+     "topic_id": 772,
+     "term": "特定個人情報の適正な取扱いに関するガイドライン"
+    },
+    {
+     "topic_id": 931,
+     "term": "プライバシーマーク"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 503,
+     "term": "電子計算機損壊等業務妨害罪"
+    },
+    {
+     "topic_id": 770,
+     "term": "不正指令電磁的記録に関する罪（ウイルス作成罪）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 936,
+   "term": "文字コード",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "法務",
+   "syllabus_item_name": "標準化関連",
+   "question_count": 0,
+   "group": "製品への責任と規格",
+   "covers": [
+    "文字コードなどの各種コード",
+    "JIS コード",
+    "シフトJIS コード",
+    "EBCDIC（Extended Binary Coded Decimal Interchange Code）",
+    "データフォーマット（CSV形式，SYLK形式）"
+   ],
+   "related_terms": [
+    "文字コードなどの各種コード",
+    "JIS コード",
+    "シフトJIS コード",
+    "EBCDIC（Extended Binary Coded Decimal Interchange Code）"
+   ],
+   "teach": "文字に番号を割り当てる決まりが標準として定められていることと、JIS コード・シフトJIS コード（日本語）・EBCDIC（汎用機）・Unicode の使われる場面の違い。符号化が食い違うと文字化けすること、表のデータを受け渡す CSV 形式と SYLK 形式まで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 774,
+     "term": "リサイクル法"
+    },
+    {
+     "topic_id": 557,
+     "term": "グリーン購入"
+    },
+    {
+     "topic_id": 693,
+     "term": "IS（International Standards：国際規格）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 935,
+     "term": "バーコードとQRコード"
+    },
+    {
+     "topic_id": 611,
+     "term": "技術者の倫理綱領"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 935,
+   "term": "バーコードとQRコード",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "法務",
+   "syllabus_item_name": "標準化関連",
+   "question_count": 0,
+   "group": "製品への責任と規格",
+   "covers": [
+    "JANコード",
+    "QRコード",
+    "ITF コード",
+    "ISBN コード"
+   ],
+   "related_terms": [
+    "JANコード",
+    "QRコード",
+    "ITF コード",
+    "ISBN コード"
+   ],
+   "teach": "商品を識別する番号を標準の形で表すコードとして、JAN コード（商品）・ITF コード（物流の箱）・ISBN コード（書籍）の用途と、1 次元のバーコードと 2 次元の QR コードの違い（情報量・誤り訂正・読み取りの向き）。JAN コードのチェックディジットを 1 件で計算する",
+   "before_in_learning_order": [
+    {
+     "topic_id": 557,
+     "term": "グリーン購入"
+    },
+    {
+     "topic_id": 693,
+     "term": "IS（International Standards：国際規格）"
+    },
+    {
+     "topic_id": 936,
+     "term": "文字コード"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 611,
+     "term": "技術者の倫理綱領"
+    },
+    {
+     "topic_id": 389,
+     "term": "集団思考"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 930,
+   "term": "サイバーセキュリティ基本法",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "法務",
+   "syllabus_item_name": "セキュリティ関連法規",
+   "question_count": 0,
+   "group": "技術者倫理と情報社会",
+   "covers": [
+    "サイバーセキュリティ戦略",
+    "国の責務",
+    "地方公共団体の責務",
+    "重要社会基盤事業者の責務",
+    "サイバー関連事業者その他の事業者の責務",
+    "教育研究機関の責務",
+    "国民の努力",
+    "サイバーセキュリティ協議会"
+   ],
+   "related_terms": [
+    "サイバーセキュリティ戦略",
+    "国の責務",
+    "重要社会基盤事業者の責務",
+    "サイバーセキュリティ協議会"
+   ],
+   "teach": "サイバーセキュリティの施策の基本理念を定める基本法であることと、国・地方公共団体・重要社会基盤事業者・事業者・教育研究機関・国民がそれぞれ負う責務（努力）の違い、サイバーセキュリティ戦略と協議会の役割。罰則を持つ不正アクセス禁止法・刑法と、理念と責務を定める基本法の違いを、デジタル社会形成基本法と同じ基本法の型として並べる",
+   "before_in_learning_order": [
+    {
+     "topic_id": 773,
+     "term": "ソーシャルメディアガイドライン"
+    },
+    {
+     "topic_id": 558,
+     "term": "フィルターバブル"
+    },
+    {
+     "topic_id": 337,
+     "term": "デジタル社会の形成"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 934,
+     "term": "適格請求書等保存方式（インボイス制度）"
+    },
+    {
+     "topic_id": 933,
+     "term": "外国為替及び外国貿易法（外為法）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

@@ -1,0 +1,150 @@
+{
+  "unit_no": 16,
+  "new_topics": [
+    {
+      "term": "リスクの評価に基づく監査計画の策定（リスクアプローチ）",
+      "syllabus_item": 69,
+      "related_terms": [
+        "リスクの評価に基づく監査計画の策定（リスクアプローチ）",
+        "個別監査計画"
+      ],
+      "covers": [
+        "リスクの評価に基づく監査計画の策定（リスクアプローチ）",
+        "個別監査計画"
+      ],
+      "teach": "監査計画が中長期・年度・個別の 3 段階で立つことを示し、個別監査計画で決めること（目的・範囲・監査手続・日程・要員）と、リスクの大きい領域に監査の資源と深さを寄せるリスクアプローチを、2 つの業務システムのどちらを重く調べるかを決める例で教える。中長期計画・年度計画の中身は 261 に任せ、ここでは名前を出してつなぐ",
+      "from": "candidate"
+    },
+    {
+      "term": "COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク",
+      "syllabus_item": 70,
+      "related_terms": [
+        "COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク",
+        "ERM（全社的リスクマネジメント）",
+        "コーポレートガバナンス"
+      ],
+      "covers": [
+        "COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク",
+        "ERM（全社的リスクマネジメント）",
+        "コーポレートガバナンス"
+      ],
+      "teach": "COSO が内部統制を 3 つの目的と 5 つの構成要素で定めた国際的な枠組みであること、日本の基準（374）がそれに IT への対応を足した物であること、ERM が同じ考えを全社のリスク管理へ広げた物であることを表で比べる。コーポレートガバナンス（企業統治）を、経営者を監視する仕組みとして内部統制の上に置く",
+      "from": "candidate"
+    },
+    {
+      "term": "JIS Q 38500",
+      "syllabus_item": 70,
+      "related_terms": [
+        "JIS Q 38500",
+        "COBIT",
+        "PRM-IT（Process Reference Model for IT）",
+        "データガバナンス"
+      ],
+      "covers": [
+        "JIS Q 38500",
+        "COBIT",
+        "PRM-IT（Process Reference Model for IT）",
+        "データガバナンス"
+      ],
+      "teach": "IT ガバナンスの規格 JIS Q 38500 の 6 原則と、経営陣の評価・指示・モニタの役割を示し、それを実務の管理目標とプロセスに落とした COBIT、IT 部門のプロセスの参照モデル PRM-IT を並べる。データガバナンスを、データの扱いに同じ考えを当てた物として 1 段落で置く",
+      "from": "candidate"
+    }
+  ],
+  "groups_after": [
+    {
+      "name": "監査の枠組みと監査人の立場",
+      "description": "システム監査が何を対象にし、ほかの監査とどう違い、監査人がどんな立場と権限で行うかを押さえる土台です。",
+      "topics": [
+        260,
+        259,
+        262,
+        739,
+        669
+      ]
+    },
+    {
+      "name": "監査の進め方と記録",
+      "description": "リスクに基づいて監査計画を立て、予備調査・本調査で証拠を集め、調書に残し、指摘事項を報告してフォローアップするまでの流れです。",
+      "topics": [
+        "new:リスクの評価に基づく監査計画の策定（リスクアプローチ）",
+        261,
+        263,
+        44,
+        670,
+        742,
+        43
+      ]
+    },
+    {
+      "name": "判断尺度と監査の着眼点",
+      "description": "監査できる作りかを確かめ、可用性・網羅性などの尺度で監査項目を仕分け、企画・開発・運用・委託の各場面で何を確かめるかを扱います。",
+      "topics": [
+        638,
+        544,
+        688,
+        740,
+        494,
+        741
+      ]
+    },
+    {
+      "name": "証拠を集める監査技法",
+      "description": "聞く・たどる・突き合わせる・抜き出す・攻めて試す、の技法を、確かめたいことで使い分けます。",
+      "topics": [
+        373,
+        264,
+        41,
+        639,
+        637
+      ]
+    },
+    {
+      "name": "内部統制・IT 統制と IT ガバナンス",
+      "description": "内部統制の基本的要素と国際的な枠組み（COSO・ERM）を押さえ、IT 統制を全般統制と業務処理統制の 2 層で見分け、経営陣が IT を方向づける IT ガバナンスの規格と枠組みまで進みます。",
+      "topics": [
+        374,
+        "new:COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク",
+        265,
+        266,
+        "new:JIS Q 38500"
+      ]
+    },
+    {
+      "name": "情報セキュリティ監査",
+      "description": "情報セキュリティ管理基準を物差しに、要求からの逸脱を指摘し、保証を付与する監査です。",
+      "topics": [
+        417,
+        545,
+        493
+      ]
+    }
+  ],
+  "prerequisites": [
+    {
+      "topic": "new:リスクの評価に基づく監査計画の策定（リスクアプローチ）",
+      "requires": [
+        260
+      ]
+    },
+    {
+      "topic": "new:COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク",
+      "requires": [
+        374
+      ]
+    },
+    {
+      "topic": "new:JIS Q 38500",
+      "requires": [
+        "new:COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク",
+        266
+      ]
+    }
+  ],
+  "left": [
+    {
+      "term": "営業秘密管理指針",
+      "importance": "low",
+      "reason": "不正競争防止法の営業秘密の管理の指針で、足す論点（監査計画・内部統制と IT ガバナンスの枠組み）のどれにも自然に入らず、単元に法規を教える論点も無い"
+    }
+  ]
+}

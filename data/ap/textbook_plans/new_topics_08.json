@@ -1,0 +1,124 @@
+{
+  "unit_no": 8,
+  "new_topics": [
+    {
+      "term": "可逆圧縮",
+      "syllabus_item": 26,
+      "related_terms": [
+        "ランレングス",
+        "MH（Modified Huffman）",
+        "MMR（Modified Modified READ）",
+        "ZIP"
+      ],
+      "covers": [
+        "可逆圧縮",
+        "ランレングス",
+        "MH（Modified Huffman）",
+        "MR（Modified READ）",
+        "MMR（Modified Modified READ）",
+        "ZIP"
+      ],
+      "teach": "元のデータに完全に戻せる圧縮の基本形として、同じ値の続きを回数で表すランレングスを小さな白黒の行で符号化して圧縮率を求め、ファクシミリの MH・MR・MMR（ランレングスにハフマン符号を組み合わせ、MR・MMR は上の行との差分も使う）と、汎用の ZIP を位置づける。ハフマン符号の作り方そのものは単元 01（#560）に任せ、ここでは使い方だけ触れる",
+      "from": "candidate"
+    },
+    {
+      "term": "JPEG",
+      "syllabus_item": 26,
+      "related_terms": [
+        "JPEG",
+        "GIF",
+        "PNG",
+        "TIFF",
+        "Exif（Exchangeable Image File Format）"
+      ],
+      "covers": [
+        "JPEG",
+        "GIF",
+        "PNG",
+        "BMP",
+        "TIFF",
+        "HEIF",
+        "Exif（Exchangeable Image File Format）"
+      ],
+      "teach": "静止画像の形式を、圧縮が可逆か非可逆か・扱える色数（GIF は 256 色）・透過の有無で比べ、写真は JPEG・HEIF、図やアイコンは PNG・GIF、無圧縮の BMP、多用途の TIFF と使い分けを言えるようにする。Exif は JPEG などに撮影日時や機種の情報を付ける決まりとして",
+      "from": "candidate"
+    }
+  ],
+  "groups_after": [
+    {
+      "name": "文字・音・動画のデータ",
+      "description": "文字の輪郭の持ち方と、圧縮の方式と静止画像の形式、音声と動画のデータ量を計算して圧縮の規格を位置づけられるようになります。",
+      "topics": [
+        140,
+        "new:可逆圧縮",
+        "new:JPEG",
+        520,
+        141,
+        398
+      ]
+    },
+    {
+      "name": "CG と立体の表示",
+      "description": "3 次元の形を面で表し、光と材質から絵にし、限られた色や立体として画面に見せる手法を扱います。",
+      "topics": [
+        655,
+        142,
+        717,
+        567
+      ]
+    }
+  ],
+  "prerequisites": [
+    {
+      "topic": "new:可逆圧縮",
+      "requires": [
+        140,
+        560
+      ]
+    },
+    {
+      "topic": "new:JPEG",
+      "requires": [
+        "new:可逆圧縮",
+        140
+      ]
+    }
+  ],
+  "left": [
+    {
+      "term": "ハイパーメディア",
+      "importance": "low",
+      "reason": "コンテンツのつなぎ方の語で、足す 2 論点（圧縮・画像形式）に自然に入らず、置き場になるまとまりも無い"
+    },
+    {
+      "term": "オーサリング環境",
+      "importance": "low",
+      "reason": "マルチメディアの制作の道具の語で、足す論点に自然に入らない"
+    },
+    {
+      "term": "メディア統合",
+      "importance": "low",
+      "reason": "制作の語で、足す論点に自然に入らない"
+    },
+    {
+      "term": "リニア編集",
+      "importance": "low",
+      "reason": "動画の編集の語で、足す論点（圧縮・画像形式）に入らず、午前の中心から遠い"
+    },
+    {
+      "term": "ノンリニア編集",
+      "importance": "low",
+      "reason": "同上"
+    },
+    {
+      "term": "フォトレタッチ",
+      "importance": "low",
+      "reason": "画像の加工の語で、画像の形式を比べる論点の主題から外れる"
+    },
+    {
+      "term": "マルチメディアデータ合成処理",
+      "importance": "low",
+      "reason": "制作の語で、足す論点に自然に入らない"
+    }
+  ]
+}

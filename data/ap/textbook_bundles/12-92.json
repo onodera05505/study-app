@@ -1,0 +1,322 @@
+{
+ "bundle": "12-92",
+ "unit_no": 12,
+ "unit": "システム開発技術",
+ "overview": "システムを要件の定義から設計、テスト、リリース、保守まで進める各工程の技法を学びます。要件を決めて図と表で表し、設計の工程に沿ってモジュールとクラスの構造を決め、レビューとテストで欠陥を取り除き、残る欠陥を見積もってからリリースして保守する、という工程の順に進みます。モジュール強度は高いほど、モジュール結合度は低いほど良い設計で、良い向きが逆です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 850,
+   "term": "入出力設計",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "システム開発技術",
+   "syllabus_item_name": "設計",
+   "question_count": 0,
+   "group": "設計の工程とモジュール分割",
+   "covers": [
+    "入出力設計",
+    "入出力詳細設計",
+    "画面構成",
+    "帳票設計",
+    "伝票設計",
+    "レイアウト設計",
+    "フォームオーバーレイ",
+    "リミットチェック",
+    "インタフェース設計基準"
+   ],
+   "related_terms": [
+    "入出力設計",
+    "画面構成",
+    "帳票設計",
+    "リミットチェック",
+    "フォームオーバーレイ"
+   ],
+   "teach": "画面・帳票・伝票の項目と配置を、利用者の作業の順に合わせて決める設計と、入力の誤りを入口で止めるチェック（リミットチェックなど）。画面の決まりをインタフェース設計基準で揃える理由まで。",
+   "before_in_learning_order": [
+    {
+     "topic_id": 629,
+     "term": "SysML"
+    },
+    {
+     "topic_id": 662,
+     "term": "ソフトウェア方式設計"
+    },
+    {
+     "topic_id": 846,
+     "term": "ソフトウェア詳細設計"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 215,
+     "term": "モジュール結合度"
+    },
+    {
+     "topic_id": 682,
+     "term": "モジュール強度"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 847,
+   "term": "デザインパターン",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "システム開発技術",
+   "syllabus_item_name": "設計",
+   "question_count": 0,
+   "group": "クラスと変更に強い構造",
+   "covers": [
+    "デザインパターン",
+    "GoF",
+    "ソフトウェア設計原則（SOLID）"
+   ],
+   "related_terms": [
+    "デザインパターン",
+    "GoF",
+    "ソフトウェア設計原則（SOLID）"
+   ],
+   "teach": "よく出る設計の問題と解き方に名前を付けたカタログ（GoF の 23 種）の考え方と、代表 2〜3 種（Singleton・Observer・Adapter など）。SOLID の 5 原則の要旨。",
+   "before_in_learning_order": [
+    {
+     "topic_id": 682,
+     "term": "モジュール強度"
+    },
+    {
+     "topic_id": 732,
+     "term": "クラス"
+    },
+    {
+     "topic_id": 217,
+     "term": "継承（インヘリタンス）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 600,
+     "term": "DOA（Data Oriented Approach：データ中心アプローチ）"
+    },
+    {
+     "topic_id": 848,
+     "term": "データベースの種類"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 848,
+   "term": "データベースの種類",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "システム開発技術",
+   "syllabus_item_name": "設計",
+   "question_count": 0,
+   "group": "クラスと変更に強い構造",
+   "covers": [
+    "NDB（Network Database：網型データベース）",
+    "OODB（Object Oriented Database：オブジェクト指向データベース）",
+    "XML データベース",
+    "インメモリデータベース"
+   ],
+   "related_terms": [
+    "NDB（Network Database：網型データベース）",
+    "OODB（Object Oriented Database：オブジェクト指向データベース）",
+    "インメモリデータベース",
+    "XML データベース"
+   ],
+   "teach": "データの持ち方で分けたデータベースの種類。網型（NDB）・関係型・オブジェクト指向（OODB）・XML データベースのデータの結び方の違いと、データを主記憶に置いて速くするインメモリデータベースの利点と弱点まで。",
+   "before_in_learning_order": [
+    {
+     "topic_id": 217,
+     "term": "継承（インヘリタンス）"
+    },
+    {
+     "topic_id": 847,
+     "term": "デザインパターン"
+    },
+    {
+     "topic_id": 600,
+     "term": "DOA（Data Oriented Approach：データ中心アプローチ）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 630,
+     "term": "MVC モデル"
+    },
+    {
+     "topic_id": 214,
+     "term": "マイクロサービスアーキテクチャ"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 849,
+   "term": "ドメイン駆動設計",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "システム開発技術",
+   "syllabus_item_name": "設計",
+   "question_count": 0,
+   "group": "クラスと変更に強い構造",
+   "covers": [
+    "ドメインモデル",
+    "ドメインロジック",
+    "コンテキストマップ",
+    "ユビキタス言語",
+    "値オブジェクト"
+   ],
+   "related_terms": [
+    "ドメインモデル",
+    "ユビキタス言語",
+    "値オブジェクト",
+    "コンテキストマップ"
+   ],
+   "teach": "業務の言葉（ユビキタス言語）でドメインモデルを作り、業務の規則（ドメインロジック）をコードの中心に置く設計の考え方。値オブジェクトとエンティティの違いと、範囲どうしの関係を表すコンテキストマップまで。",
+   "before_in_learning_order": [
+    {
+     "topic_id": 848,
+     "term": "データベースの種類"
+    },
+    {
+     "topic_id": 630,
+     "term": "MVC モデル"
+    },
+    {
+     "topic_id": 214,
+     "term": "マイクロサービスアーキテクチャ"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 854,
+     "term": "構造化プログラミング"
+    },
+    {
+     "topic_id": 851,
+     "term": "構造化チャート"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 854,
+   "term": "構造化プログラミング",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "システム開発技術",
+   "syllabus_item_name": "実装・構築",
+   "question_count": 0,
+   "group": "プログラムを書く",
+   "covers": [
+    "構造化プログラミング",
+    "制御構造",
+    "ネスト",
+    "再帰プログラム",
+    "プログラム設計"
+   ],
+   "related_terms": [
+    "構造化プログラミング",
+    "制御構造",
+    "ネスト",
+    "プログラム設計"
+   ],
+   "teach": "順次・選択・繰返しの 3 つの制御構造だけで書く理由（入口と出口が 1 つずつで読みやすく、検証しやすい）と、ネストを深くしない書き方。再帰プログラムを繰返しと比べる小さな例まで。",
+   "before_in_learning_order": [
+    {
+     "topic_id": 630,
+     "term": "MVC モデル"
+    },
+    {
+     "topic_id": 214,
+     "term": "マイクロサービスアーキテクチャ"
+    },
+    {
+     "topic_id": 849,
+     "term": "ドメイン駆動設計"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 851,
+     "term": "構造化チャート"
+    },
+    {
+     "topic_id": 845,
+     "term": "ジャクソン法"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 851,
+   "term": "構造化チャート",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "システム開発技術",
+   "syllabus_item_name": "設計",
+   "question_count": 0,
+   "group": "プログラムを書く",
+   "covers": [
+    "構造化チャート",
+    "NS（Nassi-Shneiderman：ナッシシュナイダマン）図",
+    "PAD（Problem Analysis Diagram）",
+    "HIPO（Hierarchy plus Input Process Output）",
+    "擬似コード",
+    "階層構造図",
+    "PSD（Program Structure Diagram）",
+    "SPD（Structured Programming Diagrams）",
+    "HCP（Hierarchical and Compactdescription）チャート",
+    "DSD（Design Structure Diagram）"
+   ],
+   "related_terms": [
+    "構造化チャート",
+    "NS（Nassi-Shneiderman：ナッシシュナイダマン）図",
+    "PAD（Problem Analysis Diagram）",
+    "HIPO（Hierarchy plus Input Process Output）",
+    "擬似コード"
+   ],
+   "teach": "構造化プログラミングの 3 つの制御構造を図で書く方法。NS 図（箱の入れ子）と PAD（左から右へ深くなる木）で同じ処理を書き比べ、HIPO で機能の階層と入力・処理・出力を表す。擬似コードとの対応と、ほかの図（PSD・SPD・HCP・DSD）は名前の見分けまで。",
+   "before_in_learning_order": [
+    {
+     "topic_id": 214,
+     "term": "マイクロサービスアーキテクチャ"
+    },
+    {
+     "topic_id": 849,
+     "term": "ドメイン駆動設計"
+    },
+    {
+     "topic_id": 854,
+     "term": "構造化プログラミング"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 845,
+     "term": "ジャクソン法"
+    },
+    {
+     "topic_id": 853,
+     "term": "コーディング標準"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

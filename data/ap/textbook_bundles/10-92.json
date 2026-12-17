@@ -1,0 +1,116 @@
+{
+ "bundle": "10-92",
+ "unit_no": 10,
+ "unit": "ネットワーク",
+ "overview": "データを小分けにして層ごとに包み、層ごとのアドレスを頼りに相手まで届ける仕組みを学びます。層の考え方と LAN の中でフレームを中継する仕組み、無線や電力線などのつなぎ方から入り、IP アドレスの区切り方、TCP と UDP、名前とアドレスの対応づけと配布、データ量の計算、経路の制御、ISP への接続、Web やメールの通信、ネットワークの管理の順に進みます。IP から MAC を求める ARP と、その逆の RARP、結果を見る arp コマンドは別物です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 821,
+   "term": "SMTP",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "ネットワーク",
+   "syllabus_item_name": "ネットワーク応用",
+   "question_count": 0,
+   "group": "Web とメールの通信",
+   "covers": [
+    "SMTP",
+    "POP3",
+    "IMAP4",
+    "IMAP",
+    "MIME",
+    "Web メール"
+   ],
+   "related_terms": [
+    "SMTP",
+    "POP3",
+    "IMAP4",
+    "MIME"
+   ],
+   "teach": "送信は SMTP でメールソフトからサーバ、サーバからサーバへ、受信は POP3（端末に取り込む）か IMAP4（サーバに置いたまま見る）、ブラウザで読む Web メール、文字以外を運ぶ MIME の枠組み（符号化の base64 は #179）。暗号化と送信者認証は単元 11 に任せる",
+   "before_in_learning_order": [
+    {
+     "topic_id": 404,
+     "term": "URL"
+    },
+    {
+     "topic_id": 819,
+     "term": "HTTP"
+    },
+    {
+     "topic_id": 168,
+     "term": "リバースプロキシサーバ"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 179,
+     "term": "base64"
+    },
+    {
+     "topic_id": 721,
+     "term": "SOAP"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 817,
+   "term": "SNMP",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "ネットワーク",
+   "syllabus_item_name": "ネットワーク管理",
+   "question_count": 0,
+   "group": "ネットワークを管理し制御する",
+   "covers": [
+    "SNMP エージェント",
+    "SNMP 管理ステーション",
+    "MIB（Management Information Base：管理情報ベース）",
+    "get 要求",
+    "put要求",
+    "trap 要求",
+    "死活監視",
+    "トラフィック監視"
+   ],
+   "related_terms": [
+    "SNMP エージェント",
+    "SNMP 管理ステーション",
+    "MIB（Management Information Base：管理情報ベース）",
+    "trap 要求",
+    "死活監視"
+   ],
+   "teach": "管理ステーションが機器のエージェントに get・put で問い合わせ、機器は異常を trap で自分から知らせる流れ（UDP の 161 番と 162 番）と、問い合わせる値の一覧である MIB。定期の問合せで機器の生死を見る死活監視と、通信量を集めるトラフィック監視の使い方まで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 179,
+     "term": "base64"
+    },
+    {
+     "topic_id": 721,
+     "term": "SOAP"
+    },
+    {
+     "topic_id": 178,
+     "term": "arp"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 177,
+     "term": "SDN（Software-Defined Networking）"
+    },
+    {
+     "topic_id": 657,
+     "term": "NFV（Network Functions Virtualization）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}
