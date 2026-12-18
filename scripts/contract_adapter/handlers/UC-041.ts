@@ -26,7 +26,9 @@ const copyFromRepo = (s: Shadow41, rel: string) => {
 }
 const str = (req: Request | null, key: string, fallback: string) => (typeof req?.[key] === 'string' ? (req[key] as string) : fallback)
 
-type Plan = { script: string; positional: string[]; prepare: (s: Shadow41, req: Request | null) => void }
+const withSyllabusTopics = (s: Shadow41, req: Request | null) => copyFromRepo(s, `${str(req, 'data', 'data/ip')}/syllabus_topics.json`)
+
+type Plan = { script: string; positional: string[]; prepare: (s: Shadow41, req: Request | null) => void; cases?: Record<string, (s: Shadow41, req: Request | null) => void> }
 const PLANS: Record<string, Plan> = {
   renderPages: {
     script: 'render_pages.py',
@@ -93,6 +95,11 @@ const PLANS: Record<string, Plan> = {
         })
       }
     },
+    cases: {
+      blankSyllabusTerm: withSyllabusTopics,
+      unknownSyllabusItem: withSyllabusTopics,
+      duplicateSyllabusTerm: withSyllabusTopics,
+    },
   },
   cropFigures: {
     script: 'crop_figures.py',
@@ -109,11 +116,13 @@ const PLANS: Record<string, Plan> = {
 
 function operation(name: string): Operation {
   return async (line: ExampleLine) => {
-    if (line.case !== 'ok') throw new Unanswerable(`UC-041 ${line.operation} の例 ${line.case} の前提を知らない`)
     const plan = PLANS[name]
+    const extra = plan.cases?.[line.case]
+    if (line.case !== 'ok' && !extra) throw new Unanswerable(`UC-041 ${line.operation} の例 ${line.case} の前提を知らない`)
     const s = shadow41()
     try {
       plan.prepare(s, line.request)
+      extra?.(s, line.request)
       return answer(await s.run(plan.script, argumentsOf(line.request, plan.positional)))
     } finally {
       removeTemps()

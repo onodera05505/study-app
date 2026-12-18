@@ -1,0 +1,322 @@
+{
+ "bundle": "22-92",
+ "unit_no": 22,
+ "unit": "企業活動",
+ "overview": "企業がどう組織され、人や社会とどう向き合うかを押さえたうえで、業務の問題を図や数値で分析して案を選ぶ手法を学び、最後に利益・財務諸表・原価という会計の見方で企業活動を数字で読みます。組織とリーダーシップ、働き方、社会的責任、デジタル化の順に経営を見渡し、品質管理の図法、意思決定、計画と在庫、データ活用、会計へと進みます。CSR は企業の側、SRI は投資家の側の行動で、別物です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 919,
+   "term": "作業分析",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "企業活動",
+   "syllabus_item_name": "業務分析・データ利活用",
+   "question_count": 0,
+   "group": "資源と日程を計画する",
+   "covers": [
+    "作業分析",
+    "サーブリック",
+    "標準時間",
+    "稼働分析"
+   ],
+   "related_terms": [
+    "作業分析",
+    "サーブリック",
+    "標準時間",
+    "稼働分析"
+   ],
+   "teach": "作業を測って無駄を見つける IE の手法。作業を動作の単位（サーブリック）まで分ける作業分析、標準の手順で行うのに要る標準時間（正味時間＋余裕時間）の決め方、人や機械が働いている時間の割合を測る稼働分析（ワークサンプリング）までを、小さい数の例で",
+   "before_in_learning_order": [
+    {
+     "topic_id": 321,
+     "term": "ベイジアン理論"
+    },
+    {
+     "topic_id": 48,
+     "term": "ナッシュ均衡"
+    },
+    {
+     "topic_id": 49,
+     "term": "配分問題"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 318,
+     "term": "オペレーションスケジューリング"
+    },
+    {
+     "topic_id": 766,
+     "term": "ガントチャート"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 923,
+   "term": "量的データ",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "企業活動",
+   "syllabus_item_name": "業務分析・データ利活用",
+   "question_count": 0,
+   "group": "データ活用の仕組み",
+   "covers": [
+    "量的データ",
+    "質的データ",
+    "箱ひげ図",
+    "レーダーチャート"
+   ],
+   "related_terms": [
+    "量的データ",
+    "質的データ",
+    "箱ひげ図",
+    "レーダーチャート"
+   ],
+   "teach": "数で測るデータ（量的）と分類や順位を表すデータ（質的）の区別と、それぞれに使える集計と図。量的データの分布を最小値・四分位数・中央値・最大値で見せる箱ひげ図の読み方と、複数の指標を一度に比べるレーダーチャートまで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 768,
+     "term": "機会損失"
+    },
+    {
+     "topic_id": 765,
+     "term": "BI（Business Intelligence）"
+    },
+    {
+     "topic_id": 319,
+     "term": "オープンデータ"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 921,
+     "term": "標本抽出（国勢調査，アンケート調査，全数調査，単純無作為抽出，層別抽出，多段抽出）"
+    },
+    {
+     "topic_id": 922,
+     "term": "質問紙法"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 921,
+   "term": "標本抽出（国勢調査，アンケート調査，全数調査，単純無作為抽出，層別抽出，多段抽出）",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "企業活動",
+   "syllabus_item_name": "業務分析・データ利活用",
+   "question_count": 0,
+   "group": "データ活用の仕組み",
+   "covers": [
+    "標本抽出（国勢調査，アンケート調査，全数調査，単純無作為抽出，層別抽出，多段抽出）",
+    "精度と偏り",
+    "統計的バイアス（選択バイアス，情報バイアス，交絡バイアス）",
+    "調査データ",
+    "実験データ"
+   ],
+   "related_terms": [
+    "標本抽出（国勢調査，アンケート調査，全数調査，単純無作為抽出，層別抽出，多段抽出）",
+    "精度と偏り",
+    "統計的バイアス（選択バイアス，情報バイアス，交絡バイアス）",
+    "調査データ",
+    "実験データ"
+   ],
+   "teach": "全数調査（国勢調査）と標本調査の違い、単純無作為・層別・多段の取り方、標本の大きさと精度、偏りの種類（選択・情報・交絡）。条件を操作して得る実験データと、観測するだけの調査データで、因果をどこまで言えるかの違いまで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 765,
+     "term": "BI（Business Intelligence）"
+    },
+    {
+     "topic_id": 319,
+     "term": "オープンデータ"
+    },
+    {
+     "topic_id": 923,
+     "term": "量的データ"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 922,
+     "term": "質問紙法"
+    },
+    {
+     "topic_id": 608,
+     "term": "データサイエンティスト"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 922,
+   "term": "質問紙法",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "企業活動",
+   "syllabus_item_name": "業務分析・データ利活用",
+   "question_count": 0,
+   "group": "データ活用の仕組み",
+   "covers": [
+    "質問紙法",
+    "観察法",
+    "フォーカスグループ",
+    "G-P 分析（Good-Poor Analysis）"
+   ],
+   "related_terms": [
+    "質問紙法",
+    "観察法",
+    "フォーカスグループ",
+    "G-P 分析（Good-Poor Analysis）"
+   ],
+   "teach": "データの集め方の比較。質問紙（アンケート）・観察・少人数の座談会（フォーカスグループ）の向き不向きと、質問紙の各設問が回答者の上位と下位を見分けられているかを調べる G-P 分析まで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 319,
+     "term": "オープンデータ"
+    },
+    {
+     "topic_id": 923,
+     "term": "量的データ"
+    },
+    {
+     "topic_id": 921,
+     "term": "標本抽出（国勢調査，アンケート調査，全数調査，単純無作為抽出，層別抽出，多段抽出）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 608,
+     "term": "データサイエンティスト"
+    },
+    {
+     "topic_id": 317,
+     "term": "アソシエーション分析"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 926,
+   "term": "損益計算書",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "企業活動",
+   "syllabus_item_name": "会計・財務",
+   "question_count": 0,
+   "group": "利益の構造",
+   "covers": [
+    "損益計算書",
+    "収益",
+    "費用",
+    "仕訳帳",
+    "現預金出納帳",
+    "総勘定元帳",
+    "試算表",
+    "精算表"
+   ],
+   "related_terms": [
+    "損益計算書",
+    "収益",
+    "費用",
+    "仕訳帳",
+    "総勘定元帳",
+    "試算表"
+   ],
+   "teach": "取引を仕訳帳に記録し、総勘定元帳（と現預金出納帳）に集め、試算表・精算表で確かめて財務諸表を作る流れを示したうえで、損益計算書が収益から費用を段階的に引いて 5 つの利益（売上総利益・営業利益・経常利益・税引前当期純利益・当期純利益）を出す形を、小さい数の例で",
+   "before_in_learning_order": [
+    {
+     "topic_id": 644,
+     "term": "クラスタ分析法"
+    },
+    {
+     "topic_id": 322,
+     "term": "指数平滑法"
+    },
+    {
+     "topic_id": 372,
+     "term": "デルファイ法"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 329,
+     "term": "限界利益"
+    },
+    {
+     "topic_id": 12,
+     "term": "損益分岐点"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 924,
+   "term": "コーポレートファイナンス",
+   "field": "ストラテジ系",
+   "major": "企業と法務",
+   "middle": "企業活動",
+   "syllabus_item_name": "会計・財務",
+   "question_count": 0,
+   "group": "財務諸表を読む",
+   "covers": [
+    "EVA（Economic Value Added：経済的付加価値）",
+    "WACC（Weighted Average Cost of Capital：加重平均資本コスト）",
+    "ROIC（Return on Invested Capital：投下資本利益率）",
+    "PBR（Price Book-value Ratio：株価純資産倍率）",
+    "コーポレートファイナンス",
+    "事業価値評価",
+    "DPP（Discounted Pay-Back Period：割引回収期間）法",
+    "採算比較"
+   ],
+   "related_terms": [
+    "EVA（Economic Value Added：経済的付加価値）",
+    "WACC（Weighted Average Cost of Capital：加重平均資本コスト）",
+    "ROIC（Return on Invested Capital：投下資本利益率）",
+    "DPP（Discounted Pay-Back Period：割引回収期間）法",
+    "PBR（Price Book-value Ratio：株価純資産倍率）"
+   ],
+   "teach": "資金の出し手が求める利回り（資本コスト）を負債と株主資本の加重平均（WACC）で出し、投下資本の利益率（ROIC）がそれを上回るかで価値を生んだかを見る。EVA＝税引後営業利益−投下資本×WACC を小さい数で。将来の現金を割り引いて事業の価値を測る考え方、割り引いた現金で回収年数を数える DPP 法と案の採算比較、株価と純資産を比べる PBR まで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 326,
+     "term": "目標利益売上高"
+    },
+    {
+     "topic_id": 327,
+     "term": "自己資本比率"
+    },
+    {
+     "topic_id": 328,
+     "term": "資本回転率"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 325,
+     "term": "減価償却"
+    },
+    {
+     "topic_id": 554,
+     "term": "キャッシュフロー計算書"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

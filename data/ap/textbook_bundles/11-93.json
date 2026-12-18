@@ -1,0 +1,321 @@
+{
+ "bundle": "11-93",
+ "unit_no": 11,
+ "unit": "セキュリティ",
+ "overview": "情報を守るとは何を保つことかを確かめ、それを支える暗号・署名・認証の技術を土台として学びます。次に攻撃者が使う手口を段階・マルウェア・誘い込み・Web アプリへの攻撃の順に見て、通信路・境界・メールでの守り方と、監視と事後の対応へ進みます。最後に脆弱性の情報を扱う仕組み、インシデントに対応する組織、リスクの見積もり、クラウドと委託先の管理、経営向けの指針と制度で、組織として守る枠組みを押さえます。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 833,
+   "term": "情報セキュリティ諸規程",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ管理",
+   "question_count": 0,
+   "group": "組織で守る仕組み",
+   "covers": [
+    "情報管理規程",
+    "秘密情報管理規程",
+    "文書管理規程",
+    "情報セキュリティインシデント対応規程（マルウェア感染時の対応ほか）",
+    "情報セキュリティ教育の規程",
+    "職務規程",
+    "罰則の規程",
+    "対外説明の規程"
+   ],
+   "related_terms": [
+    "情報管理規程",
+    "秘密情報管理規程",
+    "情報セキュリティインシデント対応規程（マルウェア感染時の対応ほか）",
+    "情報セキュリティ教育の規程",
+    "罰則の規程"
+   ],
+   "teach": "対策基準を具体にする規程の種類を、情報の扱い・インシデント対応・教育・職務と罰則・社外への説明に分けて、何を決める規程かを見分ける",
+   "before_in_learning_order": [
+    {
+     "topic_id": 36,
+     "term": "SBOM（Software Bill of Materials）"
+    },
+    {
+     "topic_id": 830,
+     "term": "ISMS（情報セキュリティマネジメントシステム）"
+    },
+    {
+     "topic_id": 832,
+     "term": "情報セキュリティポリシー"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 824,
+     "term": "アクセス管理"
+    },
+    {
+     "topic_id": 838,
+     "term": "内部不正対策"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 824,
+   "term": "アクセス管理",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ",
+   "question_count": 0,
+   "group": "組織で守る仕組み",
+   "covers": [
+    "アクセス管理",
+    "アカウント管理",
+    "認証情報の割当て及び管理",
+    "アクセス制御",
+    "アクセス権の設定",
+    "最小特権"
+   ],
+   "related_terms": [
+    "アクセス管理",
+    "アカウント管理",
+    "認証情報の割当て及び管理",
+    "アクセス制御",
+    "アクセス権の設定",
+    "最小特権"
+   ],
+   "teach": "利用者 ID の発行から異動・退職での削除までのアカウント管理と、業務に要る最小の権限だけを与える考え。権限の見直しを怠ると何が起きるかの例で",
+   "before_in_learning_order": [
+    {
+     "topic_id": 830,
+     "term": "ISMS（情報セキュリティマネジメントシステム）"
+    },
+    {
+     "topic_id": 832,
+     "term": "情報セキュリティポリシー"
+    },
+    {
+     "topic_id": 833,
+     "term": "情報セキュリティ諸規程"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 838,
+     "term": "内部不正対策"
+    },
+    {
+     "topic_id": 198,
+     "term": "リスク特定"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 838,
+   "term": "内部不正対策",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ対策",
+   "question_count": 0,
+   "group": "組織で守る仕組み",
+   "covers": [
+    "内部不正",
+    "不正のトライアングル（機会，動機，正当化）",
+    "状況的犯罪予防",
+    "割れ窓理論",
+    "防犯環境設計",
+    "組織における内部不正防止ガイドライン"
+   ],
+   "related_terms": [
+    "内部不正",
+    "不正のトライアングル（機会，動機，正当化）",
+    "状況的犯罪予防",
+    "割れ窓理論",
+    "防犯環境設計",
+    "組織における内部不正防止ガイドライン"
+   ],
+   "teach": "内部不正が起きる条件（動機・機会・正当化）と、機会を減らす状況的犯罪予防の 5 原則（やりにくく・見つかりやすく・割に合わない・その気にさせない・言い訳させない）",
+   "before_in_learning_order": [
+    {
+     "topic_id": 832,
+     "term": "情報セキュリティポリシー"
+    },
+    {
+     "topic_id": 833,
+     "term": "情報セキュリティ諸規程"
+    },
+    {
+     "topic_id": 824,
+     "term": "アクセス管理"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 198,
+     "term": "リスク特定"
+    },
+    {
+     "topic_id": 451,
+     "term": "リスクレベル"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 831,
+   "term": "リスク対応",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ管理",
+   "question_count": 0,
+   "group": "リスクを見積もって対応を決める",
+   "covers": [
+    "リスクコントロール",
+    "リスクファイナンシング",
+    "リスクヘッジ",
+    "サイバー保険",
+    "残留リスク",
+    "リスク対応計画",
+    "リスク忌避",
+    "リスク集約",
+    "ペリル",
+    "モラルハザード"
+   ],
+   "related_terms": [
+    "リスクコントロール",
+    "リスクファイナンシング",
+    "サイバー保険",
+    "残留リスク",
+    "リスク対応計画"
+   ],
+   "teach": "評価したリスクへの対応を、発生や影響を減らすリスクコントロールと、損失の資金を用意するリスクファイナンシング（保険ほか）に分け、対応の後に残る残留リスクを受け入れる判断まで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 198,
+     "term": "リスク特定"
+    },
+    {
+     "topic_id": 451,
+     "term": "リスクレベル"
+    },
+    {
+     "topic_id": 408,
+     "term": "リスクアセスメントのプロセス（リスク特定，リスク分析，リスク評価）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 726,
+     "term": "外部委託やクラウドサービスの利用時における情報セキュリティ"
+    },
+    {
+     "topic_id": 625,
+     "term": "クラウドサービスの責任共有モデル"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 837,
+   "term": "データマスキング",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "情報セキュリティ対策",
+   "question_count": 0,
+   "group": "クラウドと委託先の管理",
+   "covers": [
+    "データマスキング",
+    "匿名化の手法（項目削除／レコード削除／セル削除，トップ（ボトム）コーディングなどの一般的な手法のほか，k-匿名化などの高度な手法を含む）",
+    "秘匿とく化"
+   ],
+   "related_terms": [
+    "データマスキング",
+    "匿名化の手法（項目削除／レコード削除／セル削除，トップ（ボトム）コーディングなどの一般的な手法のほか，k-匿名化などの高度な手法を含む）",
+    "秘匿とく化"
+   ],
+   "teach": "個人や機密の値を、使い道を残したまま隠す手法。伏せ字にするマスキング、項目・レコードの削除やトップコーディング、同じ属性の人が k 人以上になるよう粗くする k-匿名化を、小さな表の例で",
+   "before_in_learning_order": [
+    {
+     "topic_id": 726,
+     "term": "外部委託やクラウドサービスの利用時における情報セキュリティ"
+    },
+    {
+     "topic_id": 625,
+     "term": "クラウドサービスの責任共有モデル"
+    },
+    {
+     "topic_id": 200,
+     "term": "CSPM（Cloud Security Posture Management）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 533,
+     "term": "サイバーセキュリティ経営ガイドライン"
+    },
+    {
+     "topic_id": 482,
+     "term": "IoT セキュリティガイドライン"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 835,
+   "term": "CC（Common Criteria：コモンクライテリア，ISO/IEC 15408）",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "セキュリティ",
+   "syllabus_item_name": "セキュリティ技術評価",
+   "question_count": 0,
+   "group": "経営向けの指針と評価の制度",
+   "covers": [
+    "CC（Common Criteria：コモンクライテリア，ISO/IEC 15408）",
+    "PP（Protection Profile：プロテクションプロファイル）",
+    "CEM（Common Methodology for Information Technology Security Evaluation：共通評価方法，ISO/IEC 18045）"
+   ],
+   "related_terms": [
+    "CC（Common Criteria：コモンクライテリア，ISO/IEC 15408）",
+    "PP（Protection Profile：プロテクションプロファイル）",
+    "CEM（Common Methodology for Information Technology Security Evaluation：共通評価方法，ISO/IEC 18045）"
+   ],
+   "teach": "IT 製品のセキュリティを、機能要件と保証要件に分けて第三者が評価する国際規格の枠組みと、評価保証レベル（EAL）の段階、国内の認証制度（JISEC）との関係",
+   "before_in_learning_order": [
+    {
+     "topic_id": 533,
+     "term": "サイバーセキュリティ経営ガイドライン"
+    },
+    {
+     "topic_id": 482,
+     "term": "IoT セキュリティガイドライン"
+    },
+    {
+     "topic_id": 362,
+     "term": "ISMAP（政府情報システムのためのセキュリティ評価制度）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 203,
+     "term": "セキュリティクリアランス"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

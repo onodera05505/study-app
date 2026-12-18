@@ -1,0 +1,331 @@
+{
+ "bundle": "21-91",
+ "unit_no": 21,
+ "unit": "ビジネスインダストリ",
+ "overview": "業界ごとに使われる情報システムと、それを支える技術を学びます。IoT で現実のデータを集めて使う仕組みと現場で使う AI から始め、製造業の生産と製品情報の管理、企業間のデータ交換、インターネット上の決済とビジネスモデルの順に進みます。PDM は製品データ管理のことで、日程計画の技法の PDM（プレシデンスダイアグラム法）とは略語が同じだけの別物です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 905,
+   "term": "説明可能な AI（XAI：Explainable AI）",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "ビジネスシステム",
+   "question_count": 0,
+   "group": "現場で AI を使う",
+   "covers": [
+    "説明可能な AI（XAI：Explainable AI）",
+    "説明可能性",
+    "解釈可能性",
+    "大局説明",
+    "局所説明",
+    "アルゴリズムのバイアス",
+    "AI 利用者の関与によるバイアス",
+    "ヒューマンインザループ（HITL）",
+    "AI の社会的受容性",
+    "AIサービスのオプトアウトポリシー"
+   ],
+   "related_terms": [
+    "説明可能な AI（XAI：Explainable AI）",
+    "大局説明",
+    "局所説明",
+    "アルゴリズムのバイアス",
+    "ヒューマンインザループ（HITL）"
+   ],
+   "teach": "AI がなぜその答えを出したかを人が分かるようにする考え方（モデル全体の傾向を示す大局説明と、1 件の判断の根拠を示す局所説明）と、学習データや使い方から入る偏り、人が判断の輪に入って確かめる HITL、AI の判断を受けない選択（オプトアウト）を、融資の審査の例 1 件で教える。説明できることが社会に受け入れられる条件になることまで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 307,
+     "term": "エッジ AI"
+    },
+    {
+     "topic_id": 47,
+     "term": "マシンビジョン"
+    },
+    {
+     "topic_id": 300,
+     "term": "ファインチューニング"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 903,
+     "term": "人間中心の AI 社会原則（人間中心の原則，公平性・説明責任・透明性の原則，イノベーションの原則ほか）"
+    },
+    {
+     "topic_id": 302,
+     "term": "MRP"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 903,
+   "term": "人間中心の AI 社会原則（人間中心の原則，公平性・説明責任・透明性の原則，イノベーションの原則ほか）",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "ビジネスシステム",
+   "question_count": 0,
+   "group": "現場で AI を使う",
+   "covers": [
+    "人間中心の AI 社会原則（人間中心の原則，公平性・説明責任・透明性の原則，イノベーションの原則ほか）",
+    "AI利活用ガイドライン（AI利活用原則）",
+    "AI 開発ガイドライン",
+    "信頼できる AI のための倫理ガイドライン（Ethicsguidelines for trustworthy AI）",
+    "AI Risk Management Framework（AI RMF）",
+    "AIサービスの責任論",
+    "AI 倫理アセスメント",
+    "AI-ready",
+    "倫理的に調和した設計（Ethically Aligned Design）",
+    "人工知能学会倫理指針"
+   ],
+   "related_terms": [
+    "人間中心の AI 社会原則（人間中心の原則，公平性・説明責任・透明性の原則，イノベーションの原則ほか）",
+    "AI利活用ガイドライン（AI利活用原則）",
+    "AI 開発ガイドライン",
+    "AI Risk Management Framework（AI RMF）",
+    "AIサービスの責任論"
+   ],
+   "teach": "AI を社会で使うときの原則（人間中心・公平性・説明責任・透明性など）と、それを開発者・利用者向けに具体化した国内外の指針（AI 開発ガイドライン・AI 利活用ガイドライン・EU の倫理ガイドライン・NIST の AI RMF・学会の倫理指針）の関係を表で整理し、誰の責任で何を守るかを教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 47,
+     "term": "マシンビジョン"
+    },
+    {
+     "topic_id": 300,
+     "term": "ファインチューニング"
+    },
+    {
+     "topic_id": 905,
+     "term": "説明可能な AI（XAI：Explainable AI）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 302,
+     "term": "MRP"
+    },
+    {
+     "topic_id": 906,
+     "term": "CAE（Computer Aided Engineering）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 906,
+   "term": "CAE（Computer Aided Engineering）",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "エンジニアリングシステム",
+   "question_count": 0,
+   "group": "生産を計画して動かす",
+   "covers": [
+    "CAE（Computer Aided Engineering）",
+    "CAM",
+    "CAPP（Computer Aided Process Planning）"
+   ],
+   "related_terms": [
+    "CAE（Computer Aided Engineering）",
+    "CAM",
+    "CAPP（Computer Aided Process Planning）"
+   ],
+   "teach": "設計から製造までをコンピュータが支える流れ（CAD で形を描く→CAE で強度などを計算で試す→CAPP で加工の工程を決める→CAM で NC 工作機械への指示を作る）を 1 本の図で教え、それぞれの略語が流れのどこかを見分けられるようにする",
+   "before_in_learning_order": [
+    {
+     "topic_id": 905,
+     "term": "説明可能な AI（XAI：Explainable AI）"
+    },
+    {
+     "topic_id": 903,
+     "term": "人間中心の AI 社会原則（人間中心の原則，公平性・説明責任・透明性の原則，イノベーションの原則ほか）"
+    },
+    {
+     "topic_id": 302,
+     "term": "MRP"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 907,
+     "term": "FMS（Flexible Manufacturing System ）"
+    },
+    {
+     "topic_id": 301,
+     "term": "MES（Manufacturing Execution System）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 907,
+   "term": "FMS（Flexible Manufacturing System ）",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "エンジニアリングシステム",
+   "question_count": 0,
+   "group": "生産を計画して動かす",
+   "covers": [
+    "FMS（Flexible Manufacturing System ）",
+    "FMC（Flexible Manufacturing Cell）",
+    "無人搬送車",
+    "AGV（Automatic Guided Vehicle：無人搬送車）",
+    "AMR（Autonomous Mobile Robot：自律走行搬送ロボット）",
+    "自動倉庫",
+    "FA（Factory Automation：ファクトリーオートメーション）機器",
+    "自動監視装置"
+   ],
+   "related_terms": [
+    "FMS（Flexible Manufacturing System ）",
+    "FMC（Flexible Manufacturing Cell）",
+    "AGV（Automatic Guided Vehicle：無人搬送車）",
+    "AMR（Autonomous Mobile Robot：自律走行搬送ロボット）",
+    "自動倉庫"
+   ],
+   "teach": "工作機械・搬送車・自動倉庫・監視装置をコンピュータでつなぎ、品種の切替えを自動で行う仕組み（機械 1〜数台の FMC と、それを束ねた FMS）を教える。決まった経路を走る AGV と、自分で経路を決める AMR の違いまで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 903,
+     "term": "人間中心の AI 社会原則（人間中心の原則，公平性・説明責任・透明性の原則，イノベーションの原則ほか）"
+    },
+    {
+     "topic_id": 302,
+     "term": "MRP"
+    },
+    {
+     "topic_id": 906,
+     "term": "CAE（Computer Aided Engineering）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 301,
+     "term": "MES（Manufacturing Execution System）"
+    },
+    {
+     "topic_id": 462,
+     "term": "かんばん方式"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 909,
+   "term": "キャッシュレス決済（スマートフォンのキャリア決済，非接触 IC 決済，QR コード決済ほか）",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "e-ビジネス",
+   "question_count": 0,
+   "group": "ネット上のお金と個人データ",
+   "covers": [
+    "キャッシュレス決済（スマートフォンのキャリア決済，非接触 IC 決済，QR コード決済ほか）",
+    "電子マネー",
+    "ICカード・RFID応用システム",
+    "スマートカード",
+    "インターネットバンキング",
+    "電子記録債権",
+    "金融取引",
+    "自治体窓口のキャッシュレス化"
+   ],
+   "related_terms": [
+    "キャッシュレス決済（スマートフォンのキャリア決済，非接触 IC 決済，QR コード決済ほか）",
+    "電子マネー",
+    "ICカード・RFID応用システム",
+    "インターネットバンキング",
+    "電子記録債権"
+   ],
+   "teach": "現金を使わない支払の手段（クレジットカード・デビット・電子マネー・QR コード・キャリア決済）を、いつお金が動くか（前払い・即時・後払い）と、何で読み取るか（IC・QR）の 2 軸で表に整理し、企業間の手形に代わる電子記録債権とネットでの銀行取引まで教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 461,
+     "term": "XBRL"
+    },
+    {
+     "topic_id": 551,
+     "term": "オープンAPI"
+    },
+    {
+     "topic_id": 759,
+     "term": "エスクローサービス"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 305,
+     "term": "暗号資産（仮想通貨）"
+    },
+    {
+     "topic_id": 383,
+     "term": "情報銀行"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 908,
+   "term": "CGM（Consumer Generated Media：消費者生成メディア）",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "e-ビジネス",
+   "question_count": 0,
+   "group": "ネットで稼ぐ仕組み",
+   "covers": [
+    "CGM（Consumer Generated Media：消費者生成メディア）",
+    "CMS（Content Management System：コンテンツ管理システム）",
+    "ミニブログ",
+    "リアルタイムウェブ"
+   ],
+   "related_terms": [
+    "CGM（Consumer Generated Media：消費者生成メディア）",
+    "CMS（Content Management System：コンテンツ管理システム）",
+    "ミニブログ",
+    "リアルタイムウェブ"
+   ],
+   "teach": "利用者が投稿した内容でできるメディア（CGM: 口コミサイト・ブログ・ミニブログ）と、投稿したそばから流れて見える即時性（リアルタイムウェブ）、Web の文章や画像を専門知識なしで作って公開する CMS を教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 304,
+     "term": "フリーミアム"
+    },
+    {
+     "topic_id": 382,
+     "term": "アグリゲーションサービス"
+    },
+    {
+     "topic_id": 760,
+     "term": "クラウドソーシング"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 899,
+     "term": "POS システム"
+    },
+    {
+     "topic_id": 900,
+     "term": "グループウェア"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

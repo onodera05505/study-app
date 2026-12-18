@@ -1,0 +1,206 @@
+{
+ "bundle": "21-93",
+ "unit_no": 21,
+ "unit": "ビジネスインダストリ",
+ "overview": "業界ごとに使われる情報システムと、それを支える技術を学びます。IoT で現実のデータを集めて使う仕組みと現場で使う AI から始め、製造業の生産と製品情報の管理、企業間のデータ交換、インターネット上の決済とビジネスモデルの順に進みます。PDM は製品データ管理のことで、日程計画の技法の PDM（プレシデンスダイアグラム法）とは略語が同じだけの別物です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 901,
+   "term": "スマートグリッド",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "ビジネスシステム",
+   "question_count": 0,
+   "group": "クルマとエネルギーの情報システム",
+   "covers": [
+    "スマートグリッド",
+    "バーチャルパワープラント（VPP）",
+    "BEMS （ Building Energy Management System ）",
+    "HEMS（Home Energy Management System）",
+    "CEMS （ Community Energy Management System）"
+   ],
+   "related_terms": [
+    "スマートグリッド",
+    "バーチャルパワープラント（VPP）",
+    "BEMS （ Building Energy Management System ）",
+    "HEMS（Home Energy Management System）",
+    "CEMS （ Community Energy Management System）"
+   ],
+   "teach": "電力の流れを情報で見て、需要と供給を合わせる送電網（スマートグリッド）と、家庭・ビル・地域ごとにエネルギーを管理する HEMS・BEMS・CEMS、散らばった発電や蓄電を 1 つの発電所のように束ねる VPP を、管理する範囲の大きさの順に教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 904,
+     "term": "公共情報システム"
+    },
+    {
+     "topic_id": 913,
+     "term": "自動運転レベル"
+    },
+    {
+     "topic_id": 898,
+     "term": "ITS（Intelligent Transport Systems：高度道路交通システム）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 912,
+     "term": "高信頼設計"
+    },
+    {
+     "topic_id": 911,
+     "term": "ホームネットワーク"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 912,
+   "term": "高信頼設計",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "民生機器",
+   "question_count": 0,
+   "group": "身の回りの機器と組込みシステム",
+   "covers": [
+    "高信頼設計",
+    "安全性設計",
+    "耐環境性",
+    "組込みOS"
+   ],
+   "related_terms": [
+    "高信頼設計",
+    "安全性設計",
+    "耐環境性",
+    "組込みOS"
+   ],
+   "teach": "機器に組み込まれて長く動き続ける組込みシステムが満たす条件（止まらない高信頼設計・人に害を与えない安全性設計・熱や振動に耐える耐環境性）と、限られた資源で動く組込み OS の役割を、家電 1 台の例で教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 913,
+     "term": "自動運転レベル"
+    },
+    {
+     "topic_id": 898,
+     "term": "ITS（Intelligent Transport Systems：高度道路交通システム）"
+    },
+    {
+     "topic_id": 901,
+     "term": "スマートグリッド"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 911,
+     "term": "ホームネットワーク"
+    },
+    {
+     "topic_id": 910,
+     "term": "ウェアラブルコンピュータ"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 911,
+   "term": "ホームネットワーク",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "民生機器",
+   "question_count": 0,
+   "group": "身の回りの機器と組込みシステム",
+   "covers": [
+    "ホームネットワーク",
+    "情報家電",
+    "アプライアンス",
+    "セットトップボックス",
+    "HDTV",
+    "スマートスピーカー",
+    "WPS（Wi-Fi Protected Setup）",
+    "Wi-Fi Direct",
+    "Wi-Fi中継器"
+   ],
+   "related_terms": [
+    "ホームネットワーク",
+    "情報家電",
+    "スマートスピーカー",
+    "WPS（Wi-Fi Protected Setup）",
+    "Wi-Fi Direct"
+   ],
+   "teach": "家の中の情報家電やテレビ（HDTV・セットトップボックス）をつなぐホームネットワークと、つなぐための Wi-Fi の機能（ボタン 1 つで設定する WPS・親機なしで直接つなぐ Wi-Fi Direct・電波を延ばす中継器）、声で操作するスマートスピーカーを教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 898,
+     "term": "ITS（Intelligent Transport Systems：高度道路交通システム）"
+    },
+    {
+     "topic_id": 901,
+     "term": "スマートグリッド"
+    },
+    {
+     "topic_id": 912,
+     "term": "高信頼設計"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 910,
+     "term": "ウェアラブルコンピュータ"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 910,
+   "term": "ウェアラブルコンピュータ",
+   "field": "ストラテジ系",
+   "major": "経営戦略",
+   "middle": "ビジネスインダストリ",
+   "syllabus_item_name": "民生機器",
+   "question_count": 0,
+   "group": "身の回りの機器と組込みシステム",
+   "covers": [
+    "ウェアラブルコンピュータ",
+    "AR グラス",
+    "VR ゴーグル",
+    "MR グラス",
+    "スマートグラス"
+   ],
+   "related_terms": [
+    "ウェアラブルコンピュータ",
+    "AR グラス",
+    "VR ゴーグル",
+    "MR グラス",
+    "スマートグラス"
+   ],
+   "teach": "身に着けて使うコンピュータと、目に着ける機器の違い（現実に情報を重ねる AR、仮想の空間に入る VR、現実と仮想を重ねて操作する MR）を、現実がどれだけ見えるかの 1 本の軸で教える",
+   "before_in_learning_order": [
+    {
+     "topic_id": 901,
+     "term": "スマートグリッド"
+    },
+    {
+     "topic_id": 912,
+     "term": "高信頼設計"
+    },
+    {
+     "topic_id": 911,
+     "term": "ホームネットワーク"
+    }
+   ],
+   "after_in_learning_order": [],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

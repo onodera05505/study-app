@@ -1,0 +1,310 @@
+{
+ "bundle": "10-91",
+ "unit_no": 10,
+ "unit": "ネットワーク",
+ "overview": "データを小分けにして層ごとに包み、層ごとのアドレスを頼りに相手まで届ける仕組みを学びます。層の考え方と LAN の中でフレームを中継する仕組み、無線や電力線などのつなぎ方から入り、IP アドレスの区切り方、TCP と UDP、名前とアドレスの対応づけと配布、データ量の計算、経路の制御、ISP への接続、Web やメールの通信、ネットワークの管理の順に進みます。IP から MAC を求める ARP と、その逆の RARP、結果を見る arp コマンドは別物です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 815,
+   "term": "OSI 基本参照モデル",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "ネットワーク",
+   "syllabus_item_name": "データ通信と制御",
+   "question_count": 0,
+   "group": "層に分けて LAN で中継する",
+   "covers": [
+    "物理層",
+    "データリンク層",
+    "ネットワーク層",
+    "トランスポート層",
+    "プレゼンテーション層",
+    "アプリケーション層"
+   ],
+   "related_terms": [
+    "物理層",
+    "データリンク層",
+    "ネットワーク層",
+    "トランスポート層",
+    "アプリケーション層"
+   ],
+   "teach": "通信の仕事を 7 層に分ける理由（層ごとに取り替えられる）と各層の役割、TCP/IP の 4 層との対応、各層の代表のプロトコル・中継機器（リピータ・ブリッジと L2 スイッチ・ルータ・ゲートウェイ）・アドレス（MAC・IP・ポート番号）を 1 表で。セション層は #358 が教えるので表の 1 行に留め、カプセル化の流れは #358 に任せる",
+   "before_in_learning_order": [],
+   "after_in_learning_order": [
+    {
+     "topic_id": 358,
+     "term": "イーサネットフレーム"
+    },
+    {
+     "topic_id": 816,
+     "term": "伝送の向きと多重化"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 816,
+   "term": "伝送の向きと多重化",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "ネットワーク",
+   "syllabus_item_name": "データ通信と制御",
+   "question_count": 0,
+   "group": "層に分けて LAN で中継する",
+   "covers": [
+    "単方向",
+    "半二重",
+    "全二重",
+    "WDM（Wavelength Division Multiplexing：波長分割多重）",
+    "TDMA"
+   ],
+   "related_terms": [
+    "単方向",
+    "半二重",
+    "全二重",
+    "WDM（Wavelength Division Multiplexing：波長分割多重）",
+    "TDMA"
+   ],
+   "teach": "データが流れる向き（単方向・半二重・全二重）を身近な例で見分け、半二重の共有の媒体で衝突が起きる理由（#165 CSMA/CD の前提）までを教える。1 本の線を分け合う方法として、光ファイバで波長ごとに分ける WDM と、時間を区切って複数の端末が交代で送る TDMA を位置づける。FDM・TDM・CDM の原理は単元 01 に任せ、ここではネットワークでの使われ方だけ",
+   "before_in_learning_order": [
+    {
+     "topic_id": 815,
+     "term": "OSI 基本参照モデル"
+    },
+    {
+     "topic_id": 358,
+     "term": "イーサネットフレーム"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 165,
+     "term": "CSMA/CD"
+    },
+    {
+     "topic_id": 569,
+     "term": "スイッチングハブ"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 818,
+   "term": "5G（第 5 世代移動通信システム）",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "ネットワーク",
+   "syllabus_item_name": "ネットワーク応用",
+   "question_count": 0,
+   "group": "無線と電力線でつなぐ",
+   "covers": [
+    "5G（第 5 世代移動通信システム）",
+    "ローカル 5G",
+    "SA（Stand Alone）方式",
+    "NSA（Non-Stand Alone）方式",
+    "ネットワークスライシング",
+    "キャリアアグリゲーション"
+   ],
+   "related_terms": [
+    "ローカル 5G",
+    "ネットワークスライシング",
+    "SA（Stand Alone）方式",
+    "NSA（Non-Stand Alone）方式",
+    "キャリアアグリゲーション"
+   ],
+   "teach": "5G の 3 つの特徴（高速大容量・低遅延・多数同時接続）、網を用途ごとに論理的に切り分けるネットワークスライシング、企業や自治体が自前で建てるローカル 5G、4G の設備を併用する NSA と 5G だけで動く SA、複数の周波数帯を束ねて速度を上げるキャリアアグリゲーション",
+   "before_in_learning_order": [
+    {
+     "topic_id": 676,
+     "term": "SSID"
+    },
+    {
+     "topic_id": 526,
+     "term": "IEEE 802.11a/b/g/n/ac/ax"
+    },
+    {
+     "topic_id": 359,
+     "term": "ハンドオーバー"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 677,
+     "term": "LPWA（LTE-M，NB-IoT，Wi-SUN，LoRaWAN）"
+    },
+    {
+     "topic_id": 356,
+     "term": "電力線通信（PLC）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 814,
+   "term": "トラフィック理論",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "ネットワーク",
+   "syllabus_item_name": "ネットワーク方式",
+   "question_count": 0,
+   "group": "送る時間と量を計算する",
+   "covers": [
+    "トラフィック理論",
+    "呼量",
+    "呼損率",
+    "アーランB式（アーランの損失式）",
+    "トラフィック設計"
+   ],
+   "related_terms": [
+    "呼量",
+    "呼損率",
+    "アーランB式（アーランの損失式）",
+    "トラフィック設計"
+   ],
+   "teach": "呼量（アーラン）を「1 時間あたりの呼数 × 平均保留時間 ÷ 3600」で求め、回線が足りずに呼があふれる割合が呼損率であること、アーラン B 式の表から呼損率を目標以下にする回線数を引くトラフィック設計の流れを、小さい数で計算して示す。式そのものの導出には入らない",
+   "before_in_learning_order": [
+    {
+     "topic_id": 5,
+     "term": "転送速度（伝送速度）"
+    },
+    {
+     "topic_id": 29,
+     "term": "ビット誤り率"
+    },
+    {
+     "topic_id": 170,
+     "term": "MTU（Maximum Transmission Unit）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 176,
+     "term": "ルーティング"
+    },
+    {
+     "topic_id": 30,
+     "term": "ICMP（Internet Control Message Protocol）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 820,
+   "term": "IP-VPN",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "ネットワーク",
+   "syllabus_item_name": "ネットワーク応用",
+   "question_count": 0,
+   "group": "ISP と拠点の間をつなぐ",
+   "covers": [
+    "IP-VPN",
+    "広域 Ethernet",
+    "専用線サービス",
+    "回線交換サービス",
+    "パケット交換サービス",
+    "ベストエフォート",
+    "QoS（Quality of Service：サービス品質）",
+    "相手固定接続",
+    "従量制",
+    "月額固定料金"
+   ],
+   "related_terms": [
+    "IP-VPN",
+    "広域 Ethernet",
+    "専用線サービス",
+    "ベストエフォート",
+    "QoS（Quality of Service：サービス品質）"
+   ],
+   "teach": "拠点どうしをつなぐ WAN の通信サービスを、通る網（インターネットか事業者の閉じた網か）・運ぶ層（IP か Ethernet か）・品質の保証（帯域保証の専用線と QoS か、ベストエフォートか）・料金（従量制か月額固定か）で比べる。暗号の仕組みとしての VPN は単元 11（#209）に任せる",
+   "before_in_learning_order": [
+    {
+     "topic_id": 720,
+     "term": "PPP"
+    },
+    {
+     "topic_id": 448,
+     "term": "PPPoE（Point to Point Protocol over Ethernet）"
+    },
+    {
+     "topic_id": 595,
+     "term": "マルチホーミング"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 404,
+     "term": "URL"
+    },
+    {
+     "topic_id": 819,
+     "term": "HTTP"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 819,
+   "term": "HTTP",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "ネットワーク",
+   "syllabus_item_name": "ネットワーク応用",
+   "question_count": 0,
+   "group": "Web とメールの通信",
+   "covers": [
+    "HTTP",
+    "HTTP/2",
+    "HTTP/3",
+    "QUIC（Quick UDP Internet Connection）",
+    "WebDAV"
+   ],
+   "related_terms": [
+    "HTTP",
+    "HTTP/2",
+    "HTTP/3",
+    "QUIC（Quick UDP Internet Connection）",
+    "WebDAV"
+   ],
+   "teach": "要求と応答（メソッド・ステータスコード）、状態を持たないので cookie（#210）やセッション ID で続きを結ぶこと、1 本の接続で並行して送る HTTP/2、UDP の上の QUIC で動く HTTP/3 の違い、HTTP でサーバのファイルを編集する WebDAV まで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 595,
+     "term": "マルチホーミング"
+    },
+    {
+     "topic_id": 820,
+     "term": "IP-VPN"
+    },
+    {
+     "topic_id": 404,
+     "term": "URL"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 168,
+     "term": "リバースプロキシサーバ"
+    },
+    {
+     "topic_id": 821,
+     "term": "SMTP"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

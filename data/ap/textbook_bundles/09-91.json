@@ -1,0 +1,205 @@
+{
+ "bundle": "09-91",
+ "unit_no": 9,
+ "unit": "データベース",
+ "overview": "データの意味を図に描き、キーでつないだ表に置き換えて分け、SQL で取り出す、というデータベースの設計と操作の流れを学びます。続いて索引と DBMS 側の仕組み、トランザクションの性質と障害からの回復へ進み、最後に分散データベース、NoSQL、分析用のデータ基盤を扱います。ACID 特性の一貫性（制約に反しない状態を保つ）と CAP 定理の整合性（どのノードでも同じ最新の値が返る）は別の意味です。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 810,
+   "term": "関係モデル",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "データベース",
+   "syllabus_item_name": "データベース方式",
+   "question_count": 0,
+   "group": "キーと正規化",
+   "covers": [
+    "関係モデル",
+    "関係（リレーション）",
+    "タプル（行，組）",
+    "属性（列，フィールド）",
+    "定義域（ドメイン）",
+    "レコード",
+    "フィールド（項目）"
+   ],
+   "related_terms": [
+    "関係（リレーション）",
+    "タプル（行，組）",
+    "属性（列，フィールド）",
+    "定義域（ドメイン）",
+    "関係モデル"
+   ],
+   "teach": "データを表（関係）で持つ考え方と、タプル・属性・定義域の意味、行を見分けるキー（スーパーキー・候補キー・主キー）の考え方までを、社員の表 1 つで示す。関係スキーマと実現値・サロゲートキーの詳しい説明は既存の論点（148・145）に任せ、ここでは名前を出してつなぐ",
+   "before_in_learning_order": [
+    {
+     "topic_id": 147,
+     "term": "概念データモデル"
+    },
+    {
+     "topic_id": 148,
+     "term": "論理データモデル"
+    },
+    {
+     "topic_id": 400,
+     "term": "データディクショナリ"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 145,
+     "term": "外部キー"
+    },
+    {
+     "topic_id": 152,
+     "term": "参照制約"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 812,
+   "term": "問合せ（クエリ）",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "データベース",
+   "syllabus_item_name": "データ操作",
+   "question_count": 0,
+   "group": "SQL で問い合わせる",
+   "covers": [
+    "問合せ（クエリ）",
+    "表の結合",
+    "NULL"
+   ],
+   "related_terms": [
+    "問合せ（クエリ）",
+    "表の結合",
+    "NULL"
+   ],
+   "teach": "SELECT・FROM・WHERE・ORDER BY の基本形と、内部結合と外部結合（結合できない行に NULL が入る）を、2 つの小さな表で結果の行を並べて示す。述語（BETWEEN・IN・LIKE）の細部と相関名は既存の論点（154・153）に任せる",
+   "before_in_learning_order": [
+    {
+     "topic_id": 442,
+     "term": "正規化"
+    },
+    {
+     "topic_id": 146,
+     "term": "推移関数従属"
+    },
+    {
+     "topic_id": 154,
+     "term": "関係代数"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 477,
+     "term": "UNION"
+    },
+    {
+     "topic_id": 155,
+     "term": "集合関数"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 811,
+   "term": "索引",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "データベース",
+   "syllabus_item_name": "データベース設計",
+   "question_count": 0,
+   "group": "索引と実行計画",
+   "covers": [
+    "索引",
+    "ビットマップインデックス",
+    "ファイル編成"
+   ],
+   "related_terms": [
+    "索引",
+    "ビットマップインデックス",
+    "ファイル編成"
+   ],
+   "teach": "索引が何のためにあり何を引き換えにするか（読込みが減る・更新の手間と容量が増える）を、1 つの表に索引を足していく例で示し、値の種類が少ない列に向くビットマップインデックスまでを扱う。ユニーク・クラスタ化・カバリングなどの種類の比べは 621 に任せる",
+   "before_in_learning_order": [
+    {
+     "topic_id": 401,
+     "term": "副問合せ"
+    },
+    {
+     "topic_id": 153,
+     "term": "相関副問合せ"
+    },
+    {
+     "topic_id": 150,
+     "term": "ウィンドウ関数"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 621,
+     "term": "B-tree インデックス"
+    },
+    {
+     "topic_id": 27,
+     "term": "ハッシュインデックス"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 813,
+   "term": "隔離性水準",
+   "field": "テクノロジ系",
+   "major": "技術要素",
+   "middle": "データベース",
+   "syllabus_item_name": "トランザクション処理",
+   "question_count": 0,
+   "group": "トランザクションと同時実行",
+   "covers": [
+    "隔離性水準",
+    "同時実行制御"
+   ],
+   "related_terms": [
+    "隔離性水準",
+    "同時実行制御"
+   ],
+   "teach": "2 つのトランザクションが同じ口座を読み書きする時系列で 3 つの読み違いを示し、隔離性水準の 4 段階（READ UNCOMMITTED・READ COMMITTED・REPEATABLE READ・SERIALIZABLE）がどれを防ぐかを、ロックのかけ方から導く。読み違いそれぞれの名前と定義は 622 に任せる",
+   "before_in_learning_order": [
+    {
+     "topic_id": 151,
+     "term": "ストアドプロシージャ"
+    },
+    {
+     "topic_id": 399,
+     "term": "ACID特性"
+    },
+    {
+     "topic_id": 622,
+     "term": "共有ロック"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 157,
+     "term": "MVCC"
+    },
+    {
+     "topic_id": 443,
+     "term": "ジャーナルファイル（ログファイル）"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

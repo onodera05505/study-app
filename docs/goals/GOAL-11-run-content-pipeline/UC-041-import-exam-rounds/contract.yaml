@@ -1,12 +1,33 @@
 # UC-041 の境界: 作り手が手元で呼ぶ、過去問の回を取り込む道具の入口 11 個。振る舞いは ./UC.md の要件が持つ。
 # 読み方は ../../../adr/ADR-0008-local-tool-boundary.md（手元の道具の境界を local-store で読む）と ../../../adr/ADR-0014-entries-from-apps-and-tools.md（入口の名前）。
 # request の各欄は同じ名前の引数（回の ID は第 1 引数。pdfDir は --pdf-dir のように、大文字の前に - を入れた小文字）。response の exitCode はプロセスの終了コード。
-# これらの道具は断りの種類の名前を出さない（errors を持たない）。止まり方は要件と exitCode が持つ。
-# 外へ取りに行く 2 つの操作の実例は、公開の配布先の代わりの偽の配布先を前提にする。PDF と画像を扱う操作の実例は、tests/fixtures/import の下に置く小さな作り物の PDF を前提にする（前提を作るのは受け渡し役）。
+# errors を持たない道具は断りの種類の名前を出さず、止まり方は要件と exitCode が持つ。errors を持つ buildTopics は、errors に当たって止まるとき標準出力に ToolError を 1 つ出す（ADR-0012）。
+# 外へ取りに行く 2 つの操作の実例は、公開の配布先の代わりの偽の配布先を前提にする。PDF と画像を扱う操作の実例は、tests/fixtures/import の下に置く小さな作り物の PDF を前提にする。buildTopics の失敗例は、tests/fixtures/import の下に置く、例の名前の誤りを 1 つだけ持つシラバスを補う論点の一覧を置いた学びの置き場を前提にする（前提を作るのは受け渡し役）。
 x-uc: UC-041
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-11-21
+x-updated: 2026-12-17
+
+schemas:
+  ToolError:
+    description: buildTopics が errors に当たって止まるときに標準出力へ 1 つだけ出す形。終了コードは 1。核（error の code と reason）は共有の形の ToolError、ここは名前の絞り込み。reason は誤りのある行を名指す 1 行
+    allOf:
+      - { $ref: "../../../_shared/components.yaml#/schemas/ToolError" }
+      - properties:
+          error:
+            properties:
+              code: { type: string, enum: [INVALID_INPUT] }
+  SyllabusTopics:
+    type: array
+    description: 学びの置き場の syllabus_topics.json の形（シラバスを補う論点の一覧。作り手が手で管理し、buildTopics が読む。置かない学びもある）
+    items:
+      type: object
+      required: [term, syllabus_item, related_terms]
+      additionalProperties: false
+      properties:
+        term: { type: string, minLength: 1, description: 論点名。照合のキーは topic_aliases.json の別名をそろえた後の名前 }
+        syllabus_item: { type: integer, minimum: 1, description: シラバスの小項目の番号。分類の受け皿にある番号 }
+        related_terms: { type: array, items: { type: string, minLength: 1 } }
 
 operations:
   fetchPdfs:
@@ -241,22 +262,37 @@ operations:
     direction: inbound
     owned: true
     auth: none
-    summary: 分類の結果から論点と出題頻度を組む
+    summary: 分類の結果とシラバスを補う論点の一覧から論点と出題頻度を組む
     request:
       type: object
       additionalProperties: false
       properties:
-        data: { type: string, minLength: 1, description: 学びの置き場 }
+        data: { type: string, minLength: 1, description: 学びの置き場。シラバスを補う論点の一覧（syllabus_topics.json。形は schemas の SyllabusTopics）があれば読む }
     response:
       type: object
       required: [exitCode]
       properties:
         exitCode: { type: integer, enum: [0, 1] }
-    errors: []
+    errors:
+      - code: INVALID_INPUT
+        when: シラバスを補う論点の一覧に論点名が空の行がある
+      - code: INVALID_INPUT
+        when: シラバスを補う論点の一覧に分類の受け皿に無い小項目の番号の行がある
+      - code: INVALID_INPUT
+        when: シラバスを補う論点の一覧の中に別名をそろえた名前が重なる行がある
     examples:
       ok:
         request: { data: data/ip }
         response: { exitCode: 0 }
+      blankSyllabusTerm:
+        request: { data: tests/fixtures/import/syllabus_topics/blank_term }
+        error: INVALID_INPUT
+      unknownSyllabusItem:
+        request: { data: tests/fixtures/import/syllabus_topics/unknown_item }
+        error: INVALID_INPUT
+      duplicateSyllabusTerm:
+        request: { data: tests/fixtures/import/syllabus_topics/duplicate_term }
+        error: INVALID_INPUT
 
   cropFigures:
     transport: local-store

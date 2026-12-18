@@ -1,0 +1,297 @@
+{
+ "bundle": "13-91",
+ "unit_no": 13,
+ "unit": "ソフトウェア開発管理技術",
+ "overview": "変化に合わせて短い反復でソフトウェアを作るアジャイル開発の考え方と、その具体的な進め方であるスクラムと XP を中心に学びます。続いて開発プロセスを評価して改善する方法、共通の基盤や本番環境を活かす手法、開発で扱う知的財産の権利へ進みます。スプリントレビュー（成果物を外の関係者に見せる場）とふりかえり（チームの進め方を内で見直す場）は扱う対象が違います。",
+ "new_topics": true,
+ "topics": [
+  {
+   "topic_id": 868,
+   "term": "開発プロセスモデル",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "ソフトウェア開発管理技術",
+   "syllabus_item_name": "開発プロセス・手法",
+   "question_count": 0,
+   "group": "開発の進め方と設計の手法",
+   "covers": [
+    "プロトタイピングモデル",
+    "段階的モデル（Incremental Model）",
+    "進展的モデル（Evolutionary Model）"
+   ],
+   "related_terms": [
+    "プロトタイピングモデル",
+    "段階的モデル（Incremental Model）",
+    "進展的モデル（Evolutionary Model）"
+   ],
+   "teach": "開発プロセスモデルを、工程の進め方（一方向に順に進めるウォーターフォール・試作で要求を固めるプロトタイピング・機能を分けて順に作って届ける段階的・作りながら要求を育てて繰り返す進展的）と、向く場面・弱点で比べる。ウォーターフォールの説明（論点 225 の土台に割り当て済み）はこの論点へ寄せ、最後まで動く物が見えない弱点を反復型とアジャイルの出発点として示すまで",
+   "before_in_learning_order": [],
+   "after_in_learning_order": [
+    {
+     "topic_id": 867,
+     "term": "段階的詳細化"
+    },
+    {
+     "topic_id": 866,
+     "term": "モデル検査"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 867,
+   "term": "段階的詳細化",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "ソフトウェア開発管理技術",
+   "syllabus_item_name": "開発プロセス・手法",
+   "question_count": 0,
+   "group": "開発の進め方と設計の手法",
+   "covers": [
+    "階層構造化",
+    "段階的詳細化",
+    "構造化チャート",
+    "HIPO（Hierarchyplus Input Process Output）",
+    "ソフトウェア構造"
+   ],
+   "related_terms": [
+    "階層構造化",
+    "段階的詳細化",
+    "構造化チャート",
+    "HIPO（Hierarchyplus Input Process Output）"
+   ],
+   "teach": "機能を上から順に分割して詳細にしていく構造化の考え方（段階的詳細化・階層構造化）と、その結果のソフトウェア構造を表す構造化チャート、入力・処理・出力で機能を書く HIPO の読み方を、小さな業務の例で",
+   "before_in_learning_order": [
+    {
+     "topic_id": 868,
+     "term": "開発プロセスモデル"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 866,
+     "term": "モデル検査"
+    },
+    {
+     "topic_id": 225,
+     "term": "アジャイルソフトウェア開発宣言"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 866,
+   "term": "モデル検査",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "ソフトウェア開発管理技術",
+   "syllabus_item_name": "開発プロセス・手法",
+   "question_count": 0,
+   "group": "開発の進め方と設計の手法",
+   "covers": [
+    "モデル検査",
+    "VDMTools",
+    "Z言語",
+    "SPIN"
+   ],
+   "related_terms": [
+    "モデル検査",
+    "Z言語",
+    "VDMTools",
+    "SPIN"
+   ],
+   "teach": "仕様を数学的な記法で厳密に書く形式手法と、取りうる状態を網羅的に調べて性質（デッドロックが起きない など）が成り立つかを機械で確かめるモデル検査の違い。代表的な記法・道具（Z 言語・VDMTools は仕様の記述、SPIN はモデル検査）がどちらに当たるかまで",
+   "before_in_learning_order": [
+    {
+     "topic_id": 868,
+     "term": "開発プロセスモデル"
+    },
+    {
+     "topic_id": 867,
+     "term": "段階的詳細化"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 225,
+     "term": "アジャイルソフトウェア開発宣言"
+    },
+    {
+     "topic_id": 226,
+     "term": "インセプションデッキ"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 863,
+   "term": "JIS X 0170",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "ソフトウェア開発管理技術",
+   "syllabus_item_name": "開発プロセス・手法",
+   "question_count": 0,
+   "group": "プロセスを評価して改善する",
+   "covers": [
+    "JIS X 0170",
+    "合意プロセス",
+    "組織のプロジェクトイネーブリングプロセス",
+    "テクニカルマネジメントプロセス",
+    "テクニカルプロセス",
+    "プロセス修整（Tailoring）",
+    "完全適合",
+    "修整適合"
+   ],
+   "related_terms": [
+    "JIS X 0170",
+    "合意プロセス",
+    "テクニカルプロセス",
+    "プロセス修整（Tailoring）",
+    "完全適合",
+    "修整適合"
+   ],
+   "teach": "システムライフサイクルプロセスの規格が、プロセスを 4 つのグループ（合意・組織のプロジェクトイネーブリング・テクニカルマネジメント・テクニカル）に分けることと、組織やプロジェクトに合わせて規格のプロセスを削るプロセス修整、規格への完全適合と修整適合の違いまで。プロセスアセスメントが評価する対象のプロセスの枠組みとして置く",
+   "before_in_learning_order": [
+    {
+     "topic_id": 538,
+     "term": "ペアプログラミング"
+    },
+    {
+     "topic_id": 685,
+     "term": "リファクタリング"
+    },
+    {
+     "topic_id": 413,
+     "term": "テスト駆動開発（TDD）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 230,
+     "term": "プロセスアセスメント"
+    },
+    {
+     "topic_id": 684,
+     "term": "CMMI"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 864,
+   "term": "ソフトウェア部品の種類",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "ソフトウェア開発管理技術",
+   "syllabus_item_name": "開発プロセス・手法",
+   "question_count": 0,
+   "group": "部品と基盤を再利用する",
+   "covers": [
+    "関数部品",
+    "データ部品",
+    "プロセス部品",
+    "常駐部品と組込み部品",
+    "ブラックボックス部品",
+    "ホワイトボックス部品",
+    "パラメトリック部品",
+    "ノンパラメトリック部品",
+    "クローズドシステム部品",
+    "オープンシステム部品（b）部品設計の基準部品の利用用途に応じた",
+    "設計基準の目的",
+    "コールグラフ"
+   ],
+   "related_terms": [
+    "関数部品",
+    "データ部品",
+    "プロセス部品",
+    "ブラックボックス部品",
+    "ホワイトボックス部品",
+    "パラメトリック部品"
+   ],
+   "teach": "再利用する部品を、中身の種類（関数・データ・プロセス）・中身を見せるか（ブラック／ホワイトボックス）・引数で振る舞いを変えられるか（パラメトリック）・使える環境が閉じているか開いているかの軸で分ける。部品の設計基準の目的と、部品の呼び出し関係を表すコールグラフは 1 ブロックで触れる",
+   "before_in_learning_order": [
+    {
+     "topic_id": 684,
+     "term": "CMMI"
+    },
+    {
+     "topic_id": 229,
+     "term": "バリューストリームマップ"
+    },
+    {
+     "topic_id": 735,
+     "term": "プラットフォーム開発"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 223,
+     "term": "PWA（Progressive Web Apps：プログレッシブウェブアプリ）"
+    },
+    {
+     "topic_id": 865,
+     "term": "マッシュアップ"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  },
+  {
+   "topic_id": 865,
+   "term": "マッシュアップ",
+   "field": "テクノロジ系",
+   "major": "開発技術",
+   "middle": "ソフトウェア開発管理技術",
+   "syllabus_item_name": "開発プロセス・手法",
+   "question_count": 0,
+   "group": "部品と基盤を再利用する",
+   "covers": [
+    "プレゼンテーションマッシュアップ",
+    "データマッシュアップ",
+    "ロジックマッシュアップ"
+   ],
+   "related_terms": [
+    "プレゼンテーションマッシュアップ",
+    "データマッシュアップ",
+    "ロジックマッシュアップ"
+   ],
+   "teach": "複数の Web サービスの API や部品を組み合わせて新しいサービスを作ること。画面で組み合わせる・データを組み合わせる・処理を組み合わせるの 3 つの違いを、地図と店の情報の例で",
+   "before_in_learning_order": [
+    {
+     "topic_id": 735,
+     "term": "プラットフォーム開発"
+    },
+    {
+     "topic_id": 864,
+     "term": "ソフトウェア部品の種類"
+    },
+    {
+     "topic_id": 223,
+     "term": "PWA（Progressive Web Apps：プログレッシブウェブアプリ）"
+    }
+   ],
+   "after_in_learning_order": [
+    {
+     "topic_id": 869,
+     "term": "ソフトウェア構成管理"
+    },
+    {
+     "topic_id": 862,
+     "term": "DevOps"
+    }
+   ],
+   "questions": [],
+   "question_explanations": [],
+   "figures": []
+  }
+ ]
+}

@@ -55,6 +55,12 @@ import sys
 import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
+from typing import Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, tool_error_line
+
+SYLLABUS_TOPICS_FILE = "syllabus_topics.json"
 
 NOISE = re.compile(r"[\s　・･\-−－_/／()（）\[\]［］「」『』,，、.。:：;；]")
 
@@ -76,6 +82,46 @@ def similar(a: str, b: str) -> bool:
     return False
 
 
+def canonical_key(term: str, aliases: dict[str, str]) -> str:
+    key = match_key(term)
+    return match_key(aliases[key]) if key in aliases else key
+
+
+def syllabus_topic_refusal(rows: list[dict], item_by_no: dict, aliases: dict[str, str]) -> Optional[str]:
+    for i, row in enumerate(rows, 1):
+        if not str(row.get("term") or "").strip():
+            return f"{SYLLABUS_TOPICS_FILE} の {i} 行目の論点名が空"
+    for i, row in enumerate(rows, 1):
+        if row.get("syllabus_item") not in item_by_no:
+            return f"{SYLLABUS_TOPICS_FILE} の {i} 行目（{row['term']}）の小項目の番号 {row.get('syllabus_item')} が分類の受け皿に無い"
+    first_row_by_key: dict[str, int] = {}
+    for i, row in enumerate(rows, 1):
+        key = canonical_key(row["term"].strip(), aliases)
+        if key in first_row_by_key:
+            return f"{SYLLABUS_TOPICS_FILE} の {i} 行目（{row['term']}）の論点名が {first_row_by_key[key]} 行目と重なる"
+        first_row_by_key[key] = i
+    return None
+
+
+def syllabus_topic(row: dict, key: str, item: dict, aliases_raw: dict[str, str]) -> dict:
+    term = row["term"].strip()
+    return {
+        "id": None,
+        "term": aliases_raw.get(term, term),
+        "match_key": key,
+        "syllabus_item": row["syllabus_item"],
+        "syllabus_item_name": item["name"],
+        "field": item["field"],
+        "major": item["major"],
+        "middle": item["middle"],
+        "is_new": False,
+        "related_terms": list(row.get("related_terms") or []),
+        "question_count": 0,
+        "questions": [],
+        "aliases": [],
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/ip", type=Path)
@@ -94,6 +140,15 @@ def main() -> int:
     alias_path = d / "topic_aliases.json"
     aliases_raw = json.loads(alias_path.read_text(encoding="utf-8")) if alias_path.exists() else {}
     aliases = {match_key(k): v for k, v in aliases_raw.items()}
+
+    syllabus_topics_path = d / SYLLABUS_TOPICS_FILE
+    syllabus_rows = (
+        json.loads(syllabus_topics_path.read_text(encoding="utf-8")) if syllabus_topics_path.exists() else []
+    )
+    refusal = syllabus_topic_refusal(syllabus_rows, item_by_no, aliases)
+    if refusal:
+        print(tool_error_line(CODE.INVALID_INPUT, refusal))
+        return 1
 
     records = []
     for exam_dir in sorted((d / "classified").glob("*")):
@@ -121,8 +176,7 @@ def main() -> int:
 
     groups: dict[str, dict] = {}
     for r in records:
-        key = match_key(r["term"])
-        key = match_key(aliases[key]) if key in aliases else key
+        key = canonical_key(r["term"], aliases)
         display = aliases_raw.get(r["term"], r["term"])
         g = groups.setdefault(key, {
             "displays": Counter(),
@@ -169,6 +223,14 @@ def main() -> int:
             "aliases": sorted(k for k in g["displays"] if k != display),
         })
 
+    added = 0
+    for row in syllabus_rows:
+        key = canonical_key(row["term"].strip(), aliases)
+        if key in groups:
+            continue
+        topics.append(syllabus_topic(row, key, item_by_no[row["syllabus_item"]], aliases_raw))
+        added += 1
+
     topics.sort(key=lambda t: (-t["question_count"], t["syllabus_item"], t["term"]))
 
     id_path = d / "topic_ids.json"
@@ -209,6 +271,8 @@ def main() -> int:
     print(f"  論点         : {len(topics)} 件")
     print(f"  うち新設     : {sum(1 for t in topics if t['is_new'])} 件")
     print(f"  別名で統合   : {sum(len(t['aliases']) for t in topics)} 件")
+    if syllabus_topics_path.exists():
+        print(f"  シラバスを補う: {added} 件")
     print(f"  新規に採番   : {newly_assigned} 件（既存の ID は据え置き）")
 
     multi = [t for t in topics if t["question_count"] >= 2]
