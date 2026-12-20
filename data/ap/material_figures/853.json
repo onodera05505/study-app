@@ -1,0 +1,82 @@
+{
+  "topic_id": 853,
+  "term": "コーディング標準",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 開発環境の支援機能との違い",
+      "caption": "書く途中を助ける開発環境と、書き上がったコードを標準と照らす道具の役割の違いを表します。強調したコードオーディターが違反を出し、直した後で人がレビューします。",
+      "nodes": [
+        {
+          "id": "std",
+          "label": "コーディング標準\n命名・字下げ・禁止命令\nを文書にした物",
+          "row": 0,
+          "col": 2,
+          "icon": "document"
+        },
+        {
+          "id": "ide",
+          "label": "開発環境の支援機能\nコード補完などが\n書く途中を助ける",
+          "row": 1,
+          "col": 0,
+          "icon": "device"
+        },
+        {
+          "id": "src",
+          "label": "ソースコード\n書き上がった物",
+          "row": 1,
+          "col": 1
+        },
+        {
+          "id": "aud",
+          "label": "コードオーディター\n実行せずに読み\n標準と照らす",
+          "row": 1,
+          "col": 2,
+          "icon": "search",
+          "emphasis": true
+        },
+        {
+          "id": "rev",
+          "label": "人のレビュー\n処理の誤りと\n設計の良し悪しを見る",
+          "row": 2,
+          "col": 1,
+          "icon": "people"
+        },
+        {
+          "id": "list",
+          "label": "違反の一覧\nどのファイルの何行目が\nどの決まりに反するか",
+          "row": 2,
+          "col": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "ide",
+          "to": "src",
+          "label": "書く"
+        },
+        {
+          "from": "std",
+          "to": "aud",
+          "label": "照らす決まり"
+        },
+        {
+          "from": "src",
+          "to": "aud",
+          "label": "検査にかける"
+        },
+        {
+          "from": "aud",
+          "to": "list",
+          "label": "反する箇所を出す"
+        },
+        {
+          "from": "list",
+          "to": "rev",
+          "label": "開発者が直してから"
+        }
+      ]
+    }
+  ]
+}

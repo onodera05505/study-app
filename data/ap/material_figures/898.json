@@ -1,0 +1,142 @@
+{
+  "topic_id": 898,
+  "term": "ITS（Intelligent Transport Systems：高度道路交通システム）",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 渋滞の情報がカーナビに届くまで",
+      "caption": "道路と走る車から集めた交通の情報をセンターでまとめ、路側の送信機と放送でカーナビへ届けます。矢印の名前で、どこで何が受け渡されるかをたどれます。",
+      "nodes": [
+        {
+          "id": "sensor",
+          "label": "道路の感知器\n通る車を測る",
+          "row": 0,
+          "col": 0,
+          "icon": "search"
+        },
+        {
+          "id": "center",
+          "label": "センター\n交通の情報をまとめる",
+          "row": 0,
+          "col": 1,
+          "icon": "server",
+          "emphasis": true
+        },
+        {
+          "id": "send",
+          "label": "ビーコンと FM 多重放送\n路側から近くの車へ\n放送で広い範囲へ",
+          "row": 0,
+          "col": 2,
+          "icon": "network"
+        },
+        {
+          "id": "navi",
+          "label": "カーナビ\n混んだ区間を避ける",
+          "row": 0,
+          "col": 3,
+          "icon": "device"
+        },
+        {
+          "id": "probe",
+          "label": "走っている車\n位置と速さの記録",
+          "row": 1,
+          "col": 1,
+          "icon": "device"
+        }
+      ],
+      "edges": [
+        {
+          "from": "sensor",
+          "to": "center",
+          "label": "交通の情報"
+        },
+        {
+          "from": "probe",
+          "to": "center",
+          "label": "プローブ情報"
+        },
+        {
+          "from": "center",
+          "to": "send",
+          "label": "渋滞・事故・規制"
+        },
+        {
+          "from": "send",
+          "to": "navi",
+          "label": "電波・光・放送"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "blocks",
+      "after": "### 移動をサービスとして束ねる MaaS",
+      "caption": "利用者は真ん中の 1 つのサービスだけとやり取りし、右の交通手段ごとの事業者とはサービスがデータでつながります。調べる・予約する・払うが 1 か所で済みます。",
+      "nodes": [
+        {
+          "id": "user",
+          "label": "利用者\n1 つのアプリで済ませる",
+          "row": 1,
+          "col": 0,
+          "icon": "person"
+        },
+        {
+          "id": "maas",
+          "label": "MaaS のサービス\n手段を組み合わせる",
+          "row": 1,
+          "col": 1,
+          "icon": "phone",
+          "emphasis": true
+        },
+        {
+          "id": "rail",
+          "label": "鉄道の事業者\n時刻・空き・運賃",
+          "row": 0,
+          "col": 2,
+          "icon": "building"
+        },
+        {
+          "id": "bus",
+          "label": "バスの事業者\n時刻・空き・運賃",
+          "row": 1,
+          "col": 2,
+          "icon": "building"
+        },
+        {
+          "id": "taxi",
+          "label": "タクシーの事業者\n空き・運賃",
+          "row": 2,
+          "col": 2,
+          "icon": "building"
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "maas",
+          "label": "検索・予約・支払",
+          "arrow": "both"
+        },
+        {
+          "from": "maas",
+          "to": "rail",
+          "label": "データでつなぐ",
+          "arrow": "both"
+        },
+        {
+          "from": "maas",
+          "to": "bus",
+          "label": "データでつなぐ",
+          "arrow": "both"
+        },
+        {
+          "from": "maas",
+          "to": "taxi",
+          "label": "データでつなぐ",
+          "arrow": "both"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "topic_id": 914,
+  "term": "コーポレートガバナンス",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 株主総会・取締役会・監査役と社外取締役",
+      "caption": "矢印の向きが、誰が誰を選び、見張るかを表します。強調した社外取締役は経営者から独立した立場で、取締役会の監督に外の目を加えます。",
+      "nodes": [
+        {
+          "id": "gm",
+          "label": "株主総会\n取締役を選任・解任",
+          "row": 0,
+          "col": 1,
+          "icon": "people"
+        },
+        {
+          "id": "aud",
+          "label": "監査役\n取締役の職務執行を監査",
+          "row": 1,
+          "col": 0,
+          "icon": "search"
+        },
+        {
+          "id": "bd",
+          "label": "取締役会\n業務執行の決定と監督",
+          "row": 1,
+          "col": 1,
+          "icon": "building"
+        },
+        {
+          "id": "out",
+          "label": "社外取締役\n経営者から独立",
+          "row": 1,
+          "col": 2,
+          "icon": "person",
+          "emphasis": true
+        },
+        {
+          "id": "ceo",
+          "label": "社長（経営者）\n業務を執行する",
+          "row": 2,
+          "col": 1,
+          "icon": "person"
+        }
+      ],
+      "edges": [
+        {
+          "from": "gm",
+          "to": "bd",
+          "label": "選任・解任"
+        },
+        {
+          "from": "out",
+          "to": "bd",
+          "label": "取締役会に加わる"
+        },
+        {
+          "from": "bd",
+          "to": "ceo",
+          "label": "監督"
+        },
+        {
+          "from": "aud",
+          "to": "bd",
+          "label": "職務執行を監査"
+        }
+      ]
+    }
+  ]
+}

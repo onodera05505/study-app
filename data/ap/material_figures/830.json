@@ -1,0 +1,91 @@
+{
+  "topic_id": 830,
+  "term": "ISMS（情報セキュリティマネジメントシステム）",
+  "figures": [
+    {
+      "id": 1,
+      "type": "cycle",
+      "after": "### ISMS を作って回す流れ",
+      "caption": "適用範囲の中で、4 つの段を時計回りに回し続けます。強調した点検で見つけた不備が処置を通って次の計画に戻るので、対策が入れたままで終わりません。",
+      "center": "ISMS\n適用範囲の中",
+      "stages": [
+        {
+          "label": "計画\nリスクを評価して\n管理策を選ぶ",
+          "icon": "document",
+          "next_label": "適用宣言書と\n運用の計画"
+        },
+        {
+          "label": "実行\n管理策を運用する",
+          "icon": "gear",
+          "next_label": "運用の記録"
+        },
+        {
+          "label": "点検\n内部監査と\nマネジメントレビュー",
+          "icon": "search",
+          "next_label": "見つかった不備",
+          "emphasis": true
+        },
+        {
+          "label": "処置\n不備を直して\n仕組みを改善する",
+          "icon": "arrow-cycle",
+          "next_label": "見直した方針と\n管理策"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "blocks",
+      "after": "### 適用範囲と ISMS 認証",
+      "caption": "左から、認定機関が認証機関を認定し、認証機関が組織を審査します。認証が及ぶのは強調した適用範囲だけで、破線の先の範囲の外には及びません。",
+      "nodes": [
+        {
+          "id": "ac",
+          "label": "認定機関（ISMS-AC）\n認証機関の審査の力を\n確かめる",
+          "row": 0,
+          "col": 0,
+          "icon": "building"
+        },
+        {
+          "id": "cb",
+          "label": "認証機関\nJIS Q 27001 への\n適合を審査する",
+          "row": 0,
+          "col": 1,
+          "icon": "search"
+        },
+        {
+          "id": "in",
+          "label": "組織の適用範囲\n例: 開発部門と\n開発用のサーバ",
+          "row": 0,
+          "col": 2,
+          "emphasis": true,
+          "icon": "check"
+        },
+        {
+          "id": "out",
+          "label": "範囲の外\n例: 営業部門",
+          "row": 1,
+          "col": 2,
+          "icon": "people"
+        }
+      ],
+      "edges": [
+        {
+          "from": "ac",
+          "to": "cb",
+          "label": "認定"
+        },
+        {
+          "from": "cb",
+          "to": "in",
+          "label": "審査して認証\n有効期間は 3 年"
+        },
+        {
+          "from": "cb",
+          "to": "out",
+          "label": "認証は\n及ばない",
+          "style": "dashed"
+        }
+      ]
+    }
+  ]
+}

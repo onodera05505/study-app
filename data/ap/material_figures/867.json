@@ -1,0 +1,89 @@
+{
+  "topic_id": 867,
+  "term": "段階的詳細化",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### ソフトウェア構造を木の形の図で描く",
+      "caption": "上の箱が下の箱を呼び出す木の形で、モジュールの構成を表します。強調した支給額計算だけが、もう 1 段下へ分かれています。",
+      "nodes": [
+        {
+          "id": "pay",
+          "label": "給与計算\n給与を求めて支払う",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "att",
+          "label": "勤怠集計\n勤怠をまとめる",
+          "row": 1,
+          "col": 0
+        },
+        {
+          "id": "calc",
+          "label": "支給額計算\n支給額を求める",
+          "row": 1,
+          "col": 1,
+          "emphasis": true
+        },
+        {
+          "id": "slip",
+          "label": "明細出力\n明細を出す",
+          "row": 1,
+          "col": 2
+        },
+        {
+          "id": "base",
+          "label": "基本給計算\n基本給を求める",
+          "row": 2,
+          "col": 0
+        },
+        {
+          "id": "ot",
+          "label": "残業手当計算\n残業手当を求める",
+          "row": 2,
+          "col": 1
+        },
+        {
+          "id": "ded",
+          "label": "控除計算\n控除額を差し引く",
+          "row": 2,
+          "col": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "pay",
+          "to": "att",
+          "label": "呼び出す"
+        },
+        {
+          "from": "pay",
+          "to": "calc",
+          "label": "呼び出す"
+        },
+        {
+          "from": "pay",
+          "to": "slip",
+          "label": "呼び出す"
+        },
+        {
+          "from": "calc",
+          "to": "base",
+          "label": "呼び出す"
+        },
+        {
+          "from": "calc",
+          "to": "ot",
+          "label": "呼び出す"
+        },
+        {
+          "from": "calc",
+          "to": "ded",
+          "label": "呼び出す"
+        }
+      ]
+    }
+  ]
+}

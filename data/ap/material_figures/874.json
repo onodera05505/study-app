@@ -1,0 +1,77 @@
+{
+  "topic_id": 874,
+  "term": "サービスの設計及び移行",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### サービス受入れ基準を先に決める理由",
+      "caption": "強調したサービス受入れ基準は最初の計画で合意し、最後の移行の試験で合否の物差しに使います。基準を満たしてから稼働環境へ移します。",
+      "nodes": [
+        {
+          "id": "plan",
+          "label": "計画\n活動・日程・資源を決める",
+          "row": 0,
+          "col": 0,
+          "icon": "document"
+        },
+        {
+          "id": "des",
+          "label": "設計\nサービス設計書と\n運用サービス基準を書く",
+          "row": 1,
+          "col": 0
+        },
+        {
+          "id": "tr",
+          "label": "移行\n作って試験する",
+          "row": 2,
+          "col": 0,
+          "icon": "search"
+        },
+        {
+          "id": "prod",
+          "label": "稼働環境\nサービスの提供を始める",
+          "row": 3,
+          "col": 0,
+          "icon": "server"
+        },
+        {
+          "id": "acc",
+          "label": "サービス受入れ基準\n移してよい条件",
+          "row": 1,
+          "col": 1,
+          "emphasis": true,
+          "icon": "check"
+        }
+      ],
+      "edges": [
+        {
+          "from": "plan",
+          "to": "des",
+          "label": "計画"
+        },
+        {
+          "from": "des",
+          "to": "tr",
+          "label": "設計した結果"
+        },
+        {
+          "from": "tr",
+          "to": "prod",
+          "label": "基準を満たしたら展開"
+        },
+        {
+          "from": "plan",
+          "to": "acc",
+          "label": "顧客・運用と先に合意"
+        },
+        {
+          "from": "acc",
+          "to": "tr",
+          "label": "合否の物差し",
+          "style": "dashed"
+        }
+      ]
+    }
+  ]
+}

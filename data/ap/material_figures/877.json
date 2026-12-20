@@ -1,0 +1,31 @@
+{
+  "topic_id": 877,
+  "term": "業務及びシステムの移行",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 移行の各段と、その段を置く理由",
+      "caption": "強調した移行判断で基準を満たしたときだけ、利用者へ通知して本番の移行へ進みます。欠ければ上の見送りへ分かれ、計画と日程を組み直します。",
+      "nodes": [
+        {"id": "skip", "label": "見送り\n計画と日程を組み直す", "row": 0, "col": 2, "icon": "warning"},
+        {"id": "plan", "label": "移行計画\n方式・日程・切り戻しの条件", "row": 1, "col": 0, "icon": "document"},
+        {"id": "reh", "label": "移行リハーサル\n手順と時間を確かめる", "row": 1, "col": 1},
+        {"id": "judge", "label": "移行判断\n基準で進むかを決める", "row": 1, "col": 2, "emphasis": true},
+        {"id": "notice", "label": "移行の通知\n日時と変わる操作を伝える", "row": 1, "col": 3, "icon": "mail"},
+        {"id": "hand", "label": "運用引継ぎ\n手順書や連絡先を渡す", "row": 2, "col": 1, "icon": "people"},
+        {"id": "eval", "label": "移行評価\n移行を振り返る", "row": 2, "col": 2, "icon": "search"},
+        {"id": "cut", "label": "本番の移行\nデータの移りを確かめる", "row": 2, "col": 3, "icon": "database"}
+      ],
+      "edges": [
+        {"from": "plan", "to": "reh", "label": "計画した手順"},
+        {"from": "reh", "to": "judge", "label": "リハーサルとテストの結果"},
+        {"from": "judge", "to": "notice", "label": "基準をすべて満たす"},
+        {"from": "judge", "to": "skip", "label": "1 つでも欠ける", "style": "dashed"},
+        {"from": "notice", "to": "cut", "label": "知らせた日時に"},
+        {"from": "cut", "to": "eval", "label": "移行の結果"},
+        {"from": "eval", "to": "hand", "label": "運用に要る物"}
+      ]
+    }
+  ]
+}

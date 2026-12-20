@@ -1,0 +1,74 @@
+{
+  "topic_id": 821,
+  "term": "SMTP",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### メールが届くまでの区間",
+      "caption": "左から右へメールが運ばれる区間ごとに、使うプロトコルを線に書いています。強調した宛先のサーバが、送り手側から押し出す SMTP と、受け手が取りに行く POP3・IMAP4 の境目です。",
+      "nodes": [
+        {
+          "id": "pa",
+          "label": "送り手の端末\nメールソフトで送る",
+          "row": 0,
+          "col": 0,
+          "icon": "device"
+        },
+        {
+          "id": "sa",
+          "label": "送信サーバ\n宛先のサーバへ転送",
+          "row": 0,
+          "col": 1,
+          "icon": "server"
+        },
+        {
+          "id": "sb",
+          "label": "宛先のメールサーバ\nメールボックスに置く",
+          "row": 0,
+          "col": 2,
+          "icon": "server",
+          "emphasis": true
+        },
+        {
+          "id": "pb",
+          "label": "受け手の端末\n都合のよいときに読む",
+          "row": 0,
+          "col": 3,
+          "icon": "device"
+        },
+        {
+          "id": "dns",
+          "label": "DNS\nMX レコードで\n受け取り先を示す",
+          "row": 1,
+          "col": 1,
+          "shape": "cylinder"
+        }
+      ],
+      "edges": [
+        {
+          "from": "pa",
+          "to": "sa",
+          "label": "SMTP で押し出す"
+        },
+        {
+          "from": "sa",
+          "to": "dns",
+          "label": "宛先のサーバを問う",
+          "arrow": "both",
+          "style": "dashed"
+        },
+        {
+          "from": "sa",
+          "to": "sb",
+          "label": "SMTP（25 番）で転送"
+        },
+        {
+          "from": "sb",
+          "to": "pb",
+          "label": "POP3・IMAP4 で取り出す"
+        }
+      ]
+    }
+  ]
+}

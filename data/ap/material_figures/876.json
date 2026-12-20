@@ -1,0 +1,31 @@
+{
+  "topic_id": 876,
+  "term": "変更管理",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 変更要求から実施後のレビューまで",
+      "caption": "変更は上の段で評価してから承認を通り、中の段で実施と見直しをします。CAB は承認する者へ助言する立場で、失敗した変更は切り戻します。",
+      "nodes": [
+        {"id": "rfc", "label": "変更要求（RFC）\n何をなぜ変えるか", "row": 0, "col": 0, "icon": "document"},
+        {"id": "cls", "label": "分類\n種類と影響の大きさ", "row": 0, "col": 1},
+        {"id": "ev", "label": "評価\n影響とリスクを見積もる", "row": 0, "col": 2, "icon": "search"},
+        {"id": "pir", "label": "実施後のレビュー（PIR）\n効果と影響を確かめる", "row": 1, "col": 0, "icon": "check"},
+        {"id": "imp", "label": "実施\n予定表の日時に行う", "row": 1, "col": 1, "icon": "gear"},
+        {"id": "auth", "label": "承認\n権限を持つ者が決める", "row": 1, "col": 2, "emphasis": true},
+        {"id": "rb", "label": "切り戻し\n変更前の状態へ戻す", "row": 2, "col": 1, "icon": "arrow-cycle"},
+        {"id": "cab", "label": "変更諮問委員会（CAB）\n多くの立場から助言", "row": 2, "col": 2, "icon": "people"}
+      ],
+      "edges": [
+        {"from": "rfc", "to": "cls", "label": "受け付けて記録"},
+        {"from": "cls", "to": "ev", "label": "変更の種類"},
+        {"from": "ev", "to": "auth", "label": "見積もった影響とリスク"},
+        {"from": "cab", "to": "auth", "label": "評価への助言", "style": "dashed"},
+        {"from": "auth", "to": "imp", "label": "承認した変更"},
+        {"from": "imp", "to": "pir", "label": "実施の結果"},
+        {"from": "imp", "to": "rb", "label": "うまくいかないとき", "style": "dashed"}
+      ]
+    }
+  ]
+}

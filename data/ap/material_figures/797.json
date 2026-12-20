@@ -1,0 +1,124 @@
+{
+  "topic_id": 797,
+  "term": "ユーザー管理",
+  "figures": [
+    {
+      "id": 1,
+      "type": "sequence",
+      "after": "### 特権を持つ利用者と UAC",
+      "caption": "上から順に読みます。管理者の利用者でもプログラムは普段は一般の利用者の権限で動き、特権が要る操作のときだけ確認を経て権限が上がります。",
+      "actors": [
+        {
+          "id": "u",
+          "label": "管理者の利用者",
+          "icon": "person"
+        },
+        {
+          "id": "os",
+          "label": "OS（UAC）",
+          "icon": "gear"
+        },
+        {
+          "id": "p",
+          "label": "プログラム",
+          "icon": "device"
+        }
+      ],
+      "steps": [
+        {
+          "from": "u",
+          "to": "p",
+          "label": "普段のプログラムを動かす",
+          "note": "一般の利用者の権限で動く"
+        },
+        {
+          "from": "p",
+          "to": "os",
+          "label": "特権が要る操作を求める（ソフトの導入など）"
+        },
+        {
+          "from": "os",
+          "to": "u",
+          "label": "確認の画面を出す"
+        },
+        {
+          "from": "u",
+          "to": "os",
+          "label": "許可する"
+        },
+        {
+          "from": "os",
+          "to": "p",
+          "label": "許可を得てから権限を上げる",
+          "note": "許可が無ければ特権は得られない"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "blocks",
+      "after": "### 多数の利用者を 1 か所で管理するディレクトリサービス",
+      "caption": "どのコンピュータも、利用者の確認を 1 か所の台帳に問い合わせます。強調した台帳でアカウントを 1 つ止めれば、つながるすべての機器でその人はログインできなくなります。",
+      "nodes": [
+        {
+          "id": "pc",
+          "label": "社員の PC\nログインのたびに確かめる",
+          "row": 0,
+          "col": 0,
+          "icon": "device"
+        },
+        {
+          "id": "fs",
+          "label": "ファイルサーバ\n利用者と権限を問い合わせる",
+          "row": 0,
+          "col": 1,
+          "icon": "server"
+        },
+        {
+          "id": "ml",
+          "label": "メールのシステム\nLDAP に対応したソフト",
+          "row": 0,
+          "col": 2,
+          "icon": "mail"
+        },
+        {
+          "id": "adm",
+          "label": "管理者\n登録と削除は台帳で 1 回",
+          "row": 1,
+          "col": 0,
+          "icon": "person"
+        },
+        {
+          "id": "ad",
+          "label": "Active Directory\n利用者とグループの台帳",
+          "row": 1,
+          "col": 1,
+          "emphasis": true,
+          "icon": "database"
+        }
+      ],
+      "edges": [
+        {
+          "from": "pc",
+          "to": "ad",
+          "label": "利用者の認証を頼む"
+        },
+        {
+          "from": "fs",
+          "to": "ad",
+          "label": "LDAP で問い合わせ"
+        },
+        {
+          "from": "ml",
+          "to": "ad",
+          "label": "LDAP で問い合わせ"
+        },
+        {
+          "from": "adm",
+          "to": "ad",
+          "label": "退職者のアカウントを止める"
+        }
+      ]
+    }
+  ]
+}

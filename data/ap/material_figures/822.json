@@ -1,0 +1,60 @@
+{
+  "topic_id": 822,
+  "term": "PKI（Public Key Infrastructure：公開鍵基盤）",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### ルート証明書から連鎖で確かめる",
+      "caption": "右のサーバ証明書から左へ、各証明書の署名を一つ上の証明書の公開鍵で検証してさかのぼります。強調したルート証明書が信頼の基点です。",
+      "nodes": [
+        {
+          "id": "r",
+          "label": "ルート証明書 R\nR が自分に署名",
+          "row": 0,
+          "col": 0,
+          "emphasis": true,
+          "icon": "document"
+        },
+        {
+          "id": "m",
+          "label": "中間 CA 証明書 M\nR が署名して発行",
+          "row": 0,
+          "col": 1,
+          "icon": "document"
+        },
+        {
+          "id": "w",
+          "label": "サーバ証明書 W\nM が署名して発行",
+          "row": 0,
+          "col": 2,
+          "icon": "document"
+        },
+        {
+          "id": "os",
+          "label": "OS・ブラウザ\nルート証明書を組み込み済み",
+          "row": 1,
+          "col": 0,
+          "icon": "device"
+        }
+      ],
+      "edges": [
+        {
+          "from": "r",
+          "to": "m",
+          "label": "R の公開鍵で M の署名を検証"
+        },
+        {
+          "from": "m",
+          "to": "w",
+          "label": "M の公開鍵で W の署名を検証"
+        },
+        {
+          "from": "os",
+          "to": "r",
+          "label": "トラストアンカー に含まれるか照合"
+        }
+      ]
+    }
+  ]
+}

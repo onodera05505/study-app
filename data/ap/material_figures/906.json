@@ -1,0 +1,40 @@
+{
+  "topic_id": 906,
+  "term": "CAE（Computer Aided Engineering）",
+  "figures": [
+    {
+      "id": 1,
+      "type": "steps",
+      "after": "### 設計から製造までデータを引き継ぐしくみ",
+      "caption": "形のデータが左上から順に次の道具へ渡り、矢印の上に渡す物が書いてあります。強調した CAE が、試作の前に性能を確かめる段です。",
+      "direction": "down",
+      "stages": [
+        {
+          "label": "CAD\n形を描く",
+          "icon": "device",
+          "next_label": "立体のモデル"
+        },
+        {
+          "label": "CAE\n性能を計算で試す",
+          "icon": "chart",
+          "next_label": "性能を確かめた形",
+          "emphasis": true
+        },
+        {
+          "label": "CAPP\n加工の工程を決める",
+          "icon": "document",
+          "next_label": "工程表"
+        },
+        {
+          "label": "CAM\n機械への指令を作る",
+          "icon": "gear",
+          "next_label": "NC プログラム"
+        },
+        {
+          "label": "NC 工作機械\n指令どおりに削る",
+          "icon": "box"
+        }
+      ]
+    }
+  ]
+}

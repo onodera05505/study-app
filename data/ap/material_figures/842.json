@@ -1,0 +1,72 @@
+{
+  "topic_id": 842,
+  "term": "セキュリティ実現方式",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 4 つの設計原則",
+      "caption": "多層防御の例です。攻撃は性質の違う守りを矢印の順に通るので、前の層が見逃した物も、強調した DB の権限のような後ろの層で止められます。",
+      "nodes": [
+        {
+          "id": "atk",
+          "label": "外からの攻撃\n不正な通信と入力",
+          "row": 0,
+          "col": 0,
+          "icon": "warning"
+        },
+        {
+          "id": "net",
+          "label": "通信の制限\n許可した口だけ通す",
+          "row": 0,
+          "col": 1,
+          "icon": "network"
+        },
+        {
+          "id": "inp",
+          "label": "入力の検査\n不正な入力をはじく",
+          "row": 0,
+          "col": 2,
+          "icon": "search"
+        },
+        {
+          "id": "db",
+          "label": "DB の権限\n許した操作だけ行える",
+          "row": 1,
+          "col": 2,
+          "icon": "lock",
+          "emphasis": true
+        },
+        {
+          "id": "data",
+          "label": "守るデータ\n経費の記録",
+          "row": 1,
+          "col": 1,
+          "shape": "cylinder"
+        }
+      ],
+      "edges": [
+        {
+          "from": "atk",
+          "to": "net",
+          "label": "通信と入力"
+        },
+        {
+          "from": "net",
+          "to": "inp",
+          "label": "許可した口を\n通った入力"
+        },
+        {
+          "from": "inp",
+          "to": "db",
+          "label": "検査を抜けた\n不正な操作"
+        },
+        {
+          "from": "db",
+          "to": "data",
+          "label": "権限内の\n操作だけ"
+        }
+      ]
+    }
+  ]
+}

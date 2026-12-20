@@ -1,0 +1,30 @@
+{
+  "topic_id": 809,
+  "term": "可逆圧縮",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### ファクシミリの符号化（MH・MR・MMR）",
+      "caption": "縦に紙面の行が並び、矢印は前の行を基準に違いだけを書くことを表します。MR は一定の行ごとに MH の行を挟み、誤りの広がりをそこで止めます。",
+      "nodes": [
+        {"id": "r1", "label": "MR の 1 行目\nMH（行の中だけで符号化）", "row": 0, "col": 0},
+        {"id": "r2", "label": "2 行目\n1 行目との違いを符号化", "row": 1, "col": 0},
+        {"id": "r3", "label": "3 行目\n2 行目との違いを符号化", "row": 2, "col": 0},
+        {"id": "r4", "label": "4 行目\nふたたび MH で符号化", "row": 3, "col": 0, "emphasis": true},
+        {"id": "m1", "label": "MMR の 1 行目\n前の行との違いを符号化", "row": 0, "col": 2},
+        {"id": "m2", "label": "2 行目\n1 行目との違いを符号化", "row": 1, "col": 2},
+        {"id": "m3", "label": "3 行目\n2 行目との違いを符号化", "row": 2, "col": 2},
+        {"id": "m4", "label": "4 行目\n3 行目との違いを符号化", "row": 3, "col": 2}
+      ],
+      "edges": [
+        {"from": "r1", "to": "r2", "label": "基準にする"},
+        {"from": "r2", "to": "r3", "label": "基準にする"},
+        {"from": "r3", "to": "r4", "label": "基準にしない\n（誤りはここで止まる）", "style": "dashed", "arrow": "none"},
+        {"from": "m1", "to": "m2", "label": "基準にする"},
+        {"from": "m2", "to": "m3", "label": "基準にする"},
+        {"from": "m3", "to": "m4", "label": "基準にする\n（誤りは通信路で訂正）"}
+      ]
+    }
+  ]
+}

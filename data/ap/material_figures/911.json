@@ -1,0 +1,144 @@
+{
+  "topic_id": 911,
+  "term": "ホームネットワーク",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### ホームネットワークにつながる機器",
+      "caption": "家の中の機器は、強調したルーター兼親機を中心に 1 つの LAN にまとまります。インターネットを通れば、外出先からも家電を操作できます。",
+      "nodes": [
+        {
+          "id": "out",
+          "label": "外出先のスマホ\n家の外から操作する",
+          "row": 0,
+          "col": 0,
+          "icon": "phone"
+        },
+        {
+          "id": "net",
+          "label": "インターネット\n家の外の網",
+          "row": 0,
+          "col": 1,
+          "icon": "network"
+        },
+        {
+          "id": "rt",
+          "label": "ルーター兼親機\n家の LAN の中心",
+          "row": 1,
+          "col": 1,
+          "emphasis": true
+        },
+        {
+          "id": "app",
+          "label": "情報家電\nエアコン・照明",
+          "row": 2,
+          "col": 0
+        },
+        {
+          "id": "spk",
+          "label": "スマートスピーカー\n声で受けて家電を操作",
+          "row": 2,
+          "col": 1
+        },
+        {
+          "id": "tv",
+          "label": "テレビと STB\n配信をテレビで映す",
+          "row": 2,
+          "col": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "out",
+          "to": "net",
+          "label": "外からの操作",
+          "arrow": "both"
+        },
+        {
+          "from": "net",
+          "to": "rt",
+          "label": "家の外との通信",
+          "arrow": "both"
+        },
+        {
+          "from": "rt",
+          "to": "app",
+          "label": "操作と状態の通知",
+          "arrow": "both"
+        },
+        {
+          "from": "spk",
+          "to": "rt",
+          "label": "声の依頼",
+          "arrow": "both"
+        },
+        {
+          "from": "rt",
+          "to": "tv",
+          "label": "配信の映像"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "blocks",
+      "after": "### Wi-Fi の設定と届く範囲を助ける機能",
+      "caption": "中継器は親機の電波を送り直して範囲を延ばし、Wi-Fi Direct は親機を通らずに機器どうしを結びます。鍵の設定は WPS のボタンで済みます。",
+      "nodes": [
+        {
+          "id": "ap",
+          "label": "親機\nSSID と鍵を持つ",
+          "row": 0,
+          "col": 0
+        },
+        {
+          "id": "rep",
+          "label": "Wi-Fi 中継器\n電波を送り直す",
+          "row": 0,
+          "col": 1,
+          "emphasis": true
+        },
+        {
+          "id": "far",
+          "label": "遠い部屋の機器\n親機の電波が弱い",
+          "row": 0,
+          "col": 2
+        },
+        {
+          "id": "sp",
+          "label": "スマホ\n親機の役も引き受ける",
+          "row": 1,
+          "col": 0,
+          "icon": "phone"
+        },
+        {
+          "id": "pr",
+          "label": "プリンター\n親機を通さずつながる",
+          "row": 1,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "ap",
+          "to": "rep",
+          "label": "WPS のボタンで鍵を渡す",
+          "arrow": "both"
+        },
+        {
+          "from": "rep",
+          "to": "far",
+          "label": "延びた範囲の電波",
+          "arrow": "both"
+        },
+        {
+          "from": "sp",
+          "to": "pr",
+          "label": "Wi-Fi Direct で直接",
+          "arrow": "both"
+        }
+      ]
+    }
+  ]
+}

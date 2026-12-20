@@ -1,0 +1,33 @@
+{
+  "topic_id": 819,
+  "term": "HTTP",
+  "figures": [
+    {
+      "id": 1,
+      "type": "parts",
+      "after": "### 要求と応答の組み立て",
+      "caption": "HTTP の応答 1 通を、上から並ぶ 4 つの部分に分けた図です。要求も同じ並びで、空の 1 行がヘッダと本体の境目になります。",
+      "whole": {"label": "HTTP の応答メッセージ", "icon": "document"},
+      "parts": [
+        {"label": "先頭の 1 行\nHTTP/1.1 200 OK"},
+        {"label": "ヘッダ\nContent-Type: text/html など"},
+        {"label": "空の 1 行\nヘッダの終わりの印", "emphasis": true},
+        {"label": "本体\n返す HTML そのもの"}
+      ]
+    },
+    {
+      "id": 2,
+      "type": "matrix",
+      "after": "### UDP の上で動く QUIC と HTTP/3",
+      "caption": "ある流れのパケットが 1 つ失われたときを、2 つの版で比べた表です。強調したセルのとおり、HTTP/3 ではほかの流れが止まらずに進みます。",
+      "x": {"label": "版", "values": ["HTTP/2（TCP の上）", "HTTP/3（QUIC の上）"]},
+      "y": {"label": "観点", "values": ["並べ直しの単位", "失われた流れ", "ほかの流れ"]},
+      "cells": [
+        ["接続の全体\nTCP が順番を守る", "流れごと\nQUIC が並べ直す"],
+        ["送り直しを待つ", "送り直しを待つ"],
+        ["一緒に止まる\n送り直しが届くまで", "止まらずに進む\n届いた分から渡す"]
+      ],
+      "emphasis": [[2, 1]]
+    }
+  ]
+}

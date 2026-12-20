@@ -1,0 +1,38 @@
+{
+  "topic_id": 796,
+  "term": "ブートストラップ",
+  "figures": [
+    {
+      "id": 1,
+      "type": "steps",
+      "after": "### 電源を入れてから OS が動くまで",
+      "caption": "左上の電源投入から順に、前の段が次の段のプログラムを主記憶に読み込んで制御を渡します。矢印の横が、次の段へ渡す物です。",
+      "direction": "down",
+      "stages": [
+        {
+          "label": "電源投入\n主記憶はまだ空",
+          "next_label": "ROM から実行開始"
+        },
+        {
+          "label": "ファームウェア（ROM）\n自己診断して起動元を探す",
+          "icon": "gear",
+          "next_label": "ブートローダを読み込む"
+        },
+        {
+          "label": "ブートローダ\nOS を読み込む役",
+          "emphasis": true,
+          "next_label": "カーネルを主記憶へ"
+        },
+        {
+          "label": "OS のカーネル\n装置の準備を整える",
+          "icon": "server",
+          "next_label": "準備の完了"
+        },
+        {
+          "label": "ログインできる状態\n利用者が使い始める",
+          "icon": "person"
+        }
+      ]
+    }
+  ]
+}

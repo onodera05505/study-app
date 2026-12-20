@@ -1,0 +1,36 @@
+{
+  "topic_id": 780,
+  "term": "強化学習",
+  "figures": [
+    {
+      "id": 1,
+      "type": "cycle",
+      "after": "### エージェントと環境のやり取り",
+      "caption": "エージェントと環境のやり取りを 1 周ずつ繰り返す輪です。強調した段で返る報酬だけを手掛かりに、行動の選び方を直していきます。",
+      "center": "報酬の合計を\n大きくする",
+      "stages": [
+        {
+          "label": "状態を観測\nエージェントが今の様子を見る",
+          "icon": "search",
+          "next_label": "今の状態"
+        },
+        {
+          "label": "行動を選ぶ\n方策に従って手を 1 つ選ぶ",
+          "icon": "person",
+          "next_label": "選んだ行動"
+        },
+        {
+          "label": "環境が返す\n次の状態と報酬",
+          "icon": "gear",
+          "next_label": "受け取った報酬",
+          "emphasis": true
+        },
+        {
+          "label": "方策を直す\n報酬をもとに選び方を直す",
+          "icon": "arrow-cycle",
+          "next_label": "直した方策"
+        }
+      ]
+    }
+  ]
+}

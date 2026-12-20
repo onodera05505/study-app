@@ -1,0 +1,44 @@
+{
+  "topic_id": 795,
+  "term": "システムソフトウェア",
+  "figures": [
+    {
+      "id": 1,
+      "type": "layers",
+      "after": "### なぜ層に分けるのか",
+      "caption": "上の層は直下の層に頼んで動きます。強調した OS の層が装置の違いを隠すので、その上の層は装置の型番を知らずに済みます。",
+      "shape": "stack",
+      "layers": [
+        {
+          "label": "応用ソフト\n業務や作業そのものをする",
+          "note": "表計算・会計"
+        },
+        {
+          "label": "共通の機能のソフト\nDB や通信を受け持つ",
+          "note": "DBMS"
+        },
+        {
+          "label": "OS\n資源を割り振り装置を制御する",
+          "note": "Windows・Linux",
+          "emphasis": true
+        },
+        {
+          "label": "ハードウェア\n計算と記憶の実体",
+          "note": "CPU・主記憶・HDD・SSD"
+        }
+      ],
+      "brackets": [
+        {
+          "from": 0,
+          "to": 1,
+          "label": "装置の型番を\n知らずに動く"
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "label": "装置の違いを\nここで吸収する"
+        }
+      ]
+    }
+  ]
+}

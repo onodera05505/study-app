@@ -1,0 +1,27 @@
+{
+  "topic_id": 820,
+  "term": "IP-VPN",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 閉じた網の中で利用者を分けるしくみ",
+      "caption": "左の本社から右の支店へ、事業者の閉じた網を通る流れです。強調した入口でラベルを付け、網の中はラベルだけを見て運ぶので、点線の他社のパケットとは混ざりません。",
+      "nodes": [
+        {"id": "hq", "label": "本社のルータ\n網の入口とつなぐだけ", "row": 0, "col": 0},
+        {"id": "in", "label": "入口のルータ\n契約者ごとのラベルを付ける", "row": 0, "col": 1, "emphasis": true},
+        {"id": "core", "label": "網の中のルータ\nラベルを見て運ぶ", "row": 0, "col": 2},
+        {"id": "out", "label": "出口のルータ\nラベルを外す", "row": 0, "col": 3},
+        {"id": "br", "label": "支店 A のルータ\n同じ社内の網", "row": 1, "col": 3},
+        {"id": "other", "label": "他社の拠点\n同じ事業者の網を使う", "row": 1, "col": 1}
+      ],
+      "edges": [
+        {"from": "hq", "to": "in", "label": "IP パケット"},
+        {"from": "in", "to": "core", "label": "ラベル付き"},
+        {"from": "core", "to": "out", "label": "ラベル付き"},
+        {"from": "out", "to": "br", "label": "元の IP パケット"},
+        {"from": "other", "to": "in", "label": "別のラベルで分ける", "style": "dashed"}
+      ]
+    }
+  ]
+}

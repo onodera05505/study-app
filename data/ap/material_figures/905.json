@@ -1,0 +1,83 @@
+{
+  "topic_id": 905,
+  "term": "説明可能な AI（XAI：Explainable AI）",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 大局説明と局所説明（融資の審査の例）",
+      "caption": "上の段はモデル全体、下の段は 1 件の判断で、右端がそれぞれを説明した物です。大局説明はモデルの傾向を、局所説明は 1 件の根拠を示します。",
+      "nodes": [
+        {
+          "id": "data",
+          "label": "過去の審査データ\n年収・延滞歴など",
+          "row": 0,
+          "col": 0,
+          "icon": "database"
+        },
+        {
+          "id": "model",
+          "label": "審査の AI モデル\n中の計算は見えない",
+          "row": 0,
+          "col": 1,
+          "icon": "gear"
+        },
+        {
+          "id": "global",
+          "label": "大局説明\nモデル全体の傾向\n点検・監査に使う",
+          "row": 0,
+          "col": 2,
+          "emphasis": true
+        },
+        {
+          "id": "case",
+          "label": "1 人の申込\n年収・借入残高など",
+          "row": 1,
+          "col": 0,
+          "icon": "person"
+        },
+        {
+          "id": "result",
+          "label": "その人への判断\n承認か否決か",
+          "row": 1,
+          "col": 1,
+          "icon": "document"
+        },
+        {
+          "id": "local",
+          "label": "局所説明\nこの 1 件の根拠\n本人への説明に使う",
+          "row": 1,
+          "col": 2,
+          "emphasis": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "data",
+          "to": "model",
+          "label": "学習"
+        },
+        {
+          "from": "case",
+          "to": "result",
+          "label": "モデルに入れる"
+        },
+        {
+          "from": "model",
+          "to": "result",
+          "label": "判定する"
+        },
+        {
+          "from": "model",
+          "to": "global",
+          "label": "どの入力を\n重く見るか"
+        },
+        {
+          "from": "result",
+          "to": "local",
+          "label": "なぜこの\n判断か"
+        }
+      ]
+    }
+  ]
+}

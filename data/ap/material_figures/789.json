@@ -1,0 +1,117 @@
+{
+  "topic_id": 789,
+  "term": "最短経路探索",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 計算の解き方",
+      "caption": "例のグラフから、A から E への 2 つの道を抜き出した図です。上の道は辺が 4 本でも重みの合計が小さく、下の破線の道より短くなります。",
+      "nodes": [
+        {
+          "id": "A",
+          "label": "A\n出発点 0",
+          "row": 0,
+          "col": 0
+        },
+        {
+          "id": "C",
+          "label": "C\n合計 2",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "B",
+          "label": "B\n合計 3",
+          "row": 0,
+          "col": 2
+        },
+        {
+          "id": "D",
+          "label": "D\n合計 8",
+          "row": 0,
+          "col": 3
+        },
+        {
+          "id": "E",
+          "label": "E\n上の道で合計 10\n下の道なら 12",
+          "row": 0,
+          "col": 4,
+          "emphasis": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "A",
+          "to": "C",
+          "label": "重み 2"
+        },
+        {
+          "from": "C",
+          "to": "B",
+          "label": "重み 1"
+        },
+        {
+          "from": "B",
+          "to": "D",
+          "label": "重み 5"
+        },
+        {
+          "from": "D",
+          "to": "E",
+          "label": "重み 2"
+        },
+        {
+          "from": "C",
+          "to": "E",
+          "label": "重み 10（辺 1 本で直接）",
+          "style": "dashed"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "blocks",
+      "after": "### 負の重みの辺とベルマンフォード法",
+      "caption": "A から B へは、直接の辺より、C を回って負の辺を通るほうが短くなります。先に確定した B の値が後から崩れる形です。",
+      "nodes": [
+        {
+          "id": "A",
+          "label": "A\n出発点 0",
+          "row": 0,
+          "col": 0
+        },
+        {
+          "id": "C",
+          "label": "C\n仮の距離 3",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "B",
+          "label": "B\n直接なら 2\n回り道なら 1",
+          "row": 0,
+          "col": 2,
+          "emphasis": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "A",
+          "to": "C",
+          "label": "重み 3"
+        },
+        {
+          "from": "C",
+          "to": "B",
+          "label": "重み －2"
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "label": "重み 2（直接）"
+        }
+      ]
+    }
+  ]
+}

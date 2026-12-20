@@ -1,0 +1,35 @@
+{
+  "topic_id": 920,
+  "term": "品質機能展開",
+  "figures": [
+    {
+      "id": 1,
+      "type": "steps",
+      "after": "explanation",
+      "direction": "down",
+      "caption": "顧客の言葉から始めて、作る前の段階を上から順に展開する流れです。強調した段で、あいまいな要求が測れる特性の目標値に変わります。",
+      "stages": [
+        {
+          "label": "要求品質\n顧客の言葉（軽くて丈夫に）",
+          "icon": "person",
+          "next_label": "品質表で特性に置き換える"
+        },
+        {
+          "label": "設計品質\n品質特性と目標値",
+          "icon": "chart",
+          "next_label": "部品へ展開する",
+          "emphasis": true
+        },
+        {
+          "label": "部品の特性\n部品ごとに要る性質",
+          "icon": "box",
+          "next_label": "工程へ展開する"
+        },
+        {
+          "label": "工程の条件\n製造で守る条件",
+          "icon": "gear"
+        }
+      ]
+    }
+  ]
+}

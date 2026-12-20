@@ -1,0 +1,89 @@
+{
+  "topic_id": 835,
+  "term": "CC（Common Criteria：コモンクライテリア，ISO/IEC 15408）",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 評価で使う文書と役割",
+      "caption": "上の段は何を求めるかを書く物、下の段はそれをどう確かめるかです。開発者の ST が PP への適合を主張し、評価機関が CEM に従って確かめます。",
+      "nodes": [
+        {
+          "id": "cc",
+          "label": "CC（ISO/IEC 15408）\n要件の部品を定める",
+          "row": 0,
+          "col": 0,
+          "emphasis": true,
+          "icon": "document"
+        },
+        {
+          "id": "pp",
+          "label": "PP\n製品の種類ごとの要件",
+          "row": 0,
+          "col": 1,
+          "icon": "document"
+        },
+        {
+          "id": "st",
+          "label": "ST\n個別の製品の要件と主張",
+          "row": 0,
+          "col": 2,
+          "icon": "document"
+        },
+        {
+          "id": "cem",
+          "label": "CEM（ISO/IEC 18045）\n確かめ方を定める",
+          "row": 1,
+          "col": 1,
+          "icon": "document"
+        },
+        {
+          "id": "ev",
+          "label": "評価機関\n第三者として評価する",
+          "row": 1,
+          "col": 2,
+          "icon": "search"
+        },
+        {
+          "id": "toe",
+          "label": "TOE\n評価の対象の範囲",
+          "row": 0,
+          "col": 3,
+          "icon": "box"
+        }
+      ],
+      "edges": [
+        {
+          "from": "cc",
+          "to": "pp",
+          "label": "要件を選んで書く"
+        },
+        {
+          "from": "pp",
+          "to": "st",
+          "label": "適合を主張する"
+        },
+        {
+          "from": "st",
+          "to": "toe",
+          "label": "範囲を定める"
+        },
+        {
+          "from": "cem",
+          "to": "ev",
+          "label": "評価の方法"
+        },
+        {
+          "from": "ev",
+          "to": "st",
+          "label": "主張を確かめる"
+        },
+        {
+          "from": "ev",
+          "to": "toe",
+          "label": "製品と資料を調べる"
+        }
+      ]
+    }
+  ]
+}

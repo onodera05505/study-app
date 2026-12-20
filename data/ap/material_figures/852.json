@@ -1,0 +1,23 @@
+{
+  "topic_id": 852,
+  "term": "アスペクト指向プログラミング",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### アスペクトを差し込むしくみ",
+      "caption": "ログの処理は上のアスペクトに 1 回だけ書き、下の業務のクラスには業務の処理だけが残ります。破線は、処理系が条件に合う場所へ処理を織り込む向きです。",
+      "nodes": [
+        {"id": "asp", "label": "ログのアスペクト\n何を: 呼出しをログに書く\nどこに: 全メソッドの開始時", "row": 0, "col": 1, "emphasis": true, "icon": "document"},
+        {"id": "c1", "label": "受注クラス\n受注の処理だけ", "row": 1, "col": 0},
+        {"id": "c2", "label": "在庫クラス\n在庫の処理だけ", "row": 1, "col": 1},
+        {"id": "c3", "label": "請求クラス\n請求の処理だけ", "row": 1, "col": 2}
+      ],
+      "edges": [
+        {"from": "asp", "to": "c1", "label": "織り込む", "style": "dashed"},
+        {"from": "asp", "to": "c2", "label": "織り込む", "style": "dashed"},
+        {"from": "asp", "to": "c3", "label": "織り込む", "style": "dashed"}
+      ]
+    }
+  ]
+}

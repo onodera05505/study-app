@@ -1,0 +1,59 @@
+{
+  "topic_id": 798,
+  "term": "入出力管理",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### スプーリングのしくみ",
+      "caption": "アプリは補助記憶へ書き出した時点で次の処理へ戻ります。強調したスプールファイルから、OS がプリンタの速さで 1 件ずつ流します。",
+      "nodes": [
+        {
+          "id": "a",
+          "label": "アプリ A\n印刷を指示",
+          "row": 0,
+          "col": 0,
+          "icon": "device"
+        },
+        {
+          "id": "b",
+          "label": "アプリ B\n印刷を指示",
+          "row": 2,
+          "col": 0,
+          "icon": "device"
+        },
+        {
+          "id": "sp",
+          "label": "スプールファイル\n補助記憶で順番を待つ",
+          "row": 1,
+          "col": 1,
+          "icon": "database",
+          "emphasis": true
+        },
+        {
+          "id": "pr",
+          "label": "プリンタ\n遅い出力装置",
+          "row": 1,
+          "col": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "sp",
+          "label": "書き出したら\nすぐ次の処理へ"
+        },
+        {
+          "from": "b",
+          "to": "sp",
+          "label": "書き出したら\nすぐ次の処理へ"
+        },
+        {
+          "from": "sp",
+          "to": "pr",
+          "label": "OS が 1 件ずつ\n装置の速さで流す"
+        }
+      ]
+    }
+  ]
+}
