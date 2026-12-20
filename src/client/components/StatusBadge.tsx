@@ -34,6 +34,16 @@ export function FrequencyMark({ tier }: { tier: FrequencyTier | null | undefined
   )
 }
 
+export const SYLLABUS_TOPIC = 'シラバスを補う論点'
+
+export function SyllabusTopicMark() {
+  return (
+    <span className="syllabus-mark" title="過去問ではまだ出題されていない範囲を学ぶ論点">
+      {SYLLABUS_TOPIC}
+    </span>
+  )
+}
+
 export function StatusChoice({ status, onChoose }: { status: number; onChoose: (next: number) => void }) {
   return (
     <span className="seg status-choice" role="group" aria-label="理解度">

@@ -45,9 +45,7 @@ const row = (t: { id: number; term: string; questionCount: number }) => ({
 })
 const countWith = (status: number) => TOPIC_LIST.filter((t) => understanding.get(t.id)!.status === status).length
 const nextTopics = () =>
-  TOPIC_LIST.filter((t) => understanding.get(t.id)!.status !== UNDERSTOOD)
-    .sort((a, b) => b.questionCount - a.questionCount)
-    .map((t) => ({ ...t, field: FIELD }))
+  TOPIC_LIST.filter((t) => understanding.get(t.id)!.status !== UNDERSTOOD).map((t) => ({ ...t, field: FIELD }))
 
 const DRILL_QUESTION = {
   text: '公開鍵暗号方式を用いて送信者が受信者宛てのメッセージを暗号化するとき、暗号化に使う鍵はどれか。',
@@ -381,9 +379,8 @@ describe('UC-003 論点の理解度を記録して次に学ぶ論点を辿る', 
     await press('ホーム')
 
     expect(text()).toContain('次に学ぶ')
-    expect(text().indexOf(TARGET.term), '次に学ぶが出題頻度の高い順に並んでいない').toBeLessThan(
-      text().indexOf(OTHER.term),
-    )
+    expect(text(), '次に学ぶに学ぶ順で先の論点が出ていない').toContain(OTHER.term)
+    expect(text().indexOf(OTHER.term), '次に学ぶが学ぶ順に並んでいない').toBeLessThan(text().indexOf(TARGET.term))
     expect(text(), '次に学ぶに出題頻度が出ていない').toContain(String(TARGET.questionCount))
     expect(text(), '次に学ぶに分野が出ていない').toContain(FIELD)
     expect(text(), '連続記録が出ていない').toContain('連続記録')

@@ -7,7 +7,7 @@
 x-uc: UC-003
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-11-15
+x-updated: 2026-12-21
 
 operations:
   recordUnderstanding:
@@ -104,14 +104,14 @@ operations:
         nextTopics:
           type: array
           maxItems: 10
-          description: "候補が無いときは空の配列"
+          description: "次に学ぶの候補の上位を、次に学ぶの並び（学ぶ順）の先頭から。候補が無いときは空の配列"
           items:
             type: object
             required: [id, term, questionCount, field]
             properties:
               id: { type: integer }
               term: { type: string }
-              questionCount: { type: integer, minimum: 1 }
+              questionCount: { type: integer, minimum: 0, description: "出題頻度。紐づく過去問が 0 件の論点では 0" }
               field: { type: string }
         visits:
           type: object
@@ -129,12 +129,13 @@ operations:
       ok:
         response:
           user: { id: "8a0f1d62-3c47-4b10-9f85-d2e6a1c70b33", name: "山田 太郎", role: "MEMBER" }
-          topics: { total: 532, understood: 48, partly: 16 }
+          topics: { total: 532, understood: 529, partly: 1 }
           recentSessions:
             - { id: "6b2c91f4-10ad-4e7b-8d53-0c7f9a4e2b18", kind: "drill", scopeLabel: "論点: 公開鍵暗号方式", questionCount: 9, correctCount: 7, finishedAt: 1759276800 }
           nextTopics:
-            - { id: 418, term: "公開鍵暗号方式", questionCount: 9, field: "テクノロジ系" }
             - { id: 419, term: "共通鍵暗号方式", questionCount: 7, field: "テクノロジ系" }
+            - { id: 418, term: "公開鍵暗号方式", questionCount: 9, field: "テクノロジ系" }
+            - { id: 433, term: "SQL インジェクション", questionCount: 1, field: "テクノロジ系" }
           visits: { today: "2026-10-01", streak: 4, longest: 11, total: 37 }
       okNoNextTopics:
         response:

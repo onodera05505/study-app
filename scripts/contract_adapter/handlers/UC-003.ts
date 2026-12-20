@@ -3,6 +3,8 @@ import { withClock } from '../kit/outside'
 import { defineHandler, type Operation } from '../kit/protocol'
 
 const CRYPTO: Item = { id: 3, name: '暗号技術', field: 'テクノロジ系', majorNo: 3, major: '技術要素', middleNo: 12, middle: 'セキュリティ' }
+const MEASURES: Item = { id: 5, name: '情報セキュリティ対策', field: 'テクノロジ系', majorNo: 3, major: '技術要素', middleNo: 12, middle: 'セキュリティ' }
+const OS: Item = { id: 1, name: 'オペレーティングシステム', field: 'テクノロジ系', majorNo: 2, major: 'コンピュータシステム', middleNo: 7, middle: 'ソフトウェア' }
 const TODAY_NOON_JST = Date.UTC(2026, 9, 1, 3, 0, 0)
 const DAY = 86_400_000
 
@@ -26,11 +28,21 @@ function visits(w: LearningWorld, streak: number, scattered: number, longest: nu
   for (const d of days) put.run(LEARNER.id, dayOf(d))
 }
 
-function quietTopics(w: LearningWorld, firstId: number, count: number, status: number | null) {
+function quietTopics(w: LearningWorld, firstId: number, count: number, status: number | null, item: Item = CRYPTO) {
   for (let i = 0; i < count; i++) {
-    putTopic(w.db, { id: firstId + i, term: `論点${firstId + i}`, item: CRYPTO, questions: 0 })
+    putTopic(w.db, { id: firstId + i, term: `論点${firstId + i}`, item, questions: 0 })
     if (status !== null) putProgress(w.db, LEARNER.id, firstId + i, status)
   }
+}
+
+function plan12(w: LearningWorld, groups: number[][]) {
+  w.db.prepare('INSERT INTO unit_plans (middle_no, overview) VALUES (12, ?)').run('情報を守る考え方と、それを支える暗号・認証の仕組みを学ぶ。')
+  groups.forEach((topics, g) => {
+    w.db.prepare('INSERT INTO unit_groups (middle_no, group_no, name, description) VALUES (12, ?, ?, ?)').run(g + 1, `まとまり${g + 1}`, `まとまり${g + 1}の説明。`)
+    topics.forEach((topic, i) =>
+      w.db.prepare('INSERT INTO unit_group_topics (topic_id, middle_no, group_no, position) VALUES (?, 12, ?, ?)').run(topic, g + 1, i + 1),
+    )
+  })
 }
 
 const getHomeSummary: Operation = async (line) => {
@@ -40,9 +52,10 @@ const getHomeSummary: Operation = async (line) => {
   if (line.case === 'ok') {
     putTopic(w.db, { id: 418, term: '公開鍵暗号方式', item: CRYPTO, questions: 9 })
     putTopic(w.db, { id: 419, term: '共通鍵暗号方式', item: CRYPTO, questions: 7 })
-    quietTopics(w, 1000, 48, 3)
-    quietTopics(w, 2000, 16, 2)
-    quietTopics(w, 3000, 532 - 48 - 16 - 2, null)
+    putTopic(w.db, { id: 433, term: 'SQL インジェクション', item: MEASURES, questions: 1 })
+    plan12(w, [[419, 418], [433]])
+    putProgress(w.db, LEARNER.id, 418, 2)
+    quietTopics(w, 1000, 532 - 3, 3, OS)
     putSession(w.db, {
       id: '6b2c91f4-10ad-4e7b-8d53-0c7f9a4e2b18',
       userId: LEARNER.id,

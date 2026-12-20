@@ -6,6 +6,7 @@ import type { LastTopic } from '../lib/api'
 import { RESUME_LINK_STATE } from '../lib/resume'
 import { KIND_LABEL } from '../lib/labels'
 import { hasPmSection } from '../lib/pmApi'
+import { SyllabusTopicMark } from '../components/StatusBadge'
 
 type Me = {
   user: { name: string }
@@ -157,13 +158,25 @@ export function Home() {
             {next.slice(0, 5).map((t) => (
               <li key={t.id}>
                 <Link to={`/topics/${t.id}`} className="row">
-                  <span className="freq">
-                    <b>{t.questionCount}</b>
-                    <small>回</small>
-                  </span>
+                  {!exam.roadmap && t.questionCount === 0 ? (
+                    <span className="freq" />
+                  ) : (
+                    <span className="freq">
+                      <b>{t.questionCount}</b>
+                      <small>回</small>
+                    </span>
+                  )}
                   <span className="grow">
                     <span className="term">{t.term}</span>
-                    <span className="meta">{t.field}</span>
+                    <span className="meta">
+                      {t.field}
+                      {!exam.roadmap && t.questionCount === 0 && (
+                        <>
+                          {' · '}
+                          <SyllabusTopicMark />
+                        </>
+                      )}
+                    </span>
                   </span>
                 </Link>
               </li>

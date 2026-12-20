@@ -4,7 +4,7 @@
 x-uc: UC-002
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-12-17
+x-updated: 2026-12-21
 
 operations:
   listFields:
@@ -243,6 +243,7 @@ operations:
           items: { $ref: "#/schemas/TopicLink" }
         nextTopic:
           type: [object, "null"]
+          description: "次に学ぶの候補のうち、この論点を除いて次に学ぶの並び（学ぶ順）で先頭の論点。候補が無いときは null"
           required: [id, term, questionCount, frequencyTier]
           properties:
             id: { type: integer }
@@ -290,7 +291,7 @@ operations:
           siblings:
             - { id: 419, term: "共通鍵暗号方式", questionCount: 7, frequencyTier: 3 }
             - { id: 421, term: "ディジタル署名", questionCount: 6, frequencyTier: 3 }
-          nextTopic: { id: 421, term: "ディジタル署名", questionCount: 6, frequencyTier: 3 }
+          nextTopic: { id: 419, term: "共通鍵暗号方式", questionCount: 7, frequencyTier: 3 }
           neighbors: null
       invalidIdBeforeNotFound:
         request: { id: "abc" }

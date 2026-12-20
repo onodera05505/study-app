@@ -477,6 +477,7 @@ a.row:hover { border-color: var(--accent); text-decoration: none; }
 .next-move-link:hover { border-color: var(--accent-deep); text-decoration: none; }
 .next-move-label { font-size: 0.72rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
 .next-move-term { flex: 1; min-width: 0; font-weight: 700; line-height: 1.4; }
+.syllabus-mark { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
 .next-move-arrow { color: var(--accent); font-weight: 700; }
 /* 尽きたときはグレーアウト調。もう追う先が無いことを静かに伝える。 */
 .next-move-done {

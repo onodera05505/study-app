@@ -4,15 +4,6 @@ import { joinStatus, notUnderstood } from './understanding'
 
 export type NextTopic = { id: number; term: string; questionCount: number; field: string }
 
-export function nextOrder(roadmap: boolean): SQL {
-  return roadmap
-    ? sql`COALESCE(t.sort_order, 999999) ASC, t.term`
-    : sql`t.question_count DESC,
-          (SELECT MIN(sf.id) FROM syllabus_items sf WHERE sf.field = s.field) ASC,
-          s.id ASC,
-          t.id ASC`
-}
-
 export function listOrder(roadmap: boolean): SQL {
   return roadmap
     ? sql`COALESCE(t.sort_order, 999999) ASC, t.term`
@@ -26,7 +17,7 @@ export function listOrderJoin(roadmap: boolean): SQL {
 }
 
 export function recommendedOrder(roadmap: boolean): SQL {
-  return sql`ORDER BY CASE WHEN ${notUnderstood(roadmap)} THEN 0 ELSE 1 END, ${nextOrder(roadmap)}`
+  return sql`ORDER BY CASE WHEN ${notUnderstood(roadmap)} THEN 0 ELSE 1 END, ${listOrder(roadmap)}`
 }
 
 export function nextTopics(
@@ -39,9 +30,10 @@ export function nextTopics(
       FROM topics t
       JOIN syllabus_items s ON s.id = t.syllabus_item_id
       ${joinStatus(userId, opts.roadmap)}
-     WHERE ${notUnderstood(opts.roadmap)} AND t.question_count > 0
+      ${listOrderJoin(opts.roadmap)}
+     WHERE ${notUnderstood(opts.roadmap)}
        ${opts.exclude === undefined ? sql`` : sql`AND t.id <> ${opts.exclude}`}
-     ORDER BY ${nextOrder(opts.roadmap)}
+     ORDER BY ${listOrder(opts.roadmap)}
      LIMIT ${opts.limit}
   `)
 }
