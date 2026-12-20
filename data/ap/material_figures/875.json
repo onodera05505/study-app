@@ -1,0 +1,73 @@
+{
+  "topic_id": 875,
+  "term": "リリース及び展開管理",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 計画から展開までの流れ",
+      "caption": "リリースは、強調した受入れ試験環境で基準に照らして合否を決めてから、稼働環境へ配付します。試す環境と本番の環境が分かれている点を見ます。",
+      "nodes": [
+        {
+          "id": "chg",
+          "label": "承認された変更\n変更管理が認めた物",
+          "row": 0,
+          "col": 0,
+          "icon": "document"
+        },
+        {
+          "id": "rel",
+          "label": "リリース\n一緒に出す変更のまとまり",
+          "row": 0,
+          "col": 1,
+          "icon": "box"
+        },
+        {
+          "id": "test",
+          "label": "受入れ試験環境\n本番と同じ構成で試す",
+          "row": 0,
+          "col": 2,
+          "emphasis": true,
+          "icon": "search"
+        },
+        {
+          "id": "prod",
+          "label": "稼働環境\n利用者が業務で使う本番",
+          "row": 0,
+          "col": 3,
+          "icon": "server"
+        },
+        {
+          "id": "rb",
+          "label": "切り戻し\n用意した手順で戻す",
+          "row": 1,
+          "col": 3,
+          "icon": "arrow-cycle"
+        }
+      ],
+      "edges": [
+        {
+          "from": "chg",
+          "to": "rel",
+          "label": "まとめて版を付ける"
+        },
+        {
+          "from": "rel",
+          "to": "test",
+          "label": "作ったリリース"
+        },
+        {
+          "from": "test",
+          "to": "prod",
+          "label": "基準を満たせば配付・展開"
+        },
+        {
+          "from": "prod",
+          "to": "rb",
+          "label": "展開後にうまくいかない",
+          "style": "dashed"
+        }
+      ]
+    }
+  ]
+}

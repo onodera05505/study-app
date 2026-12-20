@@ -1,0 +1,27 @@
+{
+  "topic_id": 858,
+  "term": "受入れテスト",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 受入れテストと検収",
+      "caption": "納品から代金の支払いまでを左から右へたどります。強調した受入れテストは、先に合意した受入れ基準を物差しにして、発注者が合否を決めます。",
+      "nodes": [
+        {"id": "crit", "label": "受入れ基準\n開発の早い段階で\n双方が合意", "row": 0, "col": 1, "icon": "document"},
+        {"id": "sys", "label": "システムテスト\n開発側が要件定義\nどおりか確かめる", "row": 1, "col": 0, "icon": "people"},
+        {"id": "acc", "label": "受入れテスト\n発注者が業務に\n使えるか確かめる", "row": 1, "col": 1, "icon": "person", "emphasis": true},
+        {"id": "ken", "label": "検収\n契約の条件を満たすか\n確かめて受け取る", "row": 1, "col": 2, "icon": "check"},
+        {"id": "pay", "label": "引渡しと支払い\n成果物を受け取り\n代金を払う", "row": 1, "col": 3, "icon": "money"},
+        {"id": "fix", "label": "開発側が直す\n不合格の項目だけ", "row": 2, "col": 1, "icon": "gear"}
+      ],
+      "edges": [
+        {"from": "crit", "to": "acc", "label": "合否の物差し"},
+        {"from": "sys", "to": "acc", "label": "納品"},
+        {"from": "acc", "to": "ken", "label": "合格"},
+        {"from": "ken", "to": "pay", "label": "検収が済む"},
+        {"from": "acc", "to": "fix", "label": "不合格の項目と、直した後の再テスト", "arrow": "both"}
+      ]
+    }
+  ]
+}

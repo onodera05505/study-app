@@ -1,0 +1,113 @@
+{
+  "topic_id": 845,
+  "term": "ジャクソン法",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### ジャクソン法の進め方",
+      "caption": "左が入力、右が出力のデータの構造で、中央がそこから導いたプログラムの構造です。強調した箱は、1 対 1 に対応する入力と出力の繰返しを 1 つにまとめた所です。",
+      "nodes": [
+        {
+          "id": "in",
+          "label": "入力: 売上明細のファイル\n得意先のまとまりの繰返し",
+          "row": 0,
+          "col": 0,
+          "icon": "document"
+        },
+        {
+          "id": "ingrp",
+          "label": "得意先のまとまり ＊\n中は明細の繰返し",
+          "row": 1,
+          "col": 0
+        },
+        {
+          "id": "indet",
+          "label": "明細 ＊\n1 件の売上",
+          "row": 2,
+          "col": 0
+        },
+        {
+          "id": "phead",
+          "label": "見出しを書く\n始めに 1 回",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "prow",
+          "label": "得意先ごとに 1 行書く ＊\nまとまりと行を 1 つに",
+          "row": 1,
+          "col": 1,
+          "emphasis": true
+        },
+        {
+          "id": "padd",
+          "label": "明細を読んで足す ＊\n行の中の繰返し",
+          "row": 2,
+          "col": 1
+        },
+        {
+          "id": "ptotal",
+          "label": "総合計を書く\n終わりに 1 回",
+          "row": 3,
+          "col": 1
+        },
+        {
+          "id": "ohead",
+          "label": "見出し\n集計表の先頭",
+          "row": 0,
+          "col": 2
+        },
+        {
+          "id": "orow",
+          "label": "得意先の行 ＊\n得意先ごとの合計",
+          "row": 1,
+          "col": 2
+        },
+        {
+          "id": "ototal",
+          "label": "総合計\n集計表の末尾",
+          "row": 3,
+          "col": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "in",
+          "to": "ingrp",
+          "label": "繰り返す要素"
+        },
+        {
+          "from": "ingrp",
+          "to": "indet",
+          "label": "繰り返す要素"
+        },
+        {
+          "from": "ingrp",
+          "to": "prow",
+          "label": "1 対 1 に対応"
+        },
+        {
+          "from": "orow",
+          "to": "prow",
+          "label": "1 対 1 に対応"
+        },
+        {
+          "from": "indet",
+          "to": "padd",
+          "label": "読む要素"
+        },
+        {
+          "from": "ohead",
+          "to": "phead",
+          "label": "書く要素"
+        },
+        {
+          "from": "ototal",
+          "to": "ptotal",
+          "label": "書く要素"
+        }
+      ]
+    }
+  ]
+}

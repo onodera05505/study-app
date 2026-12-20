@@ -1,0 +1,73 @@
+{
+  "topic_id": 828,
+  "term": "攻撃者の種類と動機",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### ダークウェブ — 攻撃の道具と盗んだ情報の市場",
+      "caption": "道具を作る者、使う者、換金する者が、強調したダークウェブを介して別々に動きます。道具を買えるので、技術の低い者でも攻撃できます。",
+      "nodes": [
+        {
+          "id": "mk",
+          "label": "道具を作る者\nマルウェアを作る",
+          "row": 0,
+          "col": 0,
+          "icon": "gear"
+        },
+        {
+          "id": "bh",
+          "label": "ボットハーダー\n感染端末の群れを操る",
+          "row": 2,
+          "col": 0,
+          "icon": "network"
+        },
+        {
+          "id": "dw",
+          "label": "ダークウェブ\n匿名で売り買いする場",
+          "row": 1,
+          "col": 1,
+          "shape": "cloud",
+          "emphasis": true
+        },
+        {
+          "id": "sk",
+          "label": "技術の低い攻撃者\n買った道具で攻撃する",
+          "row": 0,
+          "col": 2,
+          "icon": "person"
+        },
+        {
+          "id": "ca",
+          "label": "換金する者\n盗んだ情報をお金に",
+          "row": 2,
+          "col": 2,
+          "icon": "money"
+        }
+      ],
+      "edges": [
+        {
+          "from": "mk",
+          "to": "dw",
+          "label": "マルウェアを売る"
+        },
+        {
+          "from": "bh",
+          "to": "dw",
+          "label": "ボットネットを貸し出す"
+        },
+        {
+          "from": "dw",
+          "to": "sk",
+          "label": "道具を買い\n盗んだ ID を売る",
+          "arrow": "both"
+        },
+        {
+          "from": "dw",
+          "to": "ca",
+          "label": "カード情報を買う"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "topic_id": 880,
+  "term": "COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク",
+  "figures": [
+    {
+      "id": 1,
+      "type": "layers",
+      "after": "### なぜ内部統制に共通の枠組みが要るのか",
+      "caption": "COSO の 5 つの構成要素を、下の土台から上へ積んで示します。強調した統制環境がほかの 4 つを支え、5 つがそろって内部統制が有効になります。",
+      "shape": "stack",
+      "layers": [
+        {"label": "モニタリング\n統制の働きぶりを確かめ続ける"},
+        {"label": "情報と伝達\n必要な情報を関係者へつなぐ"},
+        {"label": "統制活動\n評価したリスクに手続で対処する"},
+        {"label": "リスクの評価\n目的の達成を妨げる要因を見積もる"},
+        {"label": "統制環境\n組織の気風。全体の土台", "emphasis": true}
+      ],
+      "brackets": [
+        {"from": 0, "to": 4, "label": "5 つがそろって\n有効になる"}
+      ]
+    }
+  ]
+}

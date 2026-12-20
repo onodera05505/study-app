@@ -1,0 +1,85 @@
+{
+  "topic_id": 908,
+  "term": "CGM（Consumer Generated Media：消費者生成メディア）",
+  "figures": [
+    {
+      "id": 1,
+      "type": "cycle",
+      "after": "### 利用者の投稿で中身が育つしくみ",
+      "caption": "輪は上から時計回りに読みます。投稿が読み手を集め、読み手がまた投稿するので、運営者が書かなくても中身が増え続けます。",
+      "center": "運営者は\n場を用意するだけ",
+      "stages": [
+        {
+          "label": "利用者が投稿\n口コミや感想を書く",
+          "icon": "person",
+          "next_label": "投稿がたまる",
+          "emphasis": true
+        },
+        {
+          "label": "中身が増える\n評価や記事が集まる",
+          "icon": "document",
+          "next_label": "探す人が見つける"
+        },
+        {
+          "label": "読み手が集まる\n読んで店や物を選ぶ",
+          "icon": "people",
+          "next_label": "読み手が書き手にもなる"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "blocks",
+      "after": "### CMS で専門知識なしに公開するしくみ",
+      "caption": "上の段の中身と下の段の見た目が別々に置かれ、右の Web のページで合わさります。書き手は中身だけを入れればよく、見た目はひな形を替えれば変わります。",
+      "nodes": [
+        {
+          "id": "wr",
+          "label": "書き手\n題・本文・写真を入れる",
+          "row": 0,
+          "col": 0,
+          "icon": "person"
+        },
+        {
+          "id": "db",
+          "label": "データベース\n中身を保存する",
+          "row": 0,
+          "col": 1,
+          "icon": "database"
+        },
+        {
+          "id": "tp",
+          "label": "テンプレート\n見た目のひな形\n替えると全ページが変わる",
+          "row": 1,
+          "col": 1,
+          "icon": "document"
+        },
+        {
+          "id": "pg",
+          "label": "Web のページ\n中身をひな形に\n流し込んで組み立てる",
+          "row": 0,
+          "col": 2,
+          "icon": "device",
+          "emphasis": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "wr",
+          "to": "db",
+          "label": "管理画面から入力"
+        },
+        {
+          "from": "db",
+          "to": "pg",
+          "label": "中身"
+        },
+        {
+          "from": "tp",
+          "to": "pg",
+          "label": "見た目"
+        }
+      ]
+    }
+  ]
+}

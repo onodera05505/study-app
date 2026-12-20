@@ -1,0 +1,92 @@
+{
+  "topic_id": 802,
+  "term": "階層型ディレクトリ",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 計算の解き方",
+      "caption": "カレントディレクトリの doc から「..」で共通の祖先 home まで上がり、そこから目的のファイルへ下ります。矢印の順につないだ道筋が相対パスです。",
+      "nodes": [
+        {
+          "id": "root",
+          "label": "/\nルートディレクトリ",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "home",
+          "label": "home\n共通の祖先",
+          "row": 1,
+          "col": 1,
+          "emphasis": true
+        },
+        {
+          "id": "a",
+          "label": "a\n.. で 1 段上",
+          "row": 2,
+          "col": 0
+        },
+        {
+          "id": "b",
+          "label": "b",
+          "row": 2,
+          "col": 2
+        },
+        {
+          "id": "doc",
+          "label": "doc\nカレントディレクトリ",
+          "row": 3,
+          "col": 0,
+          "emphasis": true
+        },
+        {
+          "id": "img",
+          "label": "img",
+          "row": 3,
+          "col": 2
+        },
+        {
+          "id": "ph",
+          "label": "photo.jpg\n目的のファイル",
+          "row": 4,
+          "col": 2,
+          "icon": "document"
+        }
+      ],
+      "edges": [
+        {
+          "from": "root",
+          "to": "home",
+          "label": "絶対パスは\nここから",
+          "style": "dashed"
+        },
+        {
+          "from": "doc",
+          "to": "a",
+          "label": ".."
+        },
+        {
+          "from": "a",
+          "to": "home",
+          "label": ".."
+        },
+        {
+          "from": "home",
+          "to": "b",
+          "label": "b/"
+        },
+        {
+          "from": "b",
+          "to": "img",
+          "label": "img/"
+        },
+        {
+          "from": "img",
+          "to": "ph",
+          "label": "photo.jpg"
+        }
+      ]
+    }
+  ]
+}

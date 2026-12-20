@@ -1,0 +1,77 @@
+{
+  "topic_id": 839,
+  "term": "物理的セキュリティ対策",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 部屋に入れない — 入退室管理とアンチパスバック",
+      "caption": "カードは入室と退室の読取機を交互にしか通れません。入室の記録が無いまま退室の読取機に当てると拒まれるので、共連れで入った人は出られません。",
+      "nodes": [
+        {
+          "id": "out",
+          "label": "室外にいる\n最後の記録が退室",
+          "row": 1,
+          "col": 0,
+          "shape": "round",
+          "icon": "person"
+        },
+        {
+          "id": "ein",
+          "label": "入室の読取機\n記録が退室なら開く",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "in",
+          "label": "室内にいる\n最後の記録が入室",
+          "row": 1,
+          "col": 2,
+          "shape": "round",
+          "icon": "building"
+        },
+        {
+          "id": "eout",
+          "label": "退室の読取機\n記録が入室なら開く",
+          "row": 2,
+          "col": 1,
+          "emphasis": true
+        },
+        {
+          "id": "rej",
+          "label": "拒否\n共連れが記録で分かる",
+          "row": 2,
+          "col": 2,
+          "icon": "warning"
+        }
+      ],
+      "edges": [
+        {
+          "from": "out",
+          "to": "ein",
+          "label": "カードで入室を求める"
+        },
+        {
+          "from": "ein",
+          "to": "in",
+          "label": "許可し入室を記録"
+        },
+        {
+          "from": "in",
+          "to": "eout",
+          "label": "カードで退室を求める"
+        },
+        {
+          "from": "eout",
+          "to": "out",
+          "label": "許可し退室を記録"
+        },
+        {
+          "from": "eout",
+          "to": "rej",
+          "label": "入室の記録が無い"
+        }
+      ]
+    }
+  ]
+}

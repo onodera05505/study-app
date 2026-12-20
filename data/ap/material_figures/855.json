@@ -1,0 +1,29 @@
+{
+  "topic_id": 855,
+  "term": "ソフトウェア導入",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 導入可否判断基準で判定する物",
+      "caption": "上の段で作業の前に決めた物に沿って作業し、強調した判断で行き先が分かれます。満たさないときの戻し方も、計画の段で先に決めてあります。",
+      "nodes": [
+        {"id": "req", "label": "導入要件\n環境・時期・\n止めてよい時間", "row": 0, "col": 0, "icon": "document"},
+        {"id": "plan", "label": "インストール計画\n入れる順と\n元へ戻す方法", "row": 0, "col": 1, "icon": "document"},
+        {"id": "proc", "label": "導入体制と導入手順\n役割と操作の順と\n各操作後の確認", "row": 0, "col": 2, "icon": "people"},
+        {"id": "work", "label": "導入作業\n手順どおりに据え付け\n確認の結果を記録", "row": 1, "col": 2, "icon": "gear"},
+        {"id": "judge", "label": "導入可否判断\n事前に決めた基準で\n本番に出せるか判定", "row": 1, "col": 1, "icon": "check", "emphasis": true},
+        {"id": "go", "label": "本番で使い始める\n運用規程に沿って動かす", "row": 1, "col": 0, "icon": "server"},
+        {"id": "back", "label": "元の状態に戻す\n計画で決めた方法で", "row": 2, "col": 1, "icon": "arrow-cycle"}
+      ],
+      "edges": [
+        {"from": "req", "to": "plan", "label": "条件をもとに"},
+        {"from": "plan", "to": "proc", "label": "計画をもとに"},
+        {"from": "proc", "to": "work", "label": "手順に沿って"},
+        {"from": "work", "to": "judge", "label": "確認の結果"},
+        {"from": "judge", "to": "go", "label": "基準を満たす"},
+        {"from": "judge", "to": "back", "label": "満たさない"}
+      ]
+    }
+  ]
+}

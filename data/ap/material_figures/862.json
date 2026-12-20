@@ -1,0 +1,78 @@
+{
+  "topic_id": 862,
+  "term": "DevOps",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### CI から継続的デプロイまでの段階",
+      "caption": "変更が本番へ進む道筋です。強調した担当者の承認を通って本番へ入るのが継続的デリバリー、通らずに自動で入るのが継続的デプロイです。",
+      "nodes": [
+        {
+          "id": "dev",
+          "label": "開発者\n変更を登録する",
+          "row": 0,
+          "col": 0,
+          "icon": "person"
+        },
+        {
+          "id": "ci",
+          "label": "CI\n統合・ビルド・テスト",
+          "row": 0,
+          "col": 1,
+          "icon": "gear"
+        },
+        {
+          "id": "stg",
+          "label": "検証用の環境\n本番に出せる状態で待つ",
+          "row": 1,
+          "col": 1,
+          "icon": "server"
+        },
+        {
+          "id": "prod",
+          "label": "本番の環境\n利用者が使う",
+          "row": 2,
+          "col": 1,
+          "icon": "server"
+        },
+        {
+          "id": "ap",
+          "label": "担当者\n出すかと時期を決める",
+          "row": 2,
+          "col": 0,
+          "icon": "check",
+          "emphasis": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "dev",
+          "to": "ci",
+          "label": "変更"
+        },
+        {
+          "from": "ci",
+          "to": "stg",
+          "label": "テストを通った版"
+        },
+        {
+          "from": "stg",
+          "to": "ap",
+          "label": "承認を求める"
+        },
+        {
+          "from": "ap",
+          "to": "prod",
+          "label": "承認して反映\n（継続的デリバリー）"
+        },
+        {
+          "from": "stg",
+          "to": "prod",
+          "label": "自動で反映\n（継続的デプロイ）",
+          "style": "dashed"
+        }
+      ]
+    }
+  ]
+}

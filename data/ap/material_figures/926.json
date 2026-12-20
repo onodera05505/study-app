@@ -1,0 +1,42 @@
+{
+  "topic_id": 926,
+  "term": "損益計算書",
+  "figures": [
+    {
+      "id": 1,
+      "type": "steps",
+      "after": "### 取引が損益計算書になるまでの帳簿の流れ",
+      "caption": "取引の記録が上から順に帳簿を移り、最後に財務諸表になる流れです。矢印の名前が、次の帳簿へ何が渡るかを表します。",
+      "direction": "down",
+      "stages": [
+        {
+          "label": "取引\n2 つの面で捉える",
+          "next_label": "借方と貸方の仕訳"
+        },
+        {
+          "label": "仕訳帳\n日付順に記録する",
+          "icon": "document",
+          "next_label": "勘定科目ごとに転記"
+        },
+        {
+          "label": "総勘定元帳\n科目ごとに集める",
+          "icon": "document",
+          "next_label": "全科目の合計と残高"
+        },
+        {
+          "label": "試算表\n借方と貸方の一致を確かめる",
+          "icon": "check",
+          "next_label": "決算の整理を加える"
+        },
+        {
+          "label": "精算表\n科目を 2 つの表に振り分ける",
+          "next_label": "振り分けた科目と金額"
+        },
+        {
+          "label": "財務諸表\n損益計算書と貸借対照表",
+          "emphasis": true
+        }
+      ]
+    }
+  ]
+}

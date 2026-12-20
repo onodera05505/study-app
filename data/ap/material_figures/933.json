@@ -1,0 +1,27 @@
+{
+  "topic_id": 933,
+  "term": "外国為替及び外国貿易法（外為法）",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### リスト規制とキャッチオール規制",
+      "caption": "左上から矢印の答えに沿ってたどります。一覧に当たる物はリスト規制で、一覧に無い物も懸念があればキャッチオール規制で許可が要り、2 段の網で輸出を止めます。",
+      "nodes": [
+        {"id": "item", "label": "出す物を特定する\n貨物・プログラム・技術資料", "row": 0, "col": 0, "icon": "box"},
+        {"id": "q1", "label": "該非判定\n規制の一覧に当たるか", "row": 0, "col": 1, "shape": "round", "icon": "search"},
+        {"id": "list", "label": "許可を申請する\nリスト規制。仕向け先を問わない", "row": 0, "col": 2, "icon": "document", "emphasis": true},
+        {"id": "q2", "label": "用途と需要者の確認\n兵器の開発に使うおそれは", "row": 1, "col": 1, "shape": "round", "icon": "search"},
+        {"id": "catch", "label": "許可を申請する\nキャッチオール規制", "row": 1, "col": 2, "icon": "document", "emphasis": true},
+        {"id": "free", "label": "外為法の許可は要らない\n一覧に無く懸念も無い", "row": 2, "col": 1, "icon": "check"}
+      ],
+      "edges": [
+        {"from": "item", "to": "q1", "label": "性能を一覧と照らす"},
+        {"from": "q1", "to": "list", "label": "該当"},
+        {"from": "q1", "to": "q2", "label": "非該当"},
+        {"from": "q2", "to": "catch", "label": "懸念あり"},
+        {"from": "q2", "to": "free", "label": "懸念なし"}
+      ]
+    }
+  ]
+}

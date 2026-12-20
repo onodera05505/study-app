@@ -1,0 +1,62 @@
+{
+  "topic_id": 901,
+  "term": "スマートグリッド",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 情報で電力網を動かすしくみ",
+      "caption": "矢印は情報の流れです。使う側から使用量を集め、使う側と蓄電池にも指示を返す点が、発電所の出力だけで合わせる従来の網との違いです。",
+      "nodes": [
+        {
+          "id": "plant",
+          "label": "発電所・太陽光・風力\n天気で出力が変わる物も",
+          "row": 0,
+          "col": 0
+        },
+        {
+          "id": "ctrl",
+          "label": "需給の管理\n不足と余りを予測する",
+          "row": 0,
+          "col": 1,
+          "emphasis": true
+        },
+        {
+          "id": "home",
+          "label": "家庭・ビル\nスマートメーターで計る",
+          "row": 0,
+          "col": 2
+        },
+        {
+          "id": "bat",
+          "label": "蓄電池\n余りをためて不足時に出す",
+          "row": 1,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "plant",
+          "to": "ctrl",
+          "label": "発電量と出力の調整",
+          "arrow": "both"
+        },
+        {
+          "from": "home",
+          "to": "ctrl",
+          "label": "使用量（短い間隔）"
+        },
+        {
+          "from": "ctrl",
+          "to": "home",
+          "label": "使用を控える依頼"
+        },
+        {
+          "from": "ctrl",
+          "to": "bat",
+          "label": "ためる・放電する指示"
+        }
+      ]
+    }
+  ]
+}
