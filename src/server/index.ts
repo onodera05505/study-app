@@ -63,11 +63,6 @@ function hasRouteHandler(c: Context<{ Bindings: Bindings; Variables: Variables }
   })
 }
 
-api.use('/pm/*', async (c, next) => {
-  if (!examOf(c.env.EXAM).pm) return refuse(c, ErrorCode.NOT_FOUND, NOT_SERVED)
-  return next()
-})
-
 api.use('*', async (c, next) => {
   if (!hasRouteHandler(c)) return next()
   if (c.req.path.startsWith('/api/auth/') || c.req.path === '/api/health') return next()
@@ -86,6 +81,11 @@ api.use('*', async (c, next) => {
   `)
 
   await next()
+})
+
+api.use('/pm/*', async (c, next) => {
+  if (!examOf(c.env.EXAM).pm) return refuse(c, ErrorCode.NOT_FOUND, NOT_SERVED)
+  return next()
 })
 
 api.get('/me', async (c) => {

@@ -50,8 +50,8 @@ operations:
                       bad: { type: integer, minimum: 0 }
                   - { type: "null" }
     errors:
-      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: INVALID_INPUT, when: caseId が事例の ID の形でない, wire: { status: 400 } }
       - { code: NOT_FOUND, when: caseId の事例が無い, wire: { status: 404 } }
     examples:
@@ -68,12 +68,15 @@ operations:
       okEmpty:
         response:
           attempts: []
-      noPmSection:
-        request: { learning: ip }
-        error: NOT_FOUND
       unauthenticated:
         request: { authorization: "" }
         error: UNAUTHENTICATED
+      unauthenticatedBeforeNoPmSection:
+        request: { learning: ip, authorization: "" }
+        error: UNAUTHENTICATED
+      noPmSection:
+        request: { learning: ip }
+        error: NOT_FOUND
       invalidCaseId:
         request: { caseId: "../etc" }
         error: INVALID_INPUT

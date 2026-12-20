@@ -31,23 +31,23 @@ operations:
               scoredCaseCount: { type: integer, minimum: 0, description: 本人が自己採点を終えた取り組みを持つ事例の数 }
               goodRate: { type: [number, "null"], minimum: 0, maximum: 1, description: ○ の割合。自己採点を終えた事例が無ければ null }
     errors:
-      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
     examples:
       ok:
         response:
           fields:
             - { code: security, name: 情報セキュリティ, required: true, caseCount: 3, scoredCaseCount: 1, goodRate: 0.5 }
             - { code: strategy, name: 経営戦略, required: false, caseCount: 0, scoredCaseCount: 0, goodRate: null }
-      noPmSection:
-        request: { learning: ip }
-        error: NOT_FOUND
-      noPmSectionBeforeUnauthenticated:
-        request: { learning: ip, authorization: "" }
-        error: NOT_FOUND
       unauthenticated:
         request: { authorization: "" }
         error: UNAUTHENTICATED
+      unauthenticatedBeforeNoPmSection:
+        request: { learning: ip, authorization: "" }
+        error: UNAUTHENTICATED
+      noPmSection:
+        request: { learning: ip }
+        error: NOT_FOUND
 
   readPmFieldGuide:
     transport: http
@@ -97,8 +97,8 @@ operations:
               modified: { type: boolean }
               scored: { type: boolean, description: 本人が自己採点を終えた取り組みを持つか }
     errors:
-      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: NOT_FOUND, when: 登録簿の午後の分野にそのコードが無い, wire: { status: 404 } }
     examples:
       ok:
@@ -122,12 +122,15 @@ operations:
           field: { code: strategy, name: 経営戦略, required: false }
           guide: null
           cases: []
-      noPmSection:
-        request: { learning: ip, code: security }
-        error: NOT_FOUND
       unauthenticated:
         request: { authorization: "", code: security }
         error: UNAUTHENTICATED
+      unauthenticatedBeforeNoPmSection:
+        request: { learning: ip, authorization: "", code: security }
+        error: UNAUTHENTICATED
+      noPmSection:
+        request: { learning: ip, code: security }
+        error: NOT_FOUND
       unknownField:
         request: { code: no_such_field }
         error: NOT_FOUND

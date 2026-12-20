@@ -150,15 +150,13 @@ const PM_ROUTES: [string, string, unknown?][] = [
 
 describe('UC-045 午後の区分を持たない学び', () => {
   // @covers REQ-721#pm-routes-not-found
-  it('午後の区分を持たない学びでは、午後のどの経路も、本人と分かる要求でも分からない要求でも見つからないこととして断られる', async () => {
+  it('午後の区分を持たない学びでは、午後のどの経路も、本人と分かる要求を見つからないこととして断る', async () => {
     const w = pmWorld('ip')
     for (const [method, path, body] of PM_ROUTES) {
-      for (const who of [ME, null]) {
-        const r = await refusal(await call(w, method, path, who, body))
-        const label = `${method} ${path}（${who ? '本人と分かる' : '本人と分からない'}要求）`
-        expect(r.status, `${label} が 404 で断られていない`).toBe(404)
-        expect(r.code, `${label} の断りの名前が NOT_FOUND でない`).toBe('NOT_FOUND')
-      }
+      const r = await refusal(await call(w, method, path, ME, body))
+      const label = `${method} ${path}（本人と分かる要求）`
+      expect(r.status, `${label} が 404 で断られていない`).toBe(404)
+      expect(r.code, `${label} の断りの名前が NOT_FOUND でない`).toBe('NOT_FOUND')
     }
   })
 })

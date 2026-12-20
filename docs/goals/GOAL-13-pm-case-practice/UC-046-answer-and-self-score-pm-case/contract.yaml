@@ -72,8 +72,8 @@ operations:
                   - { type: "null" }
         openAttemptId: { type: [string, "null"], description: 本人の自己採点を終えていない取り組み。無ければ null }
     errors:
-      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: NOT_FOUND, when: その ID の事例が無い, wire: { status: 404 } }
     examples:
       ok:
@@ -95,12 +95,15 @@ operations:
             - { id: 2025r07a-pm01-s1-a, parentId: 2025r07a-pm01-s1, level: 2, label: a, prompt: null, answerForm: blank, charLimit: null, choices: null }
             - { id: 2025r07a-pm01-s2, parentId: null, level: 1, label: 設問2, prompt: 下線①の対策の目的を 30 字以内で述べよ。, answerForm: text, charLimit: 30, choices: null }
           openAttemptId: null
-      noPmSection:
-        request: { learning: ip, id: 2025r07a-pm01 }
-        error: NOT_FOUND
       unauthenticated:
         request: { authorization: "", id: 2025r07a-pm01 }
         error: UNAUTHENTICATED
+      unauthenticatedBeforeNoPmSection:
+        request: { learning: ip, authorization: "", id: 2025r07a-pm01 }
+        error: UNAUTHENTICATED
+      noPmSection:
+        request: { learning: ip, id: 2025r07a-pm01 }
+        error: NOT_FOUND
       unknownCase:
         request: { id: 2025r07a-pm99 }
         error: NOT_FOUND
@@ -119,8 +122,8 @@ operations:
         id: { type: string, description: 経路の事例の ID }
     response: { $ref: "#/schemas/PmAttempt" }
     errors:
-      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: NOT_FOUND, when: その ID の事例が無い, wire: { status: 404 } }
     examples:
       ok:
@@ -137,12 +140,15 @@ operations:
           reveal: null
           scores: null
           tally: null
-      noPmSection:
-        request: { learning: ip, id: 2025r07a-pm01 }
-        error: NOT_FOUND
       unauthenticated:
         request: { authorization: "", id: 2025r07a-pm01 }
         error: UNAUTHENTICATED
+      unauthenticatedBeforeNoPmSection:
+        request: { learning: ip, authorization: "", id: 2025r07a-pm01 }
+        error: UNAUTHENTICATED
+      noPmSection:
+        request: { learning: ip, id: 2025r07a-pm01 }
+        error: NOT_FOUND
       unknownCase:
         request: { id: 2025r07a-pm99 }
         error: NOT_FOUND
@@ -161,8 +167,8 @@ operations:
         id: { type: string, description: 経路の取り組みの ID }
     response: { $ref: "#/schemas/PmAttempt" }
     errors:
-      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: NOT_FOUND, when: その ID の取り組みが無いか、本人の物でない, wire: { status: 404 } }
     examples:
       ok:
@@ -180,12 +186,15 @@ operations:
           reveal: null
           scores: null
           tally: null
-      noPmSection:
-        request: { learning: ip, id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24 }
-        error: NOT_FOUND
       unauthenticated:
         request: { authorization: "", id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24 }
         error: UNAUTHENTICATED
+      unauthenticatedBeforeNoPmSection:
+        request: { learning: ip, authorization: "", id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24 }
+        error: UNAUTHENTICATED
+      noPmSection:
+        request: { learning: ip, id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24 }
+        error: NOT_FOUND
       othersAttempt:
         request: { id: 7e3c9a10-2b5d-4f86-8c01-9d4a6b2e5f73 }
         error: NOT_FOUND
@@ -205,8 +214,8 @@ operations:
         answers: { $ref: "#/schemas/PmAnswers" }
     response: { $ref: "#/schemas/PmAttempt" }
     errors:
-      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: INVALID_INPUT, when: 本文が決められた形を満たさない（長さの上限を超える答えを含む）, wire: { status: 400 } }
       - { code: NOT_FOUND, when: その ID の取り組みが無いか、本人の物でない, wire: { status: 404 } }
       - { code: CONFLICT, when: 取り組みが答え中でない, wire: { status: 409 } }
@@ -227,12 +236,15 @@ operations:
           reveal: null
           scores: null
           tally: null
-      noPmSection:
-        request: { learning: ip, id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
-        error: NOT_FOUND
       unauthenticated:
         request: { authorization: "", id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
         error: UNAUTHENTICATED
+      unauthenticatedBeforeNoPmSection:
+        request: { learning: ip, authorization: "", id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
+        error: UNAUTHENTICATED
+      noPmSection:
+        request: { learning: ip, id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
+        error: NOT_FOUND
       tooLong:
         request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [{ itemId: 2025r07a-pm01-s2, text: "一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十" }] }
         error: INVALID_INPUT
@@ -264,8 +276,8 @@ operations:
         answers: { $ref: "#/schemas/PmAnswers" }
     response: { $ref: "#/schemas/PmAttempt" }
     errors:
-      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: INVALID_INPUT, when: 本文が決められた形を満たさない（長さの上限を超える答えを含む）, wire: { status: 400 } }
       - { code: NOT_FOUND, when: その ID の取り組みが無いか、本人の物でない, wire: { status: 404 } }
       - { code: CONFLICT, when: 取り組みが答え中でない, wire: { status: 409 } }
@@ -297,12 +309,15 @@ operations:
             caseReview: { intent: 情報セキュリティの基本的な対策の理解を問う。, review: 設問2 は対策と目的の対応が曖昧な答えが多かった。, source: 令和7年度 秋期 応用情報技術者試験 午後 問1 の出題趣旨と採点講評（要約） }
           scores: null
           tally: null
-      noPmSection:
-        request: { learning: ip, id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
-        error: NOT_FOUND
       unauthenticated:
         request: { authorization: "", id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
         error: UNAUTHENTICATED
+      unauthenticatedBeforeNoPmSection:
+        request: { learning: ip, authorization: "", id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
+        error: UNAUTHENTICATED
+      noPmSection:
+        request: { learning: ip, id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
+        error: NOT_FOUND
       invalidBody:
         request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: "WAF" }
         error: INVALID_INPUT
@@ -341,8 +356,8 @@ operations:
               pointsChecked: { type: array, items: { $ref: "../../../_shared/components.yaml#/schemas/PmPointId" }, description: 当てはまると選んだ採点の観点の id }
     response: { $ref: "#/schemas/PmAttempt" }
     errors:
-      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
       - { code: INVALID_INPUT, when: 本文が決められた形を満たさない（3 段の外の値を含む）, wire: { status: 400 } }
       - { code: NOT_FOUND, when: その ID の取り組みが無いか、本人の物でない, wire: { status: 404 } }
       - { code: CONFLICT, when: 取り組みがまだ答えを出していない, wire: { status: 409 } }
@@ -376,12 +391,15 @@ operations:
             - { itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [p1] }
             - { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [] }
           tally: { good: 1, partial: 1, bad: 0 }
-      noPmSection:
-        request: { learning: ip, id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }] }
-        error: NOT_FOUND
       unauthenticated:
         request: { authorization: "", id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }] }
         error: UNAUTHENTICATED
+      unauthenticatedBeforeNoPmSection:
+        request: { learning: ip, authorization: "", id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }] }
+        error: UNAUTHENTICATED
+      noPmSection:
+        request: { learning: ip, id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }] }
+        error: NOT_FOUND
       outsideStages:
         request: { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 3, pointsChecked: [] }, { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [] }] }
         error: INVALID_INPUT
