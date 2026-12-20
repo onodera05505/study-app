@@ -164,6 +164,10 @@ class Leaf:
         return {"text": alts[0], "alternatives": alts[1:]}
 
 
+def join_cells(cells: list[str]) -> str:
+    return "".join(f" {c} " if c == "又は" else c for c in cells)
+
+
 def split_or(texts: list[str]) -> list[str]:
     out: list[str] = []
     for t in texts:
@@ -221,7 +225,7 @@ class Reader:
             m = INLINE_BLANK.match(cells[0])
             cells = [m.group(1), m.group(2)]
         if len(cells) >= 2 or (len(cells) == 1 and BLANK.match(cells[0])):
-            label, answer = cells[0], "".join(cells[1:])
+            label, answer = cells[0], join_cells(cells[1:])
             if BLANK.match(label) or (answer and KANA_BLANK.match(label)):
                 leaf = self.open_leaf(label)
             else:
