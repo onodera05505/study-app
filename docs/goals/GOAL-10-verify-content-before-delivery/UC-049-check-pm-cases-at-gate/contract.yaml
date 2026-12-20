@@ -1,0 +1,152 @@
+# UC-049 の境界: 作り手が手元で呼ぶ午後の教材の門の入口 2 つ（事例の門・解説と解き方の教材の門）。
+# 読み方は docs/adr/ADR-0008（手元の道具の境界を local-store で読む）。パスは相対ならコマンドを呼んだ作業ディレクトリが起点。
+# 門が読む午後のファイル（事例・解答例・午後の解説・解き方の教材）の形の正本は ../../../_shared/components.yaml の PmCase・PmAnswerExamples・PmExplanations・PmGuide。登録簿の午後の分野は src/shared/targets.json、論点の一覧は学びの置き場の topic_ids.json。
+# 入口の response は、人が読む結果の行のあとに標準出力の最後の行として出す機械向けの 1 行（JSON）の形。断るときは標準出力に ToolError を 1 つ出す（ADR-0012）。
+x-uc: UC-049
+x-status: fixed
+x-spec: ./UC.md
+x-updated: 2026-12-20
+
+schemas:
+  Finding:
+    type: object
+    required: [kind, where, reason]
+    properties:
+      kind: { type: string, minLength: 1 }
+      where: { type: string, minLength: 1, description: ファイル・回の ID・事例の ID・設問の ID・空欄の記号・事例の図表の呼び名・論点の ID・箇所のどれか }
+      reason: { type: string, minLength: 1 }
+  ToolError:
+    description: 入口が断ったときに標準出力へ 1 つだけ出す形。終了コードは 2。核（error の code と reason）は共有の形の ToolError、ここは名前の絞り込み
+    allOf:
+      - { $ref: "../../../_shared/components.yaml#/schemas/ToolError" }
+      - properties:
+          error:
+            properties:
+              code: { type: string, enum: [INVALID_INPUT, NOT_FOUND] }
+
+operations:
+  checkPmCases:
+    transport: local-store
+    direction: inbound
+    owned: true
+    auth: none
+    summary: 学びの午後の事例と解答例を教材の門にかけ、通すか止めるかと理由を返す
+    request:
+      type: object
+      additionalProperties: false
+      properties:
+        data: { type: string, pattern: "^([A-Za-z0-9._-]+/)*[a-z]+$", description: 学びの置き場。最後の段が登録簿の学びの key。省略すると data/ap }
+        exam: { $ref: "../../../_shared/components.yaml#/schemas/ExamId", description: 門にかける回。省略すると午後の置き場のすべての回 }
+    response:
+      type: object
+      required: [exitCode, cases, stops, warnings]
+      properties:
+        exitCode: { type: integer, enum: [0, 1], description: 0 は通した（warnings だけなら 0）、1 は stops が 1 件以上 }
+        cases: { type: integer, minimum: 0, description: 門が見た事例の数 }
+        stops:
+          type: array
+          description: 当たった物を件数で打ち切らずにすべて持つ
+          items:
+            allOf:
+              - { $ref: "#/schemas/Finding" }
+              - properties:
+                  kind:
+                    enum: [unreadableFile, answerMismatch, blankMismatch, figureMissing, charLimitUnread, fieldMismatch, sourceMismatch]
+        warnings:
+          type: array
+          description: 通したうえで挙げる警告。where は回の ID、reason は無い問番号を挙げる
+          items:
+            allOf:
+              - { $ref: "#/schemas/Finding" }
+              - properties:
+                  kind:
+                    enum: [roundIncomplete]
+    errors:
+      - code: INVALID_INPUT
+        when: 知らない名前の引数か、値の無い引数がある
+      - code: INVALID_INPUT
+        when: 登録簿に無い学び
+      - code: INVALID_INPUT
+        when: 午後の区分を持たない学び
+      - code: NOT_FOUND
+        when: 午後の置き場に事例が 1 つも無い
+    examples:
+      pass:
+        request: { data: tests/fixtures/import/ap }
+        response: { exitCode: 0, cases: 3, stops: [], warnings: [{ kind: roundIncomplete, where: 2025r07a, reason: 問4〜問11 の事例が無い }] }
+      withStops:
+        request: { data: tests/fixtures/pm_gate/ap }
+        response: { exitCode: 1 }
+      badArguments:
+        request: { data: data/ap, unknownArgument: x }
+        error: INVALID_INPUT
+      unknownLearning:
+        request: { data: data/zzz }
+        error: INVALID_INPUT
+      noPmSection:
+        request: { data: data/ip }
+        error: INVALID_INPUT
+      noCases:
+        request: { data: tests/fixtures/pm_gate/empty/ap }
+        error: NOT_FOUND
+
+  checkPmExplanations:
+    transport: local-store
+    direction: inbound
+    owned: true
+    auth: none
+    summary: 学びの午後の解説と解き方の教材を教材の門にかけ、通すか止めるかと理由を返す
+    request:
+      type: object
+      additionalProperties: false
+      properties:
+        data: { type: string, pattern: "^([A-Za-z0-9._-]+/)*[a-z]+$", description: 学びの置き場。最後の段が登録簿の学びの key。省略すると data/ap }
+    response:
+      type: object
+      required: [exitCode, explanations, guides, stops, limits]
+      properties:
+        exitCode: { type: integer, enum: [0, 1], description: 0 は通した、1 は stops が 1 件以上 }
+        explanations: { type: integer, minimum: 0, description: 門が見た午後の解説のファイルの数 }
+        guides: { type: integer, minimum: 0, description: 門が見た解き方の教材のファイルの数 }
+        stops:
+          type: array
+          description: 当たった物を件数で打ち切らずにすべて持つ
+          items:
+            allOf:
+              - { $ref: "#/schemas/Finding" }
+              - properties:
+                  kind:
+                    enum: [unreadableFile, targetMissing, whereMissing, topicUnknown, caseQuote]
+        limits:
+          type: object
+          required: [quoteLength]
+          properties:
+            quoteLength: { type: integer, const: 30, description: 解き方の教材の概要か本文が、事例の本文か設問の問いの文のどれか 1 つとこの字数以上連続して一致したら止める }
+    errors:
+      - code: INVALID_INPUT
+        when: 知らない名前の引数か、値の無い引数がある
+      - code: INVALID_INPUT
+        when: 登録簿に無い学び
+      - code: INVALID_INPUT
+        when: 午後の区分を持たない学び
+      - code: NOT_FOUND
+        when: 午後の置き場に事例が 1 つも無い
+    examples:
+      pass:
+        request: { data: tests/fixtures/import/ap }
+        response: { exitCode: 0, explanations: 3, guides: 1, stops: [], limits: { quoteLength: 30 } }
+      withStops:
+        request: { data: tests/fixtures/pm_gate/ap }
+        response: { exitCode: 1 }
+      badArguments:
+        request: { data: data/ap, unknownArgument: x }
+        error: INVALID_INPUT
+      unknownLearning:
+        request: { data: data/zzz }
+        error: INVALID_INPUT
+      noPmSection:
+        request: { data: data/ip }
+        error: INVALID_INPUT
+      noCases:
+        request: { data: tests/fixtures/pm_gate/empty/ap }
+        error: NOT_FOUND

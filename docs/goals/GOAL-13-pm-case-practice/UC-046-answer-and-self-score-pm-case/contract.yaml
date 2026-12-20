@@ -1,0 +1,574 @@
+# UC-046 の境界契約。境界の形だけを持つ（振る舞いと規則の正本は ./UC.md と REQ-724〜743）
+# 取り組みを 1 件開く経路（readPmAttempt）は、過去の取り組みを見返す UC-047 も使う（同じ経路なので形はここ。ADR-0001 決め 1）
+# 時間の境界（R-1202）: 本人の取り組みの記録の形は schemas の PmAttempt、端末の答えの下書きの形は schemas の PmDraft が正本。
+#   配備された版が書いた見本は contracts/fixtures/pm-attempts-v1.json・pm-draft-v1.json（追記だけ）
+# 読み方の決まりは ../../../adr/ADR-0001-boundary-reading.md、共有語彙は ../../../_shared/components.yaml
+x-uc: UC-046
+x-status: fixed
+x-spec: ./UC.md
+x-updated: 2026-12-20
+
+operations:
+  readPmCase:
+    transport: http
+    direction: inbound
+    owned: true
+    auth: bearer
+    summary: 事例 1 件の出典・本文・事例の図表・設問の木と、本人の自己採点を終えていない取り組みの ID を返す（解答例ほかは返さない）
+    wire: { method: GET, path: "/api/pm/cases/{id}", success: 200 }
+    request:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, description: 経路の事例の ID }
+    response:
+      type: object
+      required: [id, exam, examLabel, number, field, title, citation, modified, body, figures, items, openAttemptId]
+      properties:
+        id: { $ref: "../../../_shared/components.yaml#/schemas/PmCaseId" }
+        exam: { $ref: "../../../_shared/components.yaml#/schemas/ExamId" }
+        examLabel: { type: string, minLength: 1 }
+        number: { type: integer, minimum: 1, maximum: 11 }
+        field: { $ref: "../../../_shared/components.yaml#/schemas/PmFieldCode" }
+        title: { type: string, minLength: 1 }
+        citation: { type: string, minLength: 1 }
+        modified: { type: boolean }
+        body: { type: string, minLength: 1, description: 記法で書いた本文。〔〕の見出し・空欄（［ a ］）・事例の図表の呼び名を持つ }
+        figures:
+          type: array
+          items:
+            type: object
+            required: [id, label, image, tableMd, description]
+            description: 事例の図表 1 つ。image と tableMd の少なくとも一方を持つ（事例のファイルの PmFigure の box が image に、table_md が tableMd に当たる）
+            properties:
+              id: { type: string, pattern: "^(fig|tbl)[0-9]+$" }
+              label: { type: string, pattern: "^[図表][0-9]+$", description: 本文が指す呼び名 }
+              image: { type: [string, "null"], description: 切り出した画像の配信のパス（/figures/<学びの key>/pm/<事例の ID>-<id>.png） }
+              tableMd: { type: [string, "null"], description: 文字の表 }
+              description: { type: string, minLength: 1 }
+        items:
+          type: array
+          minItems: 1
+          description: 設問の木を層と並びの順に平らにした物
+          items:
+            type: object
+            required: [id, parentId, level, label, prompt, answerForm, charLimit, choices]
+            properties:
+              id: { $ref: "../../../_shared/components.yaml#/schemas/PmItemId" }
+              parentId: { anyOf: [{ $ref: "../../../_shared/components.yaml#/schemas/PmItemId" }, { type: "null" }] }
+              level: { type: integer, minimum: 1, maximum: 3 }
+              label: { type: string, minLength: 1 }
+              prompt: { type: [string, "null"] }
+              answerForm:
+                description: 答えの形。設問の葉だけが持ち、子を持つ設問は null
+                anyOf:
+                  - { $ref: "../../../_shared/components.yaml#/schemas/PmAnswerForm" }
+                  - { type: "null" }
+              charLimit: { $ref: "../../../_shared/components.yaml#/schemas/PmCharLimit" }
+              choices:
+                description: 答えの形が選択の設問の葉の解答群。ほかは null
+                anyOf:
+                  - { $ref: "../../../_shared/components.yaml#/schemas/PmChoices" }
+                  - { type: "null" }
+        openAttemptId: { type: [string, "null"], description: 本人の自己採点を終えていない取り組み。無ければ null }
+    errors:
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
+      - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: その ID の事例が無い, wire: { status: 404 } }
+    examples:
+      ok:
+        request: { id: 2025r07a-pm01 }
+        response:
+          id: 2025r07a-pm01
+          exam: 2025r07a
+          examLabel: 令和7年度 秋期
+          number: 1
+          field: security
+          title: Web アプリケーションのセキュリティ対策
+          citation: 令和7年度 秋期 応用情報技術者試験 午後 問1
+          modified: false
+          body: "〔現状のシステム〕\n\nA 社は、会員向けの Web サイトを運営しており、Web サーバの前段に ［ a ］ を置いている（図1）。"
+          figures:
+            - { id: fig1, label: 図1, image: /figures/ap/pm/2025r07a-pm01-fig1.png, tableMd: null, description: 利用者の端末から Web サーバと DB サーバへの経路を示す構成図 }
+          items:
+            - { id: 2025r07a-pm01-s1, parentId: null, level: 1, label: 設問1, prompt: 本文中の a に入れる適切な字句を答えよ。, answerForm: null, charLimit: null, choices: null }
+            - { id: 2025r07a-pm01-s1-a, parentId: 2025r07a-pm01-s1, level: 2, label: a, prompt: null, answerForm: blank, charLimit: null, choices: null }
+            - { id: 2025r07a-pm01-s2, parentId: null, level: 1, label: 設問2, prompt: 下線①の対策の目的を 30 字以内で述べよ。, answerForm: text, charLimit: 30, choices: null }
+          openAttemptId: null
+      noPmSection:
+        request: { learning: ip, id: 2025r07a-pm01 }
+        error: NOT_FOUND
+      unauthenticated:
+        request: { authorization: "", id: 2025r07a-pm01 }
+        error: UNAUTHENTICATED
+      unknownCase:
+        request: { id: 2025r07a-pm99 }
+        error: NOT_FOUND
+
+  startPmAttempt:
+    transport: http
+    direction: inbound
+    owned: true
+    auth: bearer
+    summary: 事例の取り組みを始める。本人の自己採点を終えていない取り組みがあれば、新しく作らずそれを返す
+    wire: { method: POST, path: "/api/pm/cases/{id}/attempts", success: 200 }
+    request:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, description: 経路の事例の ID }
+    response: { $ref: "#/schemas/PmAttempt" }
+    errors:
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
+      - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: その ID の事例が無い, wire: { status: 404 } }
+    examples:
+      ok:
+        request: { id: 2025r07a-pm01 }
+        response:
+          id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24
+          caseId: 2025r07a-pm01
+          status: answering
+          startedAt: 1766200000
+          savedAt: null
+          revealedAt: null
+          scoredAt: null
+          answers: []
+          reveal: null
+          scores: null
+          tally: null
+      noPmSection:
+        request: { learning: ip, id: 2025r07a-pm01 }
+        error: NOT_FOUND
+      unauthenticated:
+        request: { authorization: "", id: 2025r07a-pm01 }
+        error: UNAUTHENTICATED
+      unknownCase:
+        request: { id: 2025r07a-pm99 }
+        error: NOT_FOUND
+
+  readPmAttempt:
+    transport: http
+    direction: inbound
+    owned: true
+    auth: bearer
+    summary: 本人の取り組み 1 件を返す。答えを出す前は解答例ほかを含めない
+    wire: { method: GET, path: "/api/pm/attempts/{id}", success: 200 }
+    request:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, description: 経路の取り組みの ID }
+    response: { $ref: "#/schemas/PmAttempt" }
+    errors:
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
+      - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: その ID の取り組みが無いか、本人の物でない, wire: { status: 404 } }
+    examples:
+      ok:
+        request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24 }
+        response:
+          id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24
+          caseId: 2025r07a-pm01
+          status: answering
+          startedAt: 1766200000
+          savedAt: 1766200300
+          revealedAt: null
+          scoredAt: null
+          answers:
+            - { itemId: 2025r07a-pm01-s1-a, text: WAF }
+          reveal: null
+          scores: null
+          tally: null
+      noPmSection:
+        request: { learning: ip, id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24 }
+        error: NOT_FOUND
+      unauthenticated:
+        request: { authorization: "", id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24 }
+        error: UNAUTHENTICATED
+      othersAttempt:
+        request: { id: 7e3c9a10-2b5d-4f86-8c01-9d4a6b2e5f73 }
+        error: NOT_FOUND
+
+  savePmAnswers:
+    transport: http
+    direction: inbound
+    owned: true
+    auth: bearer
+    summary: 答え中の取り組みに、送った設問の葉の午後の答えを保存する
+    wire: { method: PUT, path: "/api/pm/attempts/{id}/answers", success: 200 }
+    request:
+      type: object
+      required: [id, answers]
+      properties:
+        id: { type: string, description: 経路の取り組みの ID }
+        answers: { $ref: "#/schemas/PmAnswers" }
+    response: { $ref: "#/schemas/PmAttempt" }
+    errors:
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
+      - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: INVALID_INPUT, when: 本文が決められた形を満たさない（長さの上限を超える答えを含む）, wire: { status: 400 } }
+      - { code: NOT_FOUND, when: その ID の取り組みが無いか、本人の物でない, wire: { status: 404 } }
+      - { code: CONFLICT, when: 取り組みが答え中でない, wire: { status: 409 } }
+      - { code: INVALID_INPUT, when: その事例の設問の葉でない設問への答えを含む, wire: { status: 400 } }
+    examples:
+      ok:
+        request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [{ itemId: 2025r07a-pm01-s1-a, text: WAF }] }
+        response:
+          id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24
+          caseId: 2025r07a-pm01
+          status: answering
+          startedAt: 1766200000
+          savedAt: 1766200300
+          revealedAt: null
+          scoredAt: null
+          answers:
+            - { itemId: 2025r07a-pm01-s1-a, text: WAF }
+          reveal: null
+          scores: null
+          tally: null
+      noPmSection:
+        request: { learning: ip, id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
+        error: NOT_FOUND
+      unauthenticated:
+        request: { authorization: "", id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
+        error: UNAUTHENTICATED
+      tooLong:
+        request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [{ itemId: 2025r07a-pm01-s2, text: "一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十" }] }
+        error: INVALID_INPUT
+      othersAttempt:
+        request: { id: 7e3c9a10-2b5d-4f86-8c01-9d4a6b2e5f73, answers: [{ itemId: 2025r07a-pm01-s1-a, text: WAF }] }
+        error: NOT_FOUND
+      afterReveal:
+        request: { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, answers: [{ itemId: 2025r07a-pm01-s1-a, text: IDS }] }
+        error: CONFLICT
+      afterRevealBeforeNotALeaf:
+        request: { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, answers: [{ itemId: 2025r07a-pm01-s1, text: WAF }] }
+        error: CONFLICT
+      notALeaf:
+        request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [{ itemId: 2025r07a-pm01-s1, text: WAF }] }
+        error: INVALID_INPUT
+
+  revealPmAnswers:
+    transport: http
+    direction: inbound
+    owned: true
+    auth: bearer
+    summary: 答え中の取り組みの午後の答えを送った物で確定し、解答例・午後の解説・採点の観点・出題趣旨と採点講評の要約を返す
+    wire: { method: POST, path: "/api/pm/attempts/{id}/reveal", success: 200 }
+    request:
+      type: object
+      required: [id, answers]
+      properties:
+        id: { type: string, description: 経路の取り組みの ID }
+        answers: { $ref: "#/schemas/PmAnswers" }
+    response: { $ref: "#/schemas/PmAttempt" }
+    errors:
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
+      - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: INVALID_INPUT, when: 本文が決められた形を満たさない（長さの上限を超える答えを含む）, wire: { status: 400 } }
+      - { code: NOT_FOUND, when: その ID の取り組みが無いか、本人の物でない, wire: { status: 404 } }
+      - { code: CONFLICT, when: 取り組みが答え中でない, wire: { status: 409 } }
+      - { code: INVALID_INPUT, when: その事例の設問の葉でない設問への答えを含む, wire: { status: 400 } }
+    examples:
+      ok:
+        request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [{ itemId: 2025r07a-pm01-s1-a, text: WAF }, { itemId: 2025r07a-pm01-s2, text: 入力値に含まれるスクリプトを実行させないため }] }
+        response:
+          id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24
+          caseId: 2025r07a-pm01
+          status: revealed
+          startedAt: 1766200000
+          savedAt: 1766201500
+          revealedAt: 1766201500
+          scoredAt: null
+          answers:
+            - { itemId: 2025r07a-pm01-s1-a, text: WAF }
+            - { itemId: 2025r07a-pm01-s2, text: 入力値に含まれるスクリプトを実行させないため }
+          reveal:
+            items:
+              - itemId: 2025r07a-pm01-s1-a
+                answerExample: { text: WAF, alternatives: [] }
+                points: [{ id: p1, text: Web アプリケーションの前段で通信を検査する仕組みの名前 }]
+                explanation: { whereToRead: [{ heading: 現状のシステム }, { figure: 図1 }], reasoning: 図1 の Web サーバの前段に置く機器を問うている。, pitfalls: [IDS は検知だけで遮断しない。], topics: [{ id: 412, term: WAF }] }
+              - itemId: 2025r07a-pm01-s2
+                answerExample: { text: 利用者のブラウザで不正なスクリプトが実行されることを防ぐため, alternatives: [不正なスクリプトを利用者のブラウザで動かさないため] }
+                points: [{ id: p1, text: ブラウザで実行される }, { id: p2, text: 不正なスクリプト }]
+                explanation: null
+            caseReview: { intent: 情報セキュリティの基本的な対策の理解を問う。, review: 設問2 は対策と目的の対応が曖昧な答えが多かった。, source: 令和7年度 秋期 応用情報技術者試験 午後 問1 の出題趣旨と採点講評（要約） }
+          scores: null
+          tally: null
+      noPmSection:
+        request: { learning: ip, id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
+        error: NOT_FOUND
+      unauthenticated:
+        request: { authorization: "", id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [] }
+        error: UNAUTHENTICATED
+      invalidBody:
+        request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: "WAF" }
+        error: INVALID_INPUT
+      othersAttempt:
+        request: { id: 7e3c9a10-2b5d-4f86-8c01-9d4a6b2e5f73, answers: [] }
+        error: NOT_FOUND
+      revealTwice:
+        request: { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, answers: [] }
+        error: CONFLICT
+      notALeaf:
+        request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [{ itemId: 2024r06a-pm01-s1-a, text: WAF }] }
+        error: INVALID_INPUT
+
+  recordPmSelfScores:
+    transport: http
+    direction: inbound
+    owned: true
+    auth: bearer
+    summary: 答えを出した後の取り組みに、設問の葉すべての自己採点を残し、自己採点を終えた状態にする（記録し直しは最後の物）
+    wire: { method: PUT, path: "/api/pm/attempts/{id}/scores", success: 200 }
+    request:
+      type: object
+      required: [id, scores]
+      properties:
+        id: { type: string, description: 経路の取り組みの ID }
+        scores:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [itemId, selfScore, pointsChecked]
+            additionalProperties: false
+            properties:
+              itemId: { $ref: "../../../_shared/components.yaml#/schemas/PmItemId" }
+              selfScore: { $ref: "#/schemas/PmSelfScore" }
+              pointsChecked: { type: array, items: { $ref: "../../../_shared/components.yaml#/schemas/PmPointId" }, description: 当てはまると選んだ採点の観点の id }
+    response: { $ref: "#/schemas/PmAttempt" }
+    errors:
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
+      - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: INVALID_INPUT, when: 本文が決められた形を満たさない（3 段の外の値を含む）, wire: { status: 400 } }
+      - { code: NOT_FOUND, when: その ID の取り組みが無いか、本人の物でない, wire: { status: 404 } }
+      - { code: CONFLICT, when: 取り組みがまだ答えを出していない, wire: { status: 409 } }
+      - { code: INVALID_INPUT, when: 設問の葉が欠けているか、その事例の設問の葉でない設問か、その設問の葉に無い採点の観点を含む, wire: { status: 400 } }
+    examples:
+      ok:
+        request: { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [p1] }, { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [p2] }] }
+        response:
+          id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35
+          caseId: 2025r07a-pm01
+          status: scored
+          startedAt: 1766200000
+          savedAt: 1766201500
+          revealedAt: 1766201500
+          scoredAt: 1766201800
+          answers:
+            - { itemId: 2025r07a-pm01-s1-a, text: WAF }
+            - { itemId: 2025r07a-pm01-s2, text: 入力値に含まれるスクリプトを実行させないため }
+          reveal:
+            items:
+              - itemId: 2025r07a-pm01-s1-a
+                answerExample: { text: WAF, alternatives: [] }
+                points: [{ id: p1, text: Web アプリケーションの前段で通信を検査する仕組みの名前 }]
+                explanation: { whereToRead: [{ heading: 現状のシステム }, { figure: 図1 }], reasoning: 図1 の Web サーバの前段に置く機器を問うている。, pitfalls: [IDS は検知だけで遮断しない。], topics: [{ id: 412, term: WAF }] }
+              - itemId: 2025r07a-pm01-s2
+                answerExample: { text: 利用者のブラウザで不正なスクリプトが実行されることを防ぐため, alternatives: [不正なスクリプトを利用者のブラウザで動かさないため] }
+                points: [{ id: p1, text: ブラウザで実行される }, { id: p2, text: 不正なスクリプト }]
+                explanation: null
+            caseReview: { intent: 情報セキュリティの基本的な対策の理解を問う。, review: 設問2 は対策と目的の対応が曖昧な答えが多かった。, source: 令和7年度 秋期 応用情報技術者試験 午後 問1 の出題趣旨と採点講評（要約） }
+          scores:
+            - { itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [p1] }
+            - { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [p2] }
+          tally: { good: 1, partial: 1, bad: 0 }
+      noPmSection:
+        request: { learning: ip, id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }] }
+        error: NOT_FOUND
+      unauthenticated:
+        request: { authorization: "", id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }] }
+        error: UNAUTHENTICATED
+      outsideStages:
+        request: { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 3, pointsChecked: [] }, { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [] }] }
+        error: INVALID_INPUT
+      othersAttempt:
+        request: { id: 7e3c9a10-2b5d-4f86-8c01-9d4a6b2e5f73, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }] }
+        error: NOT_FOUND
+      beforeReveal:
+        request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }, { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [] }] }
+        error: CONFLICT
+      beforeRevealBeforeMissingLeaf:
+        request: { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }] }
+        error: CONFLICT
+      missingLeaf:
+        request: { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }] }
+        error: INVALID_INPUT
+      unknownPoint:
+        request: { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [p9] }, { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [] }] }
+        error: INVALID_INPUT
+
+  readPmDraft:
+    transport: local-store
+    direction: outbound
+    owned: true
+    auth: none
+    summary: 端末の記憶にある取り組み 1 件の答えの下書きを読む。無いか、形に合わなければ null
+    request:
+      type: object
+      required: [attemptId]
+      properties:
+        attemptId: { type: string, minLength: 1 }
+    response:
+      type: object
+      required: [draft]
+      properties:
+        draft:
+          anyOf:
+            - { $ref: "#/schemas/PmDraft" }
+            - { type: "null" }
+    errors:
+      - { code: STORAGE_UNAVAILABLE, when: 端末の記憶が読めない }
+    examples:
+      ok:
+        request: { attemptId: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24 }
+        response: { draft: { attemptId: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [{ itemId: 2025r07a-pm01-s1-a, text: WAF }], savedAt: 1766200400 } }
+      none:
+        request: { attemptId: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24 }
+        response: { draft: null }
+      unavailable:
+        request: { attemptId: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24 }
+        error: STORAGE_UNAVAILABLE
+
+  savePmDraft:
+    transport: local-store
+    direction: outbound
+    owned: true
+    auth: none
+    summary: 取り組み 1 件の答えの下書きを端末の記憶に置く。answers が空なら、その取り組みの下書きを捨てる
+    request: { $ref: "#/schemas/PmDraft" }
+    response:
+      type: object
+      required: [draft]
+      properties:
+        draft:
+          description: 書いたあとに読むと、書いた下書き。捨てたあとは null
+          anyOf:
+            - { $ref: "#/schemas/PmDraft" }
+            - { type: "null" }
+    errors:
+      - { code: STORAGE_UNAVAILABLE, when: 端末の記憶に書けない・消せない }
+    examples:
+      ok:
+        request: { attemptId: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [{ itemId: 2025r07a-pm01-s1-a, text: WAF }], savedAt: 1766200400 }
+        response: { draft: { attemptId: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [{ itemId: 2025r07a-pm01-s1-a, text: WAF }], savedAt: 1766200400 } }
+      discarded:
+        request: { attemptId: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [], savedAt: 1766201500 }
+        response: { draft: null }
+      unavailable:
+        request: { attemptId: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, answers: [{ itemId: 2025r07a-pm01-s1-a, text: WAF }], savedAt: 1766200400 }
+        error: STORAGE_UNAVAILABLE
+
+# この UC の 2 つ以上の operation が使う形（UC-047 は経路 readPmAttempt を通してだけ使う）
+# 事例・設問・解答例・採点の観点・読む所の形は ../../../_shared/components.yaml の Pm* と同じ語（ファイルの欄は snake_case、ここは同じ語の camelCase）
+schemas:
+  PmSelfScore:
+    type: integer
+    enum: [0, 1, 2]
+    description: 0=× / 1=△ / 2=○
+  PmAnswers:
+    type: array
+    description: 午後の答え（解答例ではない）
+    items:
+      type: object
+      required: [itemId, text]
+      additionalProperties: false
+      properties:
+        itemId: { $ref: "../../../_shared/components.yaml#/schemas/PmItemId" }
+        text: { type: string, maxLength: 400, description: この maxLength が午後の答えの長さの上限の SSOT }
+  PmDraft:
+    type: object
+    required: [attemptId, answers, savedAt]
+    additionalProperties: false
+    properties:
+      attemptId: { type: string, minLength: 1 }
+      answers: { $ref: "#/schemas/PmAnswers" }
+      savedAt: { type: integer, minimum: 0, description: 書き換えた時刻（epoch 秒） }
+  PmAttempt:
+    type: object
+    required: [id, caseId, status, startedAt, savedAt, revealedAt, scoredAt, answers, reveal, scores, tally]
+    properties:
+      id: { type: string, minLength: 1 }
+      caseId: { $ref: "../../../_shared/components.yaml#/schemas/PmCaseId" }
+      status: { type: string, enum: [answering, revealed, scored] }
+      startedAt: { type: integer, description: epoch 秒 }
+      savedAt: { type: [integer, "null"], description: 最後に午後の答えを保存した時刻 }
+      revealedAt: { type: [integer, "null"] }
+      scoredAt: { type: [integer, "null"] }
+      answers: { $ref: "#/schemas/PmAnswers" }
+      reveal:
+        description: 答えを出す前は null
+        anyOf:
+          - type: object
+            required: [items, caseReview]
+            properties:
+              items:
+                type: array
+                items:
+                  type: object
+                  required: [itemId, answerExample, points, explanation]
+                  properties:
+                    itemId: { $ref: "../../../_shared/components.yaml#/schemas/PmItemId" }
+                    answerExample:
+                      description: 公開元が公表した解答例と別解の、答えを出した時点の控え
+                      allOf:
+                        - { $ref: "../../../_shared/components.yaml#/schemas/PmAnswerExample" }
+                    points:
+                      type: array
+                      description: 自前の採点の観点の、答えを出した時点の控え。午後の解説がまだ無い設問の葉は空の配列
+                      items: { $ref: "../../../_shared/components.yaml#/schemas/PmPoint" }
+                    explanation:
+                      description: 自前の午後の解説。まだ投入されていなければ null
+                      anyOf:
+                        - type: object
+                          required: [whereToRead, reasoning, pitfalls, topics]
+                          properties:
+                            whereToRead: { type: array, items: { $ref: "../../../_shared/components.yaml#/schemas/PmWhereToRead" } }
+                            reasoning: { type: string, minLength: 1 }
+                            pitfalls: { type: array, items: { type: string, minLength: 1 } }
+                            topics:
+                              type: array
+                              description: 結び付く午前の論点
+                              items:
+                                type: object
+                                required: [id, term]
+                                properties:
+                                  id: { type: integer, minimum: 1 }
+                                  term: { type: string, minLength: 1 }
+                        - { type: "null" }
+              caseReview:
+                description: 出題趣旨と採点講評の要約。まだ投入されていなければ null
+                anyOf:
+                  - type: object
+                    required: [intent, review, source]
+                    properties:
+                      intent: { type: string, minLength: 1, description: 出題趣旨の要約 }
+                      review: { type: [string, "null"], minLength: 1, description: 採点講評の要約。採点講評がまだ公開されていない事例は null で、画面は採点講評の欄を出さない }
+                      source: { type: string, minLength: 1, description: 要約であることを含む出典 }
+                  - { type: "null" }
+          - { type: "null" }
+      scores:
+        description: 自己採点の前は null
+        anyOf:
+          - type: array
+            items:
+              type: object
+              required: [itemId, selfScore, pointsChecked]
+              properties:
+                itemId: { $ref: "../../../_shared/components.yaml#/schemas/PmItemId" }
+                selfScore: { $ref: "#/schemas/PmSelfScore" }
+                pointsChecked: { type: array, items: { $ref: "../../../_shared/components.yaml#/schemas/PmPointId" } }
+          - { type: "null" }
+      tally:
+        description: 自己採点の ○・△・× の内訳。自己採点の前は null
+        anyOf:
+          - type: object
+            required: [good, partial, bad]
+            properties:
+              good: { type: integer, minimum: 0 }
+              partial: { type: integer, minimum: 0 }
+              bad: { type: integer, minimum: 0 }
+          - { type: "null" }

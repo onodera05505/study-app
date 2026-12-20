@@ -122,3 +122,184 @@ schemas:
     type: string
     pattern: "^figures/(?:[a-z0-9_-]+/)*[a-z0-9_-]+\\.png$"
     description: 図を PNG に描いて出力先に置く先。MaterialFigureSrc の学びの key の段より下のサブパスと名前を保ち、拡張子だけを .png にする
+  ExamId:
+    type: string
+    pattern: "^[0-9]{4}[hr][0-9]{2}[aho]$"
+    description: 回の ID（西暦・元号の頭文字と年・期の頭文字。例 2025r07a）
+  PmCaseId:
+    type: string
+    pattern: "^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])$"
+    description: 事例の ID。回の ID と -pm と 2 桁の問番号（例 2025r07a-pm03）
+  PmItemId:
+    type: string
+    pattern: "^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])-s[0-9]+(-[0-9]+)?(-[a-z]+)?$"
+    description: 設問の ID。事例の ID に -s と設問の番号、あれば - と小問の番号、あれば - と空欄の記号を続ける（例 2025r07a-pm03-s1-2-a は設問 1 の小問 (2) の空欄 a）
+  PmFieldCode:
+    type: string
+    pattern: "^[a-z][a-z0-9_]*$"
+    description: 登録簿のその学びの午後の分野のコード
+  PmAnswerForm:
+    type: string
+    enum: [choice, blank, text, number]
+    description: 設問の葉の答えの形。choice は選択（解答群から記号で選ぶ）、blank は空欄（本文の空欄に入れる字句を書く）、text は記述（文で書く）、number は数（数値を書く）
+  PmCharLimit:
+    type: [integer, "null"]
+    minimum: 1
+    description: 字数の指定。答えの形が記述の設問の葉は必ずこの欄を持ち、原本に字数の指定が無ければ null
+  PmChoices:
+    type: object
+    description: 解答群。記号を鍵にした選択肢の文
+    propertyNames: { pattern: "^[ア-ン]$" }
+    additionalProperties: { type: string, minLength: 1 }
+  PmPointId:
+    type: string
+    pattern: "^p[0-9]+$"
+    description: 採点の観点の ID（設問の葉の中で一意）
+  PmPoint:
+    type: object
+    required: [id, text]
+    additionalProperties: false
+    description: 採点の観点 1 つ（自作。公開元の採点基準ではない）
+    properties:
+      id: { $ref: "#/schemas/PmPointId" }
+      text: { type: string, minLength: 1 }
+  PmWhereToRead:
+    type: object
+    minProperties: 1
+    maxProperties: 1
+    additionalProperties: false
+    description: 午後の解説の読む所 1 つ。heading は本文の〔〕の中の字句、figure は事例の図表の呼び名
+    properties:
+      heading: { type: string, minLength: 1 }
+      figure: { type: string, pattern: "^[図表][0-9]+$" }
+  PmAnswerExample:
+    type: object
+    required: [text, alternatives]
+    additionalProperties: false
+    description: 設問の葉 1 つの解答例
+    properties:
+      text: { type: string, minLength: 1, description: 公開元が公表した解答例 }
+      alternatives: { type: array, items: { type: string, minLength: 1 }, description: 公開元が同じ設問の葉に併記した別解だけ（自前の別の答えは持たない）。無ければ空の配列 }
+  PmFigure:
+    type: object
+    required: [id, label, page, description]
+    additionalProperties: false
+    description: 事例の図表 1 つ（事例のファイルの形）。box と table_md の少なくとも一方を持つ
+    anyOf:
+      - { required: [box] }
+      - { required: [table_md] }
+    properties:
+      id: { type: string, pattern: "^(fig|tbl)[0-9]+$", description: 事例の図表の ID。図 n は fign、表 n は tbln }
+      label: { type: string, pattern: "^[図表][0-9]+$", description: 原本の呼び名（図1・表2）。本文はこの呼び名で指す }
+      page: { type: integer, minimum: 1, description: 午後の問題冊子のページ }
+      box:
+        type: object
+        required: [x0, y0, x1, y1]
+        additionalProperties: false
+        description: 切り出す範囲。ページに対する比率（0〜1）で、左上が (0,0)
+        properties:
+          x0: { type: number, minimum: 0, maximum: 1 }
+          y0: { type: number, minimum: 0, maximum: 1 }
+          x1: { type: number, minimum: 0, maximum: 1 }
+          y1: { type: number, minimum: 0, maximum: 1 }
+      table_md: { type: string, minLength: 1, description: 表を文字の表（Markdown）に起こした物 }
+      description: { type: string, minLength: 1, description: 事例の図表の文字の説明 }
+  PmItemFields:
+    type: object
+    description: 設問の木の節が持つ欄（午後の読み取りの結果と事例のファイルで同じ）。children を持たない節が設問の葉で、設問の葉は answer_form を持つ。空欄を埋める設問の葉は、原本の番号（key・ID の最後の段）が空欄の記号
+    properties:
+      label: { type: string, minLength: 1, description: 原本の表記（設問1・(2)・a） }
+      prompt: { type: string, minLength: 1, description: 問いの文 }
+      answer_form: { $ref: "#/schemas/PmAnswerForm" }
+      char_limit: { $ref: "#/schemas/PmCharLimit" }
+      choices: { $ref: "#/schemas/PmChoices" }
+  PmItem:
+    description: 事例のファイルの設問の木の節。id は原本の構造から作る
+    allOf:
+      - { $ref: "#/schemas/PmItemFields" }
+      - type: object
+        required: [id, label]
+        properties:
+          id: { $ref: "#/schemas/PmItemId" }
+          children: { type: array, minItems: 1, items: { $ref: "#/schemas/PmItem" } }
+  PmCaseFields:
+    type: object
+    description: 事例が持つ欄（午後の読み取りの結果と事例のファイルで同じ）
+    properties:
+      number: { type: integer, minimum: 1, maximum: 11, description: 問番号 }
+      field: { $ref: "#/schemas/PmFieldCode" }
+      title: { type: string, minLength: 1, description: 冒頭の「〜に関する次の記述を読んで」の「〜」 }
+      body: { type: string, minLength: 1, description: 本文（Markdown）。段落の目印は行頭の〔〕の見出し、空欄は［ a ］、事例の図表は呼び名（図1）で指す }
+      figures: { type: array, items: { $ref: "#/schemas/PmFigure" } }
+      modified: { type: boolean, description: 原本から変えた所があるか（BR-027） }
+      notes: { type: string, description: 読み取りの申し送り }
+  PmCase:
+    description: 事例のファイル 1 つ（UC-048 の mergePmCases が書き出し、UC-049 の門と UC-027 の投入が読む）
+    allOf:
+      - { $ref: "#/schemas/PmCaseFields" }
+      - type: object
+        required: [id, exam, number, field, title, body, figures, items, modified]
+        properties:
+          id: { $ref: "#/schemas/PmCaseId" }
+          exam: { $ref: "#/schemas/ExamId" }
+          items: { type: array, minItems: 1, items: { $ref: "#/schemas/PmItem" } }
+  PmAnswerExamples:
+    type: object
+    description: 回の解答例のファイル（UC-048 の extractPmAnswers が書き出す。文字の層の無い回は担当が同じ形で書く）
+    required: [exam, answers]
+    additionalProperties: false
+    properties:
+      exam: { $ref: "#/schemas/ExamId" }
+      answers:
+        type: object
+        description: 設問の葉の ID → その設問の葉の解答例
+        propertyNames: { $ref: "#/schemas/PmItemId" }
+        additionalProperties: { $ref: "#/schemas/PmAnswerExample" }
+  PmReviews:
+    type: object
+    description: 回の出題趣旨と採点講評の要約のファイル（担当が書く）。原文でなく自分の言葉の要約（ADR-0021）
+    required: [exam, reviews]
+    additionalProperties: false
+    properties:
+      exam: { $ref: "#/schemas/ExamId" }
+      reviews:
+        type: object
+        propertyNames: { $ref: "#/schemas/PmCaseId" }
+        additionalProperties:
+          type: object
+          required: [intent, review, form]
+          additionalProperties: false
+          properties:
+            intent: { type: string, minLength: 1, description: 出題趣旨の要約 }
+            review: { type: [string, "null"], minLength: 1, description: 採点講評の要約。採点講評がまだ公開されていない事例は null }
+            form: { type: string, const: summary }
+  PmExplanations:
+    type: object
+    description: 事例 1 つの午後の解説のファイル（担当が書く）
+    required: [case_id, items]
+    additionalProperties: false
+    properties:
+      case_id: { $ref: "#/schemas/PmCaseId" }
+      items:
+        type: object
+        description: 設問の葉の ID → その設問の葉の午後の解説
+        propertyNames: { $ref: "#/schemas/PmItemId" }
+        additionalProperties:
+          type: object
+          required: [where_to_read, reasoning, points, pitfalls, topics]
+          additionalProperties: false
+          properties:
+            where_to_read: { type: array, minItems: 1, items: { $ref: "#/schemas/PmWhereToRead" } }
+            reasoning: { type: string, minLength: 1, description: 考え方 }
+            points: { type: array, minItems: 1, items: { $ref: "#/schemas/PmPoint" }, description: 採点の観点（自作） }
+            pitfalls: { type: array, items: { type: string, minLength: 1 }, description: ありがちな誤り }
+            topics: { type: array, items: { type: integer, minimum: 1 }, description: 結び付く午前の論点の ID（topic_ids.json の値） }
+  PmGuide:
+    type: object
+    description: 午後の分野 1 つの解き方の教材のファイル（担当が書く）
+    required: [field, overview, body]
+    additionalProperties: false
+    properties:
+      field: { $ref: "#/schemas/PmFieldCode" }
+      overview: { type: string, minLength: 1 }
+      body: { type: string, minLength: 1, description: 本文（Markdown） }

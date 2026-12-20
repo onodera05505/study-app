@@ -36,8 +36,8 @@
   },
   "ap": {
     "kind": "exam",
-    "brand": "応用情報 午前 最短合格",
-    "title": "応用情報 午前 最短合格",
+    "brand": "応用情報 最短合格",
+    "title": "応用情報 最短合格",
     "examName": "応用情報技術者試験 午前",
     "mockSize": 80,
     "mockMinutes": 150,
@@ -62,6 +62,22 @@
       "questions": "過去問",
       "mock": "過去問実践",
       "nextUp": "頻出なのにまだ理解できていない論点"
+    },
+    "pm": {
+      "examName": "応用情報技術者試験 午後",
+      "fields": [
+        { "code": "security", "name": "情報セキュリティ", "required": true },
+        { "code": "strategy", "name": "経営戦略", "required": false },
+        { "code": "programming", "name": "プログラミング", "required": false },
+        { "code": "architecture", "name": "システムアーキテクチャ", "required": false },
+        { "code": "network", "name": "ネットワーク", "required": false },
+        { "code": "database", "name": "データベース", "required": false },
+        { "code": "embedded", "name": "組込みシステム開発", "required": false },
+        { "code": "system_development", "name": "情報システム開発", "required": false },
+        { "code": "project_management", "name": "プロジェクトマネジメント", "required": false },
+        { "code": "service_management", "name": "サービスマネジメント", "required": false },
+        { "code": "system_audit", "name": "システム監査", "required": false }
+      ]
     }
   },
   "itc": {

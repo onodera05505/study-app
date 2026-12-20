@@ -1,16 +1,16 @@
 # UC-041 の境界: 作り手が手元で呼ぶ、過去問の回を取り込む道具の入口 11 個。振る舞いは ./UC.md の要件が持つ。
 # 読み方は ../../../adr/ADR-0008-local-tool-boundary.md（手元の道具の境界を local-store で読む）と ../../../adr/ADR-0014-entries-from-apps-and-tools.md（入口の名前）。
 # request の各欄は同じ名前の引数（回の ID は第 1 引数。pdfDir は --pdf-dir のように、大文字の前に - を入れた小文字）。response の exitCode はプロセスの終了コード。
-# errors を持たない道具は断りの種類の名前を出さず、止まり方は要件と exitCode が持つ。errors を持つ buildTopics は、errors に当たって止まるとき標準出力に ToolError を 1 つ出す（ADR-0012）。
+# errors を持たない道具は断りの種類の名前を出さず、止まり方は要件と exitCode が持つ。errors を持つ fetchPdfsAp と buildTopics は、errors に当たって止まるとき標準出力に ToolError を 1 つ出す（ADR-0012）。
 # 外へ取りに行く 2 つの操作の実例は、公開の配布先の代わりの偽の配布先を前提にする。PDF と画像を扱う操作の実例は、tests/fixtures/import の下に置く小さな作り物の PDF を前提にする。buildTopics の失敗例は、tests/fixtures/import の下に置く、例の名前の誤りを 1 つだけ持つシラバスを補う論点の一覧を置いた学びの置き場を前提にする（前提を作るのは受け渡し役）。
 x-uc: UC-041
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-12-17
+x-updated: 2026-12-20
 
 schemas:
   ToolError:
-    description: buildTopics が errors に当たって止まるときに標準出力へ 1 つだけ出す形。終了コードは 1。核（error の code と reason）は共有の形の ToolError、ここは名前の絞り込み。reason は誤りのある行を名指す 1 行
+    description: fetchPdfsAp と buildTopics が errors に当たって止まるときに標準出力へ 1 つだけ出す形。終了コードは 1。核（error の code と reason）は共有の形の ToolError、ここは名前の絞り込み。reason は止めた理由（buildTopics は誤りのある行）を名指す 1 行
     allOf:
       - { $ref: "../../../_shared/components.yaml#/schemas/ToolError" }
       - properties:
@@ -64,8 +64,9 @@ operations:
       additionalProperties: false
       properties:
         exam: { type: string, enum: [ap, fe] }
+        part: { type: string, enum: [am, pm], description: 取る時間区分（--part）。省略すると am。pm は午後の問題冊子（<回>_ap_pm_qs.pdf）・解答例（_ap_pm_ans.pdf）・採点講評（_ap_pm_cmnt.pdf。まだ公開されていない回は取らずに名指す） }
         origin: { type: string, minLength: 1, description: 取りに行く先の場所（スキームとホスト。--origin）。省略すると IPA の公開の場所 }
-        out: { type: string, minLength: 1 }
+        out: { type: string, minLength: 1, description: 書き出し先。省略すると data/<exam>/pdfs、part が pm なら data/<exam>/pm/pdfs }
         recent: { type: integer, minimum: 1 }
         exams: { type: array, items: { type: string, minLength: 1, description: 回の ID } }
     response:
@@ -73,11 +74,22 @@ operations:
       required: [exitCode]
       properties:
         exitCode: { type: integer, enum: [0, 1] }
-    errors: []
+    errors:
+      - code: INVALID_INPUT
+        when: 午後の無い試験（基本情報）に午後を指定した
     examples:
       ok:
         request: { exam: ap, recent: 1, origin: "http://127.0.0.1:8795", out: tests/fixtures/import/ap/pdfs }
         response: { exitCode: 0 }
+      pm:
+        request: { exam: ap, part: pm, recent: 1, origin: "http://127.0.0.1:8795", out: tests/fixtures/import/ap/pm/pdfs }
+        response: { exitCode: 0 }
+      pmReviewNotYet:
+        request: { exam: ap, part: pm, exams: [2025r07h], origin: "http://127.0.0.1:8795", out: tests/fixtures/import/ap/pm/pdfs_review_not_yet }
+        response: { exitCode: 0 }
+      fePm:
+        request: { exam: fe, part: pm, recent: 1, origin: "http://127.0.0.1:8795", out: tests/fixtures/import/fe/pm/pdfs }
+        error: INVALID_INPUT
 
   renderPages:
     transport: local-store
@@ -92,8 +104,9 @@ operations:
       properties:
         exam: { type: string, minLength: 1, description: 回の ID }
         data: { type: string, minLength: 1, description: 学びの置き場 }
-        pdfDir: { type: string, minLength: 1, description: 問題冊子の PDF の置き場（--pdf-dir）。省略すると学びの置き場の下の pdfs。この置き場の親の置き場の名前を試験のコード（ip・ap・fe）として、問題冊子のファイル名を決める }
-        out: { type: string, minLength: 1 }
+        part: { type: string, enum: [am, pm], description: 時間区分（--part）。省略すると am。pm は午後の問題冊子 <回>_<学びの置き場の名前>_pm_qs.pdf を読む }
+        pdfDir: { type: string, minLength: 1, description: 問題冊子の PDF の置き場（--pdf-dir）。省略すると学びの置き場の下の pdfs（part が pm なら pm/pdfs）。part が am なら、この置き場の親の置き場の名前を試験のコード（ip・ap・fe）として、問題冊子のファイル名を決める }
+        out: { type: string, minLength: 1, description: 省略すると学びの置き場の下の pages（part が pm なら pm/pages） }
         dpi: { type: integer, minimum: 1 }
     response:
       type: object
@@ -104,6 +117,9 @@ operations:
     examples:
       ok:
         request: { exam: 2024r06, data: tests/fixtures/import/ip, out: tests/fixtures/import/ip/pages }
+        response: { exitCode: 0 }
+      pm:
+        request: { exam: 2025r07a, data: tests/fixtures/import/ap, part: pm, out: tests/fixtures/import/ap/pm/pages }
         response: { exitCode: 0 }
 
   mergeQuestions:

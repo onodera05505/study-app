@@ -1,0 +1,136 @@
+# UC-045 の境界契約。境界の形だけを持つ（振る舞いと規則の正本は ./UC.md と REQ-716〜723）
+# 午後の分野の一覧の本人の数（scoredCaseCount・goodRate）と事例の済みの印（scored）の振る舞いは UC-047 の REQ-744・745 が持つ（同じ経路なので形はここ。ADR-0001 決め 1）
+# 読み方の決まりは ../../../adr/ADR-0001-boundary-reading.md、共有語彙は ../../../_shared/components.yaml
+x-uc: UC-045
+x-status: fixed
+x-spec: ./UC.md
+x-updated: 2026-12-20
+
+operations:
+  listPmFields:
+    transport: http
+    direction: inbound
+    owned: true
+    auth: bearer
+    summary: 午後の分野を登録簿の並びで、必須の印・事例の数・本人の午後の進み具合とともに返す
+    wire: { method: GET, path: /api/pm/fields, success: 200 }
+    response:
+      type: object
+      required: [fields]
+      properties:
+        fields:
+          type: array
+          items:
+            type: object
+            required: [code, name, required, caseCount, scoredCaseCount, goodRate]
+            properties:
+              code: { $ref: "../../../_shared/components.yaml#/schemas/PmFieldCode" }
+              name: { type: string, minLength: 1 }
+              required: { type: boolean, description: 必須の分野か }
+              caseCount: { type: integer, minimum: 0 }
+              scoredCaseCount: { type: integer, minimum: 0, description: 本人が自己採点を終えた取り組みを持つ事例の数 }
+              goodRate: { type: [number, "null"], minimum: 0, maximum: 1, description: ○ の割合。自己採点を終えた事例が無ければ null }
+    errors:
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
+      - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+    examples:
+      ok:
+        response:
+          fields:
+            - { code: security, name: 情報セキュリティ, required: true, caseCount: 3, scoredCaseCount: 1, goodRate: 0.5 }
+            - { code: strategy, name: 経営戦略, required: false, caseCount: 0, scoredCaseCount: 0, goodRate: null }
+      noPmSection:
+        request: { learning: ip }
+        error: NOT_FOUND
+      noPmSectionBeforeUnauthenticated:
+        request: { learning: ip, authorization: "" }
+        error: NOT_FOUND
+      unauthenticated:
+        request: { authorization: "" }
+        error: UNAUTHENTICATED
+
+  readPmFieldGuide:
+    transport: http
+    direction: inbound
+    owned: true
+    auth: bearer
+    summary: 午後の分野 1 つの解き方の教材と、その分野の事例の一覧（実施の時期の新しい順・出典つき・本人の済みの印）を返す
+    wire: { method: GET, path: "/api/pm/fields/{code}", success: 200 }
+    request:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, description: 経路の分野のコード }
+    response:
+      type: object
+      required: [field, guide, cases]
+      properties:
+        field:
+          type: object
+          required: [code, name, required]
+          properties:
+            code: { $ref: "../../../_shared/components.yaml#/schemas/PmFieldCode" }
+            name: { type: string, minLength: 1 }
+            required: { type: boolean }
+        guide:
+          description: 解き方の教材。まだ投入されていなければ null
+          anyOf:
+            - type: object
+              required: [overview, body]
+              properties:
+                overview: { type: string, minLength: 1 }
+                body: { type: string, minLength: 1, description: 記法で書いた本文 }
+            - { type: "null" }
+        cases:
+          type: array
+          description: 事例がまだ無ければ空の配列
+          items:
+            type: object
+            required: [id, exam, examLabel, number, title, citation, modified, scored]
+            properties:
+              id: { $ref: "../../../_shared/components.yaml#/schemas/PmCaseId" }
+              exam: { $ref: "../../../_shared/components.yaml#/schemas/ExamId" }
+              examLabel: { type: string, minLength: 1 }
+              number: { type: integer, minimum: 1, maximum: 11 }
+              title: { type: string, minLength: 1 }
+              citation: { type: string, minLength: 1 }
+              modified: { type: boolean }
+              scored: { type: boolean, description: 本人が自己採点を終えた取り組みを持つか }
+    errors:
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
+      - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 登録簿の午後の分野にそのコードが無い, wire: { status: 404 } }
+    examples:
+      ok:
+        request: { code: security }
+        response:
+          field: { code: security, name: 情報セキュリティ, required: true }
+          guide: { overview: 情報セキュリティの事例は、攻撃の筋道と対策の対応を本文から拾う問題です。, body: "## 読み方\n\n設問を先に読み、〔〕の見出しごとに本文を読む。" }
+          cases:
+            - { id: 2025r07a-pm01, exam: 2025r07a, examLabel: 令和7年度 秋期, number: 1, title: Web アプリケーションのセキュリティ対策, citation: 令和7年度 秋期 応用情報技術者試験 午後 問1, modified: false, scored: true }
+            - { id: 2025r07h-pm01, exam: 2025r07h, examLabel: 令和7年度 春期, number: 1, title: マルウェア感染への対応, citation: 令和7年度 春期 応用情報技術者試験 午後 問1, modified: true, scored: false }
+      okNoGuide:
+        request: { code: network }
+        response:
+          field: { code: network, name: ネットワーク, required: false }
+          guide: null
+          cases:
+            - { id: 2025r07a-pm05, exam: 2025r07a, examLabel: 令和7年度 秋期, number: 5, title: 社内ネットワークの再構築, citation: 令和7年度 秋期 応用情報技術者試験 午後 問5, modified: false, scored: false }
+      okNoCases:
+        request: { code: strategy }
+        response:
+          field: { code: strategy, name: 経営戦略, required: false }
+          guide: null
+          cases: []
+      noPmSection:
+        request: { learning: ip, code: security }
+        error: NOT_FOUND
+      unauthenticated:
+        request: { authorization: "", code: security }
+        error: UNAUTHENTICATED
+      unknownField:
+        request: { code: no_such_field }
+        error: NOT_FOUND
+      unauthenticatedBeforeUnknownField:
+        request: { authorization: "", code: no_such_field }
+        error: UNAUTHENTICATED

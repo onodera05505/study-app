@@ -1,0 +1,64 @@
+{
+ "exam": "2025r07a",
+ "cases": [
+  {
+   "number": 2,
+   "field": "strategy",
+   "title": "事業の拡大の戦略（別の担当の読み取り）",
+   "body": "〔現状〕\nA 社は新しい市場に出る。",
+   "figures": [],
+   "items": [
+    {
+     "key": "1",
+     "label": "設問1",
+     "prompt": "投資の考え方を 40 字以内で答えよ。",
+     "answer_form": "text",
+     "char_limit": 40
+    }
+   ],
+   "modified": false
+  },
+  {
+   "number": 3,
+   "field": "security",
+   "title": "ログの監視",
+   "body": "〔監視の仕組み〕\nログの流れを図1 に示す。",
+   "figures": [
+    {
+     "id": "fig1",
+     "label": "図1",
+     "page": 5,
+     "box": {
+      "x0": 0,
+      "y0": 0,
+      "x1": 0.5,
+      "y1": 0.5
+     },
+     "description": "ログの流れ"
+    }
+   ],
+   "items": [
+    {
+     "key": "1",
+     "label": "設問1",
+     "children": [
+      {
+       "key": "1",
+       "label": "(1)",
+       "prompt": "1 日に集まるログの件数を答えよ。",
+       "answer_form": "number"
+      },
+      {
+       "key": "2",
+       "label": "(2)",
+       "prompt": "処理を速くする方法を 20 字以内で答えよ。",
+       "answer_form": "text",
+       "char_limit": 20
+      }
+     ]
+    }
+   ],
+   "modified": false
+  }
+ ]
+}

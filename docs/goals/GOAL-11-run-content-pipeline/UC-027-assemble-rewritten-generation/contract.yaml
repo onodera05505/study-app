@@ -6,7 +6,7 @@
 x-uc: UC-027
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-11-19
+x-updated: 2026-12-20
 
 schemas:
   GenerationCounts:
@@ -47,11 +47,14 @@ operations:
         output: { type: string, minLength: 1, description: 書き出した投入のパス }
         topicsByGeneration: { $ref: "#/schemas/GenerationCounts" }
         units: { type: integer, minimum: 0, description: 投入に含めた単元の構成の数 }
+        pmCases: { type: integer, minimum: 0, description: 投入に含めた午後の事例の数。午後の区分を持たない学びは 0 }
     errors:
       - code: INVALID_INPUT
         when: 登録簿に無い学び
       - code: CONFLICT
         when: 単元の構成が単元の構成の門の止める理由に当たる
+      - code: CONFLICT
+        when: 午後の区分を持つ学びで、午後の事例・解答例・午後の解説・解き方の教材が午後の教材の門の止める理由に当たる
     examples:
       ok:
         request: { data: data/ip }
@@ -197,7 +200,7 @@ operations:
         data: { type: string, pattern: "^data/[a-z]+$", description: 学びの置き場。末尾が登録簿の学びの key }
         sql: { type: string, minLength: 1, description: 検査する投入。省略すると学びの置き場の seed.sql }
         figures: { type: string, minLength: 1, description: 過去問の図の画像の置き場。省略すると public/figures の下の、学びの key と同じ名前のディレクトリ }
-        public: { type: string, minLength: 1, description: 教材の図の画像の配信の置き場。省略すると public }
+        public: { type: string, minLength: 1, description: 教材の図と午後の図表の画像の配信の置き場。省略すると public。午後の図表は public/figures/<学びの key>/pm の下 }
     response:
       type: object
       required: [exitCode]
@@ -244,7 +247,7 @@ operations:
       type: object
       required: [exitCode]
       properties:
-        exitCode: { type: integer, enum: [0, 1], description: 1 は食い違いが 1 件以上。単元の構成を持つ表は、投入がその表を書くときだけ行の数を一致で見る }
+        exitCode: { type: integer, enum: [0, 1], description: 1 は食い違いが 1 件以上。単元の構成を持つ表は、投入がその表を書くときだけ行の数を一致で見る。午後の表は、投入がその表を書くときだけ DB の行の数が投入の行の数を下回らないかを見る }
     errors:
       - code: INVALID_INPUT
         when: 登録簿に無い学び

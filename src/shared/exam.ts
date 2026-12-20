@@ -23,7 +23,12 @@ export type ExamConfig = {
   roadmap: boolean
   words: { question: string; questions: string; mock: string; nextUp: string }
   roadmapSpec?: RoadmapSpec
+  pm?: PmSection
 }
+
+export type PmField = { code: string; name: string; required: boolean }
+
+export type PmSection = { examName: string; fields: PmField[] }
 
 export type RoadmapTier = { level: number; label: string }
 
@@ -75,6 +80,7 @@ export const EXAMS: Record<string, ExamConfig> = Object.fromEntries(
         key: k, brand: r.brand, title: r.title, kind: r.kind, mockSize: r.mockSize, mockMinutes: r.mockMinutes, practiceSize: r.practiceSize,
         fieldThreshold: r.fieldThreshold, passRule: r.passRule, fieldRatio: r.fieldRatio, fields: r.fields,
         roadmap: r.roadmap, words: r.words, roadmapSpec: (v as { roadmapSpec?: RoadmapSpec }).roadmapSpec,
+        pm: (v as { pm?: PmSection }).pm,
       } satisfies ExamConfig]
     }),
 )

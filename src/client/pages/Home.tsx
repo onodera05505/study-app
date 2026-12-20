@@ -5,6 +5,7 @@ import { api, getLastTopic } from '../lib/api'
 import type { LastTopic } from '../lib/api'
 import { RESUME_LINK_STATE } from '../lib/resume'
 import { KIND_LABEL } from '../lib/labels'
+import { hasPmSection } from '../lib/pmApi'
 
 type Me = {
   user: { name: string }
@@ -186,6 +187,12 @@ export function Home() {
       {last && (
         <Link to="/topics" className="btn btn-block go-study">
           単元の一覧から選ぶ
+        </Link>
+      )}
+
+      {hasPmSection() && (
+        <Link to="/pm" className="btn btn-block go-study pm-entry">
+          午後の分野から事例に答える
         </Link>
       )}
 
