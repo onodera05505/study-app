@@ -210,7 +210,7 @@ function PointsOf({
             data-testid="recordPmSelfScores.scores.pointsChecked"
           />
           <span>
-            <Inline text={p.text} />
+            <Inline text={p.text} code />
           </span>
         </label>
       ))}
@@ -259,14 +259,14 @@ function RevealOf({
                   {e.whereToRead.map((w) => ('heading' in w ? `〔${w.heading}〕` : w.figure)).join('・')}
                 </p>
               )}
-              <Markdown source={e.reasoning} />
+              <Markdown source={e.reasoning} code />
               {e.pitfalls.length > 0 && (
                 <>
                   <h5>ありがちな誤り</h5>
                   <ul className="pm-pitfalls">
                     {e.pitfalls.map((p, i) => (
                       <li key={i}>
-                        <Markdown source={p} />
+                        <Markdown source={p} code />
                       </li>
                     ))}
                   </ul>
@@ -396,11 +396,11 @@ export function PmCaseReview({ review }: { review: PmReveal['caseReview'] }) {
     <section className="pm-case-review" aria-label="出題趣旨と採点講評の要約">
       <h2>出題趣旨と採点講評の要約</h2>
       <h3>出題趣旨（要約）</h3>
-      <Markdown source={review.intent} />
+      <Markdown source={review.intent} code />
       {review.review !== null && (
         <>
           <h3>採点講評（要約）</h3>
-          <Markdown source={review.review} />
+          <Markdown source={review.review} code />
         </>
       )}
       <p className="citation">出典：{review.source}</p>

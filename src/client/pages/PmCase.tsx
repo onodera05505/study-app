@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BackLink } from '../components/BackLink'
 import { PmBody, PmCitation } from '../components/PmCaseBody'
@@ -8,25 +8,60 @@ import { isNotFound, readPmCase, startPmAttempt, type PmAttempt, type PmCase as 
 
 type View = 'body' | 'items'
 
-function useBelowHeader() {
+const TWO_COLUMNS = '(min-width: 1024px)'
+const PANE_GAP_PX = 8
+
+function isTwoColumns(): boolean {
+  return window.matchMedia?.(TWO_COLUMNS).matches ?? false
+}
+
+function paneMaxHeight(pane: HTMLElement, split: HTMLElement, headerBottom: number): number {
+  const top = Math.max(pane.getBoundingClientRect().top, headerBottom + PANE_GAP_PX)
+  const bottom = Math.min(window.innerHeight - PANE_GAP_PX, split.getBoundingClientRect().bottom)
+  return Math.max(0, Math.floor(bottom - top))
+}
+
+function useFitPanes(panes: RefObject<HTMLDivElement | null>[]) {
   const ref = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     const el = ref.current!
     const header = document.querySelector<HTMLElement>('.header')
+    const query = window.matchMedia?.(TWO_COLUMNS)
     const place = () => {
-      el.style.setProperty('--pm-top', `${Math.max(0, Math.round(header?.getBoundingClientRect().bottom ?? 0))}px`)
+      const headerBottom = Math.max(0, Math.round(header?.getBoundingClientRect().bottom ?? 0))
+      el.style.setProperty('--pm-top', `${headerBottom}px`)
       el.style.setProperty('--pm-header-h', `${header?.offsetHeight ?? 0}px`)
+      const two = isTwoColumns()
+      const fit = () => {
+        let changed = false
+        for (const pane of panes) {
+          const node = pane.current
+          if (!node) continue
+          const next = two ? `${paneMaxHeight(node, el, headerBottom)}px` : ''
+          if (node.style.maxHeight === next) continue
+          node.style.maxHeight = next
+          changed = true
+        }
+        return changed
+      }
+      let pass = 0
+      while (pass < 3 && fit()) pass++
     }
     place()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    if (header) observer?.observe(header)
     window.addEventListener('scroll', place, { passive: true })
     window.addEventListener('resize', place)
     header?.addEventListener('transitionend', place)
+    query?.addEventListener?.('change', place)
     return () => {
+      observer?.disconnect()
       window.removeEventListener('scroll', place)
       window.removeEventListener('resize', place)
       header?.removeEventListener('transitionend', place)
+      query?.removeEventListener?.('change', place)
     }
-  }, [])
+  }, [panes])
   return ref
 }
 
@@ -44,10 +79,11 @@ function PmCaseTabs({ view, onView }: { view: View; onView: (v: View) => void })
 }
 
 export function PmSplit({ body, items }: { body: ReactNode; items: ReactNode }) {
-  const ref = useBelowHeader()
   const [view, setView] = useState<View>('body')
   const bodyRef = useRef<HTMLDivElement | null>(null)
   const itemsRef = useRef<HTMLDivElement | null>(null)
+  const panes = useMemo(() => [bodyRef, itemsRef], [])
+  const ref = useFitPanes(panes)
 
   function jump(v: View) {
     setView(v)
@@ -57,10 +93,10 @@ export function PmSplit({ body, items }: { body: ReactNode; items: ReactNode }) 
   return (
     <div ref={ref} className="pm-split">
       <PmCaseTabs view={view} onView={jump} />
-      <div ref={bodyRef} className="pm-pane pm-pane-body">
+      <div ref={bodyRef} className="pm-pane pm-pane-body" role="region" aria-label="本文">
         {body}
       </div>
-      <div ref={itemsRef} className="pm-pane pm-pane-items">
+      <div ref={itemsRef} className="pm-pane pm-pane-items" role="region" aria-label="設問">
         {items}
       </div>
     </div>

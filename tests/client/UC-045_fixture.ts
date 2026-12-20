@@ -375,3 +375,22 @@ export function expectNotationRendered(host: HTMLElement, n: Notation, where: st
   expect(text, `${where}: 表の記号 | が文字のまま出ている`).not.toContain(`| ${n.cells[0]}`)
   expect(text, `${where}: 表の区切り行が文字のまま出ている`).not.toMatch(/\|\s*-{3,}\s*\|/)
 }
+
+const MONOSPACE = 'code, kbd, samp, tt'
+
+export function monospaced(host: HTMLElement, word: string): boolean {
+  return [...host.querySelectorAll<HTMLElement>('*')].some((el) => {
+    if (squash(el.textContent) !== word) return false
+    if (el.matches(MONOSPACE) || el.closest(MONOSPACE)) return true
+    const family = el.ownerDocument.defaultView?.getComputedStyle(el).fontFamily ?? ''
+    return /monospace/i.test(family) || /monospace/i.test(el.style.fontFamily)
+  })
+}
+
+export function expectInlineCode(host: HTMLElement, word: string, where: string) {
+  const raw = host.textContent ?? ''
+  expect(squash(raw), `${where}: 行内のコード「${word}」が画面に無い`).toContain(word)
+  expect(raw, `${where}: 逆引用符が文字のまま出ている`).not.toContain(`\`${word}\``)
+  expect(raw, `${where}: 逆引用符が文字のまま出ている`).not.toContain('`')
+  expect(monospaced(host, word), `${where}: 行内のコード「${word}」が等幅の語として示されていない`).toBe(true)
+}

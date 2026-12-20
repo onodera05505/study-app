@@ -37,9 +37,56 @@ const LABEL_PARTS = /^(.*?)([0-9０-９]*)$/
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-function mentions(text: string, label: string): boolean {
+const SPACE = '[ 　]*'
+const DIGITS = '([0-9０-９]+)'
+const RANGE_SEPARATOR = '[〜～]'
+
+const toNumber = (digits: string) =>
+  Number(digits.replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0)))
+
+function labelParts(label: string): { head: string; number: number | null } {
   const [, head, digits] = LABEL_PARTS.exec(label)!
-  return new RegExp(`${escapeRegExp(head)}[ \u3000]*${digits}(?![0-9０-９])`).test(text)
+  return { head, number: digits ? toNumber(digits) : null }
+}
+
+function mentionsSingly(text: string, label: string): boolean {
+  const [, head, digits] = LABEL_PARTS.exec(label)!
+  return new RegExp(`${escapeRegExp(head)}${SPACE}${digits}(?![0-9０-９])`).test(text)
+}
+
+function mentionsInRange(text: string, label: string): boolean {
+  const { head, number } = labelParts(label)
+  if (number === null || !head) return false
+  const h = escapeRegExp(head)
+  const range = new RegExp(
+    `${h}${SPACE}${DIGITS}${SPACE}${RANGE_SEPARATOR}${SPACE}(?:${h}${SPACE})?${DIGITS}(?![0-9０-９])`,
+    'g',
+  )
+  for (const mo of text.matchAll(range)) {
+    const from = toNumber(mo[1])
+    const to = toNumber(mo[2])
+    if (Math.min(from, to) <= number && number <= Math.max(from, to)) return true
+  }
+  return false
+}
+
+function mentions(text: string, label: string): boolean {
+  return mentionsSingly(text, label) || mentionsInRange(text, label)
+}
+
+function inNumberOrder(figures: PmCaseFigure[]): PmCaseFigure[] {
+  const out = [...figures]
+  const heads = new Set(figures.map((f) => labelParts(f.label).head))
+  for (const head of heads) {
+    const slots = out.flatMap((f, i) => (labelParts(f.label).head === head ? [i] : []))
+    const sorted = slots
+      .map((i) => out[i])
+      .sort((a, b) => (labelParts(a.label).number ?? 0) - (labelParts(b.label).number ?? 0))
+    slots.forEach((slot, k) => {
+      out[slot] = sorted[k]
+    })
+  }
+  return out
 }
 
 function placeFigures(
@@ -62,6 +109,7 @@ function placeFigures(
     list.push(f)
     after.set(hit.key, list)
   }
+  for (const [key, list] of after) after.set(key, inNumberOrder(list))
   return { after, rest }
 }
 

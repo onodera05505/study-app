@@ -1428,6 +1428,14 @@ h1.has-subtitle { margin-bottom: 0.15rem; }
   margin-bottom: 0.6rem;
 }
 .pm-tabs .btn { flex: 1; }
+.md code,
+.pm-point code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 0 0.25em;
+  border-radius: 4px;
+  background: var(--border);
+}
 .pm-pane { scroll-margin-top: calc(var(--pm-header-h, 3.5rem) + 4.5rem); }
 @media (min-width: 1024px) {
   .pm-split {
@@ -1435,14 +1443,13 @@ h1.has-subtitle { margin-bottom: 0.15rem; }
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1.5rem;
     align-items: start;
+    min-height: 100vh;
     margin-inline: calc(50% - min(45rem, 50vw - 1.5rem));
   }
   .pm-split > .pm-tabs { display: none; }
   .pm-split > .pm-pane {
     position: sticky;
     top: calc(var(--pm-top, 0px) + 0.5rem);
-    max-height: calc(100vh - var(--pm-top, 0px) - 1rem);
-    max-height: calc(100dvh - var(--pm-top, 0px) - 1rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-right: 0.5rem;
