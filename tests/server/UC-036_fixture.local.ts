@@ -137,6 +137,7 @@ function operatorEnv(): NodeJS.ProcessEnv {
 const childEnv = (extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
   ...operatorEnv(),
   WRANGLER_SEND_METRICS: 'false',
+  WRANGLER_HIDE_BANNER: 'true',
   NO_UPDATE_NOTIFIER: '1',
   ...extra,
 })
