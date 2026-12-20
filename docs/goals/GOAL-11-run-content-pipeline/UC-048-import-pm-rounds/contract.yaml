@@ -1,4 +1,4 @@
-# UC-048 の境界: 作り手が手元で呼ぶ、午後の回を取り込む道具の入口 4 つと、担当が書くか道具が書き出す午後のファイルのうちこの UC だけが使う形（schemas）。振る舞いは ./UC.md の要件が持つ。
+# UC-048 の境界: 作り手が手元で呼ぶ、午後の回を取り込む道具の入口 5 つと、担当が書くか道具が書き出す午後のファイルのうちこの UC だけが使う形（schemas）。振る舞いは ./UC.md の要件が持つ。
 # 読み方は ../../../adr/ADR-0008-local-tool-boundary.md（手元の道具の境界を local-store で読む）と ../../../adr/ADR-0014-entries-from-apps-and-tools.md（入口の名前）。
 # request の各欄は同じ名前の引数（回の ID は第 1 引数。extractedDir は --extracted-dir のように、大文字の前に - を入れた小文字）。response の exitCode はプロセスの終了コード。errors に当たって止まるときは標準出力に ToolError を 1 つ出す（ADR-0012）。
 # 午後の置き場は学びの置き場の下の pm。ファイルの置き場所: 午後の読み取りの結果 pm/extracted/<回>_pm<NN>-<MM>.json（PmExtracted）、事例 pm/cases/<回>_pm<NN>.json（PmCase）、解答例 pm/answers/<回>.json（PmAnswerExamples）、出題趣旨と採点講評の要約 pm/reviews/<回>.json（PmReviews）、午後の解説 pm/explanations/<事例の ID>.json（PmExplanations）、解き方の教材 pm/guides/<分野のコード>.json（PmGuide）、午後の解説の束 pm/explanation_bundles/<事例の ID>.json、解き方の教材の束 pm/guide_bundles/<分野のコード>.json。事例の図表の画像は public/figures/<学び>/pm/<事例の ID>-<事例の図表の ID>.png。
@@ -7,7 +7,7 @@
 x-uc: UC-048
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-12-20
+x-updated: 2026-12-21
 
 schemas:
   ToolError:
@@ -206,6 +206,41 @@ operations:
         error: NOT_FOUND
       caseUnreadable:
         request: { exam: 2023r05a, data: tests/fixtures/import/ap, out: tests/fixtures/import/public/figures/ap/pm }
+        error: INVALID_INPUT
+
+  compactPmFigures:
+    transport: local-store
+    direction: inbound
+    owned: true
+    auth: none
+    summary: 既に切り出した事例の図表の画像を、切り出しをやり直さずに色の数を絞って書き直す
+    request:
+      type: object
+      additionalProperties: false
+      properties:
+        data: { type: string, minLength: 1, description: 学びの置き場。省略すると data/ap }
+        dir: { type: string, minLength: 1, description: 画像の置き場。省略すると public/figures/<学びの置き場の名前>/pm }
+    response:
+      type: object
+      required: [exitCode, compacted, kept]
+      properties:
+        exitCode: { type: integer, const: 0 }
+        compacted: { type: integer, minimum: 0, description: 色の数を絞って書き直した画像の数 }
+        kept: { type: integer, minimum: 0, description: 元のまま残した画像の数 }
+    errors:
+      - code: NOT_FOUND
+        when: 画像の置き場が無いか、置き場に PNG の画像が無い
+      - code: INVALID_INPUT
+        when: 画像として読めない PNG がある
+    examples:
+      ok:
+        request: { data: tests/fixtures/import/ap, dir: tests/fixtures/import/public/figures/ap/pm_compact }
+        response: { exitCode: 0 }
+      dirMissing:
+        request: { data: tests/fixtures/import/ap, dir: tests/fixtures/import/public/figures/ap/pm_missing }
+        error: NOT_FOUND
+      imageUnreadable:
+        request: { data: tests/fixtures/import/ap, dir: tests/fixtures/import/public/figures/ap/pm_unreadable }
         error: INVALID_INPUT
 
   buildPmBundles:

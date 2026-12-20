@@ -7,6 +7,7 @@
 読む物は `<data>/pm/cases/<回>_pm<NN>.json` と `<pdf-dir>/<回>_<data の名前>_pm_qs.pdf`、
 書き出す物は `<out>/<事例の ID>-<事例の図表の ID>.png`（既定の out は public/figures/<data の名前>/pm）。
 切り出す範囲（box）を持つ事例の図表だけを画像にし、文字の表だけを持つ物は画像にしない。
+書き出す画像には軽くする道具（compact_pm_figures.py）と同じ色の数の絞り方を当てる。
 成功すると標準出力に書き出した画像の名前の JSON を 1 つ出す。
 断るときは標準出力に断りの形を 1 行出し、終了の状態 1 で終え、何も書き出さない。
 """
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 from tool_refusal import CODE, Refused, tool_error_line
 from merge_pm_cases import case_files, read_cases
+from compact_pm_figures import compacted
 
 try:
     import fitz
@@ -77,7 +79,7 @@ def main() -> int:
         r = page.rect
         clip = fitz.Rect(r.width * x0, r.height * y0, r.width * x1, r.height * y1)
         dest = out / f"{name}.png"
-        page.get_pixmap(clip=clip, dpi=args.dpi).save(dest)
+        dest.write_bytes(compacted(page.get_pixmap(clip=clip, dpi=args.dpi).tobytes("png")))
         written.append(dest.name)
         print(f"  {dest}", file=sys.stderr)
     print(json.dumps({"figures": written}, ensure_ascii=False))

@@ -1,7 +1,8 @@
-import { basename } from 'node:path'
-import { removeTemps, shadow41, type Run, type Shadow41 } from '../../../tests/server/UC-041_fixture.local'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { removeTemps, ROOT, shadow41, type Run, type Shadow41 } from '../../../tests/server/UC-041_fixture.local'
 import {
-  answerPdf, bookletPdf, casesOf, fixture, noTextPdf, placeBundleInputs, placeCases, placeDir, type AnswerRows,
+  answerPdf, bookletPdf, casesOf, compactCounts, fixture, noTextPdf, placeBundleInputs, placeCases, placeDir, type AnswerRows,
 } from '../../../tests/server/UC-048_fixture.local'
 import { defineHandler, Unanswerable, type Answer, type ExampleLine, type Operation } from '../kit/protocol'
 import { toolAnswer } from '../kit/tool'
@@ -61,6 +62,18 @@ const PLANS: Record<string, Plan> = {
       for (const exam of [EXAM, '2023r05a']) bookletPdf(s.path(`${data}/pm/pdfs/${exam}_${basename(data)}_pm_qs.pdf`), 5)
       s.write(`${data}/pm/cases/2023r05a_pm01.json`, '{ 読めない')
     },
+  },
+  compactPmFigures: {
+    script: 'compact_pm_figures.py',
+    positional: [],
+    cases: ['ok', 'dirMissing', 'imageUnreadable'],
+    prepare: (s, req) => {
+      const dir = str(req, 'dir', `public/figures/${basename(dataOf(req))}/pm`)
+      const from = join(ROOT, dir)
+      if (!existsSync(from)) return
+      for (const f of readdirSync(from).sort()) s.write(`${dir}/${f}`, readFileSync(join(from, f)))
+    },
+    response: (_s, _req, run) => compactCounts(run.stdout) ?? {},
   },
   buildPmBundles: {
     script: 'build_pm_bundles.py',
