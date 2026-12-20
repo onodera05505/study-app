@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 T = ROOT / "src/shared/targets.json"; P = ROOT / "scripts/pages_projects.json"; W = ROOT / "wrangler.jsonc"
 
 EXAM_FIELDS = ["ストラテジ系", "マネジメント系", "テクノロジ系"]
-EXAM_WORDS = {"question": "過去問", "questions": "過去問", "mock": "過去問実践", "nextUp": "頻出なのにまだ理解できていない論点"}
+EXAM_WORDS = {"question": "過去問", "questions": "過去問", "mock": "過去問実践", "nextUp": "学ぶ順で、まだ理解できていない論点"}
 
 def load(p): return json.loads(p.read_text(encoding="utf-8"))
 def save(p, d): p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

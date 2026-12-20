@@ -14,7 +14,7 @@ import type { FrequencyTier, StatusSource, StatusValue, TopicLink } from '../lib
 import { isFromResumeLink, type ResumeGoneState } from '../lib/resume'
 import { formatChoice } from '../lib/choice'
 import { TierBadge } from '../components/TierBadge'
-import { FrequencyMark, StatusChoice, TopicUnderstanding } from '../components/StatusBadge'
+import { FrequencyMark, StatusChoice, SYLLABUS_TOPIC, SyllabusTopicMark, TopicUnderstanding } from '../components/StatusBadge'
 
 type Detail = {
   topic: {
@@ -187,7 +187,7 @@ export function TopicDetail() {
         </p>
       )}
       {!exam.roadmap && t.questionCount === 0 && (
-        <p className="lead">過去問ではまだ出題されていない範囲を学ぶ、シラバスを補う論点です。</p>
+        <p className="lead">過去問ではまだ出題されていない範囲を学ぶ、{SYLLABUS_TOPIC}です。</p>
       )}
       {!exam.roadmap && t.questionCount > 0 && (
         <p className="lead">
@@ -334,16 +334,20 @@ export function TopicDetail() {
           <Link to={`/topics/${data.nextTopic.id}`} className="next-move-link">
             <span className="next-move-label">次に学ぶ</span>
             <span className="next-move-term">{data.nextTopic.term}</span>
-            <span className="freq">
-              <b>{data.nextTopic.questionCount}</b>
-              <small>回</small>
-              <FrequencyMark tier={data.nextTopic.frequencyTier} />
-            </span>
+            {data.nextTopic.questionCount === 0 ? (
+              <SyllabusTopicMark />
+            ) : (
+              <span className="freq">
+                <b>{data.nextTopic.questionCount}</b>
+                <small>回</small>
+                <FrequencyMark tier={data.nextTopic.frequencyTier} />
+              </span>
+            )}
             <span className="next-move-arrow">→</span>
           </Link>
         ) : (
           <div className="next-move-done">
-            頻出の論点はひととおり学べました。
+            論点はひととおり学べました。
             <Link to="/topics">単元の一覧へ</Link>
           </div>
         )}
