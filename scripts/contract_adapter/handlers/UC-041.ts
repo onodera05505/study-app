@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import {
-  A, LOCAL_NO_PROXY, ROOT, apAnswerPdf, apSite, extractedQ, ipAnswerPdf, ipSite, localDistributor, makePdf, removeTemps, shadow41, type Run, type Shadow41, type Site,
+  A, LOCAL_NO_PROXY, ROOT, apAnswerPdf, apPmSite, apSite, extractedQ, ipAnswerPdf, ipSite, localDistributor, makePdf, removeTemps, shadow41, type Run, type Shadow41, type Site,
 } from '../../../tests/server/UC-041_fixture.local'
 import { defineHandler, Unanswerable, type Answer, type ExampleLine, type Operation } from '../kit/protocol'
 import { toolAnswer } from '../kit/tool'
@@ -34,6 +34,12 @@ const PLANS: Record<string, Plan> = {
     script: 'render_pages.py',
     positional: ['exam'],
     prepare: (s, req) => makePdf(s.path(`${str(req, 'data', 'data/ip')}/pdfs/${str(req, 'exam', '2024r06')}_ip_qs.pdf`), [['問1'], ['問2'], ['問3']]),
+    cases: {
+      pm: (s, req) => {
+        const data = str(req, 'data', 'data/ap')
+        makePdf(s.path(`${data}/pm/pdfs/${str(req, 'exam', '2025r07a')}_${basename(data)}_pm_qs.pdf`), [['午後 1'], ['午後 2'], ['午後 3']])
+      },
+    },
   },
   mergeQuestions: {
     script: 'merge_questions.py',
@@ -129,8 +135,9 @@ function operation(name: string): Operation {
     }
   }
 }
-const fetching = (script: string, site: () => Site): Operation => async (line: ExampleLine) => {
-  if (line.case !== 'ok') throw new Unanswerable(`UC-041 ${line.operation} の例 ${line.case} の前提を知らない`)
+const fetching = (script: string, sites: Record<string, () => Site>): Operation => async (line: ExampleLine) => {
+  const site = sites[line.case]
+  if (!site) throw new Unanswerable(`UC-041 ${line.operation} の例 ${line.case} の前提を知らない`)
   const origin = new URL(str(line.request, 'origin', ''))
   if (origin.hostname !== '127.0.0.1') throw new Unanswerable(`UC-041 ${line.operation}.ok: 手元でない取りに行く先には回さない（${origin.hostname}）`)
   const distributor = await localDistributor(site(), Number(origin.port))
@@ -148,7 +155,12 @@ export default defineHandler({
   ownProcess: true,
   operations: {
     ...Object.fromEntries(Object.keys(PLANS).map((name) => [name, operation(name)])),
-    fetchPdfs: fetching('fetch_pdfs.py', () => ipSite(['2024r06'])),
-    fetchPdfsAp: fetching('fetch_pdfs_ap.py', () => apSite({ '2024r06': ['2024r06h'] })),
+    fetchPdfs: fetching('fetch_pdfs.py', { ok: () => ipSite(['2024r06']) }),
+    fetchPdfsAp: fetching('fetch_pdfs_ap.py', {
+      ok: () => apSite({ '2024r06': ['2024r06h'] }),
+      pm: () => apPmSite({ '2025r07': ['2025r07a', '2025r07h'] }),
+      pmReviewNotYet: () => apPmSite({ '2025r07': ['2025r07a', '2025r07h'] }, 'ap', ['2025r07h']),
+      fePm: () => apPmSite({ '2025r07': ['2025r07a'] }, 'fe'),
+    }),
   },
 })

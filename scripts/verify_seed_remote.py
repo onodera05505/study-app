@@ -20,6 +20,7 @@
   投入のたびに作り直す表（topics / topic_questions / glossary）は一致、
   UPSERT だけの表（syllabus_items / past_questions / question_explanations）は DB ≧ seed
   単元の構成の表（unit_plans / unit_groups / unit_group_topics / topic_prerequisites）は、seed が書き直すときだけ一致
+  午後の表（pm_cases ほか）は、seed が午後の表を書くときだけ DB ≧ seed（無くなった事例の行は DB に残る）
 - **代表値** — seed の先頭の論点（id と term）と先頭の過去問（id と年度ラベル）が
   DB でも同じ値か。表の取り違え（ip の DB に ap の seed）はこれで止まる
 - **年度ラベルの素通し** — `exam_label` が `2022r04h` のような内部コードのまま残っている行が 0 か
@@ -54,6 +55,7 @@ TABLES = {
 
 UNIT_PLAN_TABLES = ("unit_plans", "unit_groups", "unit_group_topics", "topic_prerequisites")
 REWRITES_UNIT_PLANS = re.compile(r"^DELETE FROM unit_plans;", re.M)
+PM_TABLES = ("pm_cases", "pm_items", "pm_case_figures", "pm_case_reviews", "pm_explanations", "pm_item_topics", "pm_guides")
 
 INSERT_LINE = re.compile(r"^INSERT INTO (\w+) ")
 FIRST_TOPIC = re.compile(r"^INSERT INTO topics \(.*?\) VALUES \((\d+), '((?:[^']|'')*)'")
@@ -62,7 +64,7 @@ EXAM_CODE = re.compile(r"^\d{4}[hr]\d{2}[hao]?$")
 
 
 def _parse_seed(sql: Path) -> tuple[dict[str, int], tuple[int, str] | None, tuple[str, str, str] | None]:
-    counts: dict[str, int] = {t: 0 for t in (*TABLES, *UNIT_PLAN_TABLES)}
+    counts: dict[str, int] = {t: 0 for t in (*TABLES, *UNIT_PLAN_TABLES, *PM_TABLES)}
     topic = question = None
     with sql.open(encoding="utf-8") as f:
         for line in f:
@@ -137,6 +139,8 @@ def main() -> int:
     tables = dict(TABLES)
     if REWRITES_UNIT_PLANS.search(sql.read_text(encoding="utf-8")):
         tables.update({t: "eq" for t in UNIT_PLAN_TABLES})
+    if any(counts[t] for t in PM_TABLES):
+        tables.update({t: "ge" for t in PM_TABLES})
 
     stmts = [f"SELECT COUNT(*) AS n FROM {t}" for t in tables]
     stmts.append(f"SELECT id, term FROM topics WHERE id = {topic[0]}")

@@ -1,0 +1,13 @@
+{
+  "_comment": "REQ-739 の時間の境界（R-1202）。配備された版が端末の記憶（localStorage）に書いた答えの下書きの見本。key は端末の記憶の鍵、value はそこに書いた文字列そのもの。追記だけで残し、既存の行は書き換えも削除もしない。形の正本は UC-046 の契約の PmDraft。",
+  "drafts": [
+    {
+      "key": "study-app:pm-draft:0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24",
+      "value": "{\"attemptId\":\"0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24\",\"answers\":[{\"itemId\":\"2025r07a-pm01-s1-a\",\"text\":\"WAF\"},{\"itemId\":\"2025r07a-pm01-s2\",\"text\":\"入力値に含まれるスクリプトを実行させないため\"}],\"savedAt\":1766200400}"
+    },
+    {
+      "key": "study-app:pm-draft:5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35",
+      "value": "{\"attemptId\":\"5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35\",\"answers\":[{\"itemId\":\"2025r07a-pm01-s1-a\",\"text\":\"\"},{\"itemId\":\"2025r07a-pm01-s2\",\"text\":\"不正なスクリプトを\\n利用者のブラウザで動かさないため\"}],\"savedAt\":1766201000}"
+    }
+  ]
+}

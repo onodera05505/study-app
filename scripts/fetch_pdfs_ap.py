@@ -13,8 +13,13 @@ IT パスポートとは配布場所も命名も違うので、`fetch_pdfs.py` �
                   （例: nl10bi0000009lh8-att）ので、URL を組み立てられない。
                   **年度ページを読んでリンクを拾う**必要がある。
 
-ファイル名は `<年度><期>_<試験>_am_<種別>.pdf`。`<試験>` は `--exam` の値（ap / fe）、
-期は h=春期 / a=秋期、種別は qs=問題冊子 / ans=解答例。午後（pm）と科目B は対象外。
+    python3 scripts/fetch_pdfs_ap.py --part pm --recent 3                # 応用情報の午後（data/ap/pm/pdfs）
+
+ファイル名は `<年度><期>_<試験>_<時間区分>_<種別>.pdf`。`<試験>` は `--exam` の値（ap / fe）、
+時間区分は `--part` の値（am / pm。既定は am）、期は h=春期 / a=秋期、
+種別は qs=問題冊子 / ans=解答例 / cmnt=採点講評（午後だけ）。
+午後を持つのは応用情報だけで、基本情報に午後を指定すると何も取りに行かずに断る。
+採点講評がまだ年度ページに無い回は、問題冊子と解答例だけを取り、無い採点講評のファイルを名指す。
 
 応用情報の午前は高度試験の午前Iと共通問題なので、これを潰すと IT ストラテジスト
 などの午前I対策も兼ねる。基本情報の科目A は令和元年度秋期までが公開で、
@@ -30,8 +35,13 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from tool_refusal import CODE, tool_error_line
+
 ORIGIN = "https://www.ipa.go.jp"
 INDEX_PATH = "/shiken/mondai-kaiotu/index.html"
+KINDS = {"am": ("qs", "ans"), "pm": ("qs", "ans", "cmnt")}
+EXAMS_WITH_PM = ("ap",)
 UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/125.0 Safari/537.36"
@@ -54,14 +64,14 @@ def list_year_pages(origin: str) -> list[str]:
     return [seen[y] for y in sorted(seen, reverse=True)]
 
 
-def list_am_pdfs(year_url: str, exam: str, origin: str) -> list[tuple[str, str]]:
-    """年度ページから、その試験の午前（科目A）の PDF を拾う。戻り値は (ファイル名, URL)。
+def list_part_pdfs(year_url: str, exam: str, origin: str, part: str) -> list[tuple[str, str]]:
+    """年度ページから、その試験のその時間区分の PDF を拾う。戻り値は (ファイル名, URL)。
 
     ファイル名の頭が `2025r07a` のような、期まで含んだ試験ID。
     """
     html = get(year_url)
     found: dict[str, str] = {}
-    pattern = r'"(/shiken/mondai-kaiotu/[^"]*?_%s_am_(?:qs|ans)\.pdf)"' % re.escape(exam)
+    pattern = r'"(/shiken/mondai-kaiotu/[^"]*?_%s_%s_(?:%s)\.pdf)"' % (re.escape(exam), part, "|".join(KINDS[part]))
     for path in re.findall(pattern, html):
         name = path.rsplit("/", 1)[-1]
         found[name] = origin + path
@@ -71,6 +81,17 @@ def list_am_pdfs(year_url: str, exam: str, origin: str) -> list[tuple[str, str]]
 def exam_id(filename: str) -> str:
     """`2025r07a_ap_am_qs.pdf` → `2025r07a`"""
     return filename.split("_", 1)[0]
+
+
+def missing_kinds(wanted: list[tuple[str, str]], exams: list[str], exam: str, part: str) -> list[str]:
+    """選んだ回のうち、年度ページに無かった種別のファイル名。"""
+    have = {name for name, _ in wanted}
+    return [
+        f"{e}_{exam}_{part}_{kind}.pdf"
+        for e in exams
+        for kind in KINDS[part]
+        if f"{e}_{exam}_{part}_{kind}.pdf" not in have
+    ]
 
 
 def download(item: tuple[str, str], out_dir: Path) -> tuple[str, str]:
@@ -95,19 +116,23 @@ def main() -> int:
     ap.add_argument("--recent", type=int, default=5, help="新しい方から何回ぶん取るか")
     ap.add_argument("--exams", nargs="*", help="試験ID を直接指定する（例: 2025r07a）")
     ap.add_argument("--origin", default=ORIGIN, help="取りに行く先（スキーム://ホスト）。既定は IPA の公開の場所")
+    ap.add_argument("--part", choices=sorted(KINDS), default="am", help="時間区分。am=午前（科目A） / pm=午後（応用情報だけ）")
     args = ap.parse_args()
     origin = args.origin.rstrip("/")
     if not re.fullmatch(r"[a-z]{2,8}", args.exam):
         print(f"--exam は英小文字の試験コード（ap / fe）: {args.exam}", file=sys.stderr)
         return 1
+    if args.part == "pm" and args.exam not in EXAMS_WITH_PM:
+        print(tool_error_line(CODE.INVALID_INPUT, f"試験 {args.exam} に午後は無い（午後を持つのは {', '.join(EXAMS_WITH_PM)}）"))
+        return 1
     if args.out is None:
-        args.out = Path(f"data/{args.exam}/pdfs")
+        args.out = Path(f"data/{args.exam}/pdfs") if args.part == "am" else Path(f"data/{args.exam}/pm/pdfs")
     args.out.mkdir(parents=True, exist_ok=True)
 
     wanted: list[tuple[str, str]] = []
     exams: list[str] = []
     for year_url in list_year_pages(origin):
-        for name, url in list_am_pdfs(year_url, args.exam, origin):
+        for name, url in list_part_pdfs(year_url, args.exam, origin, args.part):
             eid = exam_id(name)
             if args.exams and eid not in args.exams:
                 continue
@@ -126,6 +151,10 @@ def main() -> int:
     print(f"{len(exams)} 回分 / {len(wanted)} ファイルを {args.out} に取得します")
     for e in exams:
         print(f"  - {e}")
+
+    not_yet = missing_kinds(wanted, exams, args.exam, args.part) if args.part == "pm" else []
+    for name in not_yet:
+        print(f"  {name:<30} 年度ページにまだ無いので取らない")
 
     failed = []
     with ThreadPoolExecutor(max_workers=4) as pool:

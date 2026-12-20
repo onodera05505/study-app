@@ -256,6 +256,20 @@ export function apSite(years: Record<string, string[]>): Site {
   return site
 }
 
+export function apPmSite(years: Record<string, string[]>, exam: 'ap' | 'fe' = 'ap', noReview: string[] = []): Site {
+  const Y = exam === 'ap' ? '/shiken/mondai-kaiotu/' : '/shiken/mondai-kaiotu/fe/'
+  const site: Site = { [`${Y}index.html`]: htmlPage(Object.keys(years).map((y) => `${Y}${y}.html`)) }
+  for (const [year, rounds] of Object.entries(years)) {
+    const names = rounds.flatMap((r) => [
+      `${r}_${exam}_am_qs.pdf`, `${r}_${exam}_am_ans.pdf`, `${r}_${exam}_pm_qs.pdf`, `${r}_${exam}_pm_ans.pdf`,
+      ...(noReview.includes(r) ? [] : [`${r}_${exam}_pm_cmnt.pdf`]),
+    ])
+    site[`${Y}${year}.html`] = htmlPage(names.map((n) => `${Y}att/${n}`))
+    for (const n of names) site[`${Y}att/${n}`] = { type: 'application/pdf', body: pdfBytes([n]) }
+  }
+  return site
+}
+
 export const IP_PDFS = 'data/ip/pdfs'
 export const AP_PDFS = 'data/ap/pdfs'
 export const AP_PAGES = 'data/ap/pages'

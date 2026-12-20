@@ -1,0 +1,254 @@
+# UC-048 の境界: 作り手が手元で呼ぶ、午後の回を取り込む道具の入口 4 つと、担当が書くか道具が書き出す午後のファイルのうちこの UC だけが使う形（schemas）。振る舞いは ./UC.md の要件が持つ。
+# 読み方は ../../../adr/ADR-0008-local-tool-boundary.md（手元の道具の境界を local-store で読む）と ../../../adr/ADR-0014-entries-from-apps-and-tools.md（入口の名前）。
+# request の各欄は同じ名前の引数（回の ID は第 1 引数。extractedDir は --extracted-dir のように、大文字の前に - を入れた小文字）。response の exitCode はプロセスの終了コード。errors に当たって止まるときは標準出力に ToolError を 1 つ出す（ADR-0012）。
+# 午後の置き場は学びの置き場の下の pm。ファイルの置き場所: 午後の読み取りの結果 pm/extracted/<回>_pm<NN>-<MM>.json（PmExtracted）、事例 pm/cases/<回>_pm<NN>.json（PmCase）、解答例 pm/answers/<回>.json（PmAnswerExamples）、出題趣旨と採点講評の要約 pm/reviews/<回>.json（PmReviews）、午後の解説 pm/explanations/<事例の ID>.json（PmExplanations）、解き方の教材 pm/guides/<分野のコード>.json（PmGuide）、午後の解説の束 pm/explanation_bundles/<事例の ID>.json、解き方の教材の束 pm/guide_bundles/<分野のコード>.json。事例の図表の画像は public/figures/<学び>/pm/<事例の ID>-<事例の図表の ID>.png。
+# PmCase・PmAnswerExamples・PmReviews・PmExplanations・PmGuide と ID・答えの形の語は、UC-049 の門・UC-027 の投入・GOAL-13 の API も使うので ../../../_shared/components.yaml が正本。ファイルの欄は snake_case で、API は同じ語の camelCase。
+# 実例は tests/fixtures/import/ap の下に置く小さな作り物（午後の置き場・PDF・午後の読み取りの結果）を前提にする（前提を作るのは受け渡し役）。
+x-uc: UC-048
+x-status: fixed
+x-spec: ./UC.md
+x-updated: 2026-12-20
+
+schemas:
+  ToolError:
+    description: 入口が errors に当たって止まるときに標準出力へ 1 つだけ出す形。終了コードは 1。核（error の code と reason）は共有の形の ToolError、ここは名前の絞り込み。reason は無い物・読めない物・重なった問番号を名指す
+    allOf:
+      - { $ref: "../../../_shared/components.yaml#/schemas/ToolError" }
+      - properties:
+          error:
+            properties:
+              code: { type: string, enum: [INVALID_INPUT, NOT_FOUND, CONFLICT] }
+  PmExtractedItem:
+    description: 担当が書く設問の木の節。key は原本の番号（設問と小問は数字、空欄は空欄の記号で、英小文字の並びか、プログラムの空欄ではカタカナ 1 字）
+    allOf:
+      - { $ref: "../../../_shared/components.yaml#/schemas/PmItemFields" }
+      - type: object
+        required: [key, label]
+        properties:
+          key: { type: string, pattern: "^([0-9]+|[a-z]+|[ア-ン])$" }
+          children: { type: array, minItems: 1, items: { $ref: "#/schemas/PmExtractedItem" } }
+  PmExtracted:
+    type: object
+    description: 担当が書く午後の読み取りの結果 1 つ（回の問番号の範囲）
+    required: [exam, cases]
+    additionalProperties: false
+    properties:
+      exam: { $ref: "../../../_shared/components.yaml#/schemas/ExamId" }
+      cases:
+        type: array
+        minItems: 1
+        items:
+          allOf:
+            - { $ref: "../../../_shared/components.yaml#/schemas/PmCaseFields" }
+            - type: object
+              required: [number, field, title, body, figures, items, modified]
+              properties:
+                items: { type: array, minItems: 1, items: { $ref: "#/schemas/PmExtractedItem" } }
+  PmExplanationBundle:
+    type: object
+    description: 事例 1 つの午後の解説の束（buildPmBundles の kind が explanations のとき書き出す）
+    required: [case, answers, review, topics]
+    additionalProperties: false
+    properties:
+      case: { $ref: "../../../_shared/components.yaml#/schemas/PmCase" }
+      answers:
+        type: object
+        description: その事例の設問の葉の ID → 解答例
+        propertyNames: { $ref: "../../../_shared/components.yaml#/schemas/PmItemId" }
+        additionalProperties: { $ref: "../../../_shared/components.yaml#/schemas/PmAnswerExample" }
+      review:
+        description: その事例の出題趣旨と採点講評の要約（PmReviews の reviews の値）。ファイルに無ければ null
+        anyOf:
+          - type: object
+            required: [intent, review, form]
+            properties:
+              intent: { type: string, minLength: 1 }
+              review: { type: [string, "null"] }
+              form: { type: string, const: summary }
+          - { type: "null" }
+      topics:
+        type: array
+        items:
+          type: object
+          required: [id, term]
+          additionalProperties: false
+          properties:
+            id: { type: integer, minimum: 1 }
+            term: { type: string, minLength: 1, description: 論点の名前。論点の一覧（学びの置き場の topics.json）のその論点の表示用の名前（term） }
+  PmGuideBundle:
+    type: object
+    description: 午後の分野 1 つの解き方の教材の束（buildPmBundles の kind が guides のとき書き出す）
+    required: [field, cases]
+    additionalProperties: false
+    properties:
+      field: { $ref: "../../../_shared/components.yaml#/schemas/PmFieldCode" }
+      cases:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          required: [case, explanations]
+          additionalProperties: false
+          properties:
+            case: { $ref: "../../../_shared/components.yaml#/schemas/PmCase" }
+            explanations: { $ref: "../../../_shared/components.yaml#/schemas/PmExplanations" }
+
+operations:
+  mergePmCases:
+    transport: local-store
+    direction: inbound
+    owned: true
+    auth: none
+    summary: 担当が書いた午後の読み取りの結果を、回の事例ごとのファイルにまとめる
+    request:
+      type: object
+      required: [exam]
+      additionalProperties: false
+      properties:
+        exam: { $ref: "../../../_shared/components.yaml#/schemas/ExamId" }
+        data: { type: string, minLength: 1, description: 学びの置き場。省略すると data/ap }
+        extractedDir: { type: string, minLength: 1, description: 午後の読み取りの結果の置き場。省略すると学びの置き場の pm/extracted }
+        outDir: { type: string, minLength: 1, description: 事例のファイルの書き出し先。省略すると学びの置き場の pm/cases }
+    response:
+      type: object
+      required: [exitCode]
+      properties:
+        exitCode: { type: integer, const: 0 }
+    errors:
+      - code: NOT_FOUND
+        when: 回の午後の読み取りの結果が 1 つも無い
+      - code: INVALID_INPUT
+        when: 形として読めない午後の読み取りの結果がある
+      - code: CONFLICT
+        when: 2 つ以上の午後の読み取りの結果が同じ問番号の事例を持つ
+    examples:
+      ok:
+        request: { exam: 2025r07a, data: tests/fixtures/import/ap }
+        response: { exitCode: 0 }
+      extractedMissing:
+        request: { exam: 2024r06a, data: tests/fixtures/import/ap }
+        error: NOT_FOUND
+      extractedUnreadable:
+        request: { exam: 2025r07a, data: tests/fixtures/import/ap, extractedDir: tests/fixtures/import/ap/pm/extracted_unreadable }
+        error: INVALID_INPUT
+      sameNumber:
+        request: { exam: 2025r07a, data: tests/fixtures/import/ap, extractedDir: tests/fixtures/import/ap/pm/extracted_same_number }
+        error: CONFLICT
+
+  extractPmAnswers:
+    transport: local-store
+    direction: inbound
+    owned: true
+    auth: none
+    summary: 午後の解答例の PDF から、設問の葉の ID を鍵にした回の解答例のファイルを作る
+    request:
+      type: object
+      required: [exam]
+      additionalProperties: false
+      properties:
+        exam: { $ref: "../../../_shared/components.yaml#/schemas/ExamId" }
+        data: { type: string, minLength: 1, description: 学びの置き場。省略すると data/ap }
+        pdfDir: { type: string, minLength: 1, description: 解答例の PDF（<回>_<学びの置き場の名前>_pm_ans.pdf）の置き場。省略すると学びの置き場の pm/pdfs }
+        out: { type: string, minLength: 1, description: 書き出し先。省略すると学びの置き場の pm/answers/<回>.json }
+    response:
+      type: object
+      required: [exitCode]
+      properties:
+        exitCode: { type: integer, const: 0 }
+    errors:
+      - code: NOT_FOUND
+        when: 回の解答例の PDF が無い
+      - code: INVALID_INPUT
+        when: 解答例の PDF に文字の層が無い
+    examples:
+      ok:
+        request: { exam: 2025r07a, data: tests/fixtures/import/ap }
+        response: { exitCode: 0 }
+      answerPdfMissing:
+        request: { exam: 2024r06a, data: tests/fixtures/import/ap }
+        error: NOT_FOUND
+      noTextLayer:
+        request: { exam: 2025r07a, data: tests/fixtures/import/ap, pdfDir: tests/fixtures/import/ap/pm/pdfs_no_text }
+        error: INVALID_INPUT
+
+  cropPmFigures:
+    transport: local-store
+    direction: inbound
+    owned: true
+    auth: none
+    summary: 回の事例のファイルの事例の図表を、午後の問題冊子のページから切り出す
+    request:
+      type: object
+      required: [exam]
+      additionalProperties: false
+      properties:
+        exam: { $ref: "../../../_shared/components.yaml#/schemas/ExamId" }
+        data: { type: string, minLength: 1, description: 学びの置き場。省略すると data/ap }
+        pdfDir: { type: string, minLength: 1, description: 午後の問題冊子（<回>_<学びの置き場の名前>_pm_qs.pdf）の置き場。省略すると学びの置き場の pm/pdfs }
+        out: { type: string, minLength: 1, description: 画像の書き出し先。省略すると public/figures/<学びの置き場の名前>/pm }
+        dpi: { type: integer, minimum: 1 }
+    response:
+      type: object
+      required: [exitCode]
+      properties:
+        exitCode: { type: integer, const: 0 }
+    errors:
+      - code: NOT_FOUND
+        when: 回の事例のファイルか午後の問題冊子が無い
+      - code: INVALID_INPUT
+        when: 形として読めない事例のファイルがある
+    examples:
+      ok:
+        request: { exam: 2025r07a, data: tests/fixtures/import/ap, out: tests/fixtures/import/public/figures/ap/pm }
+        response: { exitCode: 0 }
+      casesMissing:
+        request: { exam: 2024r06a, data: tests/fixtures/import/ap, out: tests/fixtures/import/public/figures/ap/pm }
+        error: NOT_FOUND
+      caseUnreadable:
+        request: { exam: 2023r05a, data: tests/fixtures/import/ap, out: tests/fixtures/import/public/figures/ap/pm }
+        error: INVALID_INPUT
+
+  buildPmBundles:
+    transport: local-store
+    direction: inbound
+    owned: true
+    auth: none
+    summary: 担当に渡す午後の解説の束（事例ごと）か解き方の教材の束（午後の分野ごと）を作る
+    request:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [explanations, guides], description: 第 1 引数。explanations は午後の解説の束（PmExplanationBundle）、guides は解き方の教材の束（PmGuideBundle） }
+        exam: { $ref: "../../../_shared/components.yaml#/schemas/ExamId", description: kind が explanations のとき束を作る回。省略するとすべての回 }
+        data: { type: string, minLength: 1, description: 学びの置き場。省略すると data/ap。論点の一覧は学びの置き場の topics.json }
+        out: { type: string, minLength: 1, description: 束の書き出し先。省略すると学びの置き場の pm/explanation_bundles か pm/guide_bundles }
+    response:
+      type: object
+      required: [exitCode, bundles]
+      properties:
+        exitCode: { type: integer, const: 0 }
+        bundles: { type: integer, minimum: 0, description: 書き出した束の数 }
+    errors:
+      - code: NOT_FOUND
+        when: 事例のファイルが無い
+      - code: NOT_FOUND
+        when: kind が explanations で、論点の一覧が無い
+      - code: INVALID_INPUT
+        when: 形として読めない事例か出題趣旨と採点講評の要約か午後の解説か論点の一覧がある
+    examples:
+      explanations:
+        request: { kind: explanations, exam: 2025r07a, data: tests/fixtures/import/ap }
+        response: { exitCode: 0, bundles: 3 }
+      guides:
+        request: { kind: guides, data: tests/fixtures/import/ap }
+        response: { exitCode: 0, bundles: 1 }
+      casesMissing:
+        request: { kind: explanations, exam: 2024r06a, data: tests/fixtures/import/ap }
+        error: NOT_FOUND
+      topicsMissing:
+        request: { kind: explanations, exam: 2025r07a, data: tests/fixtures/import/ap_no_topics }
+        error: NOT_FOUND
+      inputUnreadable:
+        request: { kind: guides, data: tests/fixtures/import/ap_unreadable_explanations }
+        error: INVALID_INPUT

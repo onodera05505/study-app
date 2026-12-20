@@ -282,3 +282,143 @@ export const feedback = sqliteTable(
   },
   (t) => [index('idx_feedback_status').on(t.status, t.createdAt)],
 )
+
+export const pmCases = sqliteTable(
+  'pm_cases',
+  {
+    id: text('id').primaryKey(),
+    exam: text('exam').notNull(),
+    examLabel: text('exam_label').notNull(),
+    number: integer('number').notNull(),
+    field: text('field').notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    citation: text('citation').notNull(),
+    modified: integer('modified', { mode: 'boolean' }).notNull().default(false),
+    retired: integer('retired', { mode: 'boolean' }).notNull().default(false),
+  },
+  (t) => [index('idx_pm_cases_field').on(t.field, t.exam)],
+)
+
+export const pmCaseFigures = sqliteTable(
+  'pm_case_figures',
+  {
+    caseId: text('case_id')
+      .notNull()
+      .references(() => pmCases.id, { onDelete: 'cascade' }),
+    id: text('id').notNull(),
+    label: text('label').notNull(),
+    position: integer('position').notNull(),
+    image: text('image'),
+    tableMd: text('table_md'),
+    description: text('description').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.caseId, t.id] })],
+)
+
+export const pmItems = sqliteTable(
+  'pm_items',
+  {
+    id: text('id').primaryKey(),
+    caseId: text('case_id')
+      .notNull()
+      .references(() => pmCases.id),
+    parentId: text('parent_id'),
+    level: integer('level').notNull(),
+    label: text('label').notNull(),
+    position: integer('position').notNull(),
+    prompt: text('prompt'),
+    answerForm: text('answer_form'),
+    charLimit: integer('char_limit'),
+    choicesJson: text('choices_json'),
+    answerExample: text('answer_example'),
+    answerAltsJson: text('answer_alts_json'),
+    answerNote: text('answer_note'),
+    retired: integer('retired', { mode: 'boolean' }).notNull().default(false),
+  },
+  (t) => [
+    foreignKey({ columns: [t.parentId], foreignColumns: [t.id] }),
+    index('idx_pm_items_case').on(t.caseId, t.position),
+  ],
+)
+
+export const pmCaseReviews = sqliteTable('pm_case_reviews', {
+  caseId: text('case_id')
+    .primaryKey()
+    .references(() => pmCases.id, { onDelete: 'cascade' }),
+  intent: text('intent').notNull(),
+  review: text('review'),
+  source: text('source').notNull(),
+})
+
+export const pmExplanations = sqliteTable('pm_explanations', {
+  itemId: text('item_id')
+    .primaryKey()
+    .references(() => pmItems.id, { onDelete: 'cascade' }),
+  whereToReadJson: text('where_to_read_json').notNull(),
+  reasoning: text('reasoning').notNull(),
+  pointsJson: text('points_json').notNull(),
+  pitfallsJson: text('pitfalls_json').notNull(),
+})
+
+export const pmItemTopics = sqliteTable(
+  'pm_item_topics',
+  {
+    itemId: text('item_id')
+      .notNull()
+      .references(() => pmItems.id, { onDelete: 'cascade' }),
+    topicId: integer('topic_id')
+      .notNull()
+      .references(() => topics.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.itemId, t.topicId] }), index('idx_pm_item_topics_topic').on(t.topicId)],
+)
+
+export const pmGuides = sqliteTable('pm_guides', {
+  field: text('field').primaryKey(),
+  overview: text('overview').notNull(),
+  body: text('body').notNull(),
+})
+
+export const pmAttempts = sqliteTable(
+  'pm_attempts',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    caseId: text('case_id')
+      .notNull()
+      .references(() => pmCases.id),
+    status: text('status').notNull(),
+    startedAt: integer('started_at').notNull().default(now),
+    savedAt: integer('saved_at'),
+    revealedAt: integer('revealed_at'),
+    scoredAt: integer('scored_at'),
+  },
+  (t) => [
+    index('idx_pm_attempts_user').on(t.userId, t.startedAt),
+    uniqueIndex('uq_pm_attempts_open').on(t.userId, t.caseId).where(sql`status <> 'scored'`),
+  ],
+)
+
+export const pmAttemptAnswers = sqliteTable(
+  'pm_attempt_answers',
+  {
+    attemptId: text('attempt_id')
+      .notNull()
+      .references(() => pmAttempts.id, { onDelete: 'cascade' }),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => pmItems.id),
+    answerText: text('answer_text').notNull().default(''),
+    answerExample: text('answer_example'),
+    answerAltsJson: text('answer_alts_json'),
+    answerNote: text('answer_note'),
+    pointsJson: text('points_json'),
+    selfScore: integer('self_score'),
+    pointsCheckedJson: text('points_checked_json'),
+  },
+  (t) => [primaryKey({ columns: [t.attemptId, t.itemId] })],
+)

@@ -1,0 +1,85 @@
+# UC-047 の境界契約。境界の形だけを持つ（振る舞いと規則の正本は ./UC.md と REQ-744〜751）
+# 午後の分野の一覧の本人の数と事例の済みの印は、同じ経路の UC-045 の契約（listPmFields・readPmFieldGuide）が形を持つ（ADR-0001 決め 1）
+# 取り組みを 1 件開く経路は UC-046 の契約の readPmAttempt（返す形と時間の境界の正本は同じ契約の PmAttempt）
+# 読み方の決まりは ../../../adr/ADR-0001-boundary-reading.md、共有語彙は ../../../_shared/components.yaml
+x-uc: UC-047
+x-status: fixed
+x-spec: ./UC.md
+x-updated: 2026-12-20
+
+operations:
+  listPmAttempts:
+    transport: http
+    direction: inbound
+    owned: true
+    auth: bearer
+    summary: 本人の取り組みを始めた時刻の新しい順に、状態と自己採点の内訳つきで返す。caseId を渡すとその事例の物だけ
+    wire: { method: GET, path: /api/pm/attempts, success: 200 }
+    request:
+      type: object
+      properties:
+        caseId: { type: string, description: クエリの事例の ID。省くと全部の事例 }
+    response:
+      type: object
+      required: [attempts]
+      properties:
+        attempts:
+          type: array
+          maxItems: 100
+          description: 取り組みが無ければ空の配列。この maxItems が一覧の上限の SSOT
+          items:
+            type: object
+            required: [id, caseId, caseTitle, citation, status, startedAt, revealedAt, scoredAt, tally]
+            properties:
+              id: { type: string, minLength: 1 }
+              caseId: { $ref: "../../../_shared/components.yaml#/schemas/PmCaseId" }
+              caseTitle: { type: string, minLength: 1 }
+              citation: { type: string, minLength: 1 }
+              status: { type: string, enum: [answering, revealed, scored] }
+              startedAt: { type: integer }
+              revealedAt: { type: [integer, "null"] }
+              scoredAt: { type: [integer, "null"] }
+              tally:
+                description: 自己採点を終えた物だけが持つ ○・△・× の内訳
+                anyOf:
+                  - type: object
+                    required: [good, partial, bad]
+                    properties:
+                      good: { type: integer, minimum: 0 }
+                      partial: { type: integer, minimum: 0 }
+                      bad: { type: integer, minimum: 0 }
+                  - { type: "null" }
+    errors:
+      - { code: UNAUTHENTICATED, when: トークンが無い、または読めない, wire: { status: 401 } }
+      - { code: NOT_FOUND, when: 学びが午後の区分を持たない, wire: { status: 404 } }
+      - { code: INVALID_INPUT, when: caseId が事例の ID の形でない, wire: { status: 400 } }
+      - { code: NOT_FOUND, when: caseId の事例が無い, wire: { status: 404 } }
+    examples:
+      ok:
+        request: { caseId: 2025r07a-pm01 }
+        response:
+          attempts:
+            - { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, caseId: 2025r07a-pm01, caseTitle: Web アプリケーションのセキュリティ対策, citation: 令和7年度 秋期 応用情報技術者試験 午後 問1, status: scored, startedAt: 1766200000, revealedAt: 1766201500, scoredAt: 1766201800, tally: { good: 1, partial: 1, bad: 0 } }
+            - { id: 0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24, caseId: 2025r07a-pm01, caseTitle: Web アプリケーションのセキュリティ対策, citation: 令和7年度 秋期 応用情報技術者試験 午後 問1, status: answering, startedAt: 1766100000, revealedAt: null, scoredAt: null, tally: null }
+      okAll:
+        response:
+          attempts:
+            - { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, caseId: 2025r07a-pm01, caseTitle: Web アプリケーションのセキュリティ対策, citation: 令和7年度 秋期 応用情報技術者試験 午後 問1, status: scored, startedAt: 1766200000, revealedAt: 1766201500, scoredAt: 1766201800, tally: { good: 1, partial: 1, bad: 0 } }
+      okEmpty:
+        response:
+          attempts: []
+      unauthenticated:
+        request: { authorization: "" }
+        error: UNAUTHENTICATED
+      unauthenticatedBeforeNoPmSection:
+        request: { learning: ip, authorization: "" }
+        error: UNAUTHENTICATED
+      noPmSection:
+        request: { learning: ip }
+        error: NOT_FOUND
+      invalidCaseId:
+        request: { caseId: "../etc" }
+        error: INVALID_INPUT
+      unknownCase:
+        request: { caseId: 2017h29h-pm11 }
+        error: NOT_FOUND

@@ -3,7 +3,7 @@
 
     python3 scripts/extract_user_data.py backups/study-app-db_2026-09-01_1032.sql --seed data/ip/seed.sql --out backups/restore_ip.sql
 
-対象: users, sessions, session_questions, progress, daily_visits, login_attempts（FK の順）。app_settings は seed の値を使うので抜かない。
+対象: users, sessions, session_questions, progress, daily_visits, login_attempts, pm_attempts, pm_attempt_answers（FK の順）。app_settings は seed の値を使うので抜かない。
 progress の topic_id が seed に無い論点（統合で消えた）は落として件数を出す。session_questions の question_id が seed に無いものも落とす。
 用途: 2026-09-15 に社用アカウントから個人アカウントへ移したとき、新しい D1 に seed を流した後でこれを流す。
 """
@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse, re, sys
 from pathlib import Path
 
-TABLES = ["users", "sessions", "session_questions", "progress", "daily_visits", "login_attempts"]
+TABLES = ["users", "sessions", "session_questions", "progress", "daily_visits", "login_attempts", "pm_attempts", "pm_attempt_answers"]
 
 
 def sql_values(vals: str) -> list[str | None]:

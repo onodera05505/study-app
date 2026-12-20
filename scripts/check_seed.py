@@ -28,6 +28,8 @@ SQL が通ったとしか言っていない。ここでその差を埋める。
   ロードマップ型は `check_roadmap_registry.py` が見る（日なら登録簿の 1 回の問題数、章なら単位数 × 2）
 - **ロードマップ型の回の語・回・印** — 登録簿に回の見出し・回の数・回ごとの確認の語と印の語があり、
   各論点が回（日なら学ぶ順 ÷ 1 日の論点数と一致）・回のラベル（章なら章の名前）・登録簿にある段の印を持つ
+- **午後の事例** — 出典が「<年度ラベル> <午後の試験名> 問N」か、事例の図表が指す画像が `public/` にあるか、
+  解答例の無い設問の葉が無いか、午後の解説と午前の論点との結び付きが投入の論点の表にある論点を指すか
 - **図の画像** — `figure_image` が指すファイルが実在するか。無いと画面で画像が出ないが、
   エラーにはならないので気づけない
 - **教材に差し込んだ図** — `topics` の explanation / detail に入る画像行
@@ -123,6 +125,34 @@ def _insert_rows(sql: str, table: str) -> list[dict]:
 def _question_values(sql: str) -> list[dict]:
     """past_questions の INSERT を列名つきで読み出す。"""
     return _insert_rows(sql, "past_questions")
+
+
+def pm_problems(sql: str, d: Path, pm_name: "str | None", public: Path) -> list[str]:
+    """午後の表の行の問題。出典が年度ラベル・午後の試験名・問番号と合わない事例、配信の置き場に無い事例の図表の画像、
+    解答例の無い設問の葉、投入の論点の表に無い論点を指す午後の論点との結び付き。"""
+    labels_path = d / "exam_labels.json"
+    labels = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.is_file() else {}
+    problems: list[str] = []
+    wrong = [(r["id"], r["citation"]) for r in _insert_rows(sql, "pm_cases")
+             if r.get("citation") != f"{labels.get(r['exam'], r['exam'])} {pm_name} 問{r['number']}"]
+    if wrong:
+        problems.append(f"出典が「<年度ラベル> {pm_name} 問N」と合わない午後の事例 {len(wrong)} 件: "
+                        + " / ".join(f"{cid}『{cit}』" for cid, cit in wrong[:3]))
+    images = sorted({r["image"] for r in _insert_rows(sql, "pm_case_figures") if r.get("image")})
+    missing = [p for p in images if not (public / p.lstrip("/")).exists()]
+    if missing:
+        problems.append(f"事例の図表が指す画像が {public} 配下に無い {len(missing)} 件: {missing[:3]}")
+    items = _insert_rows(sql, "pm_items")
+    parents = {r.get("parent_id") for r in items}
+    unanswered = sorted(r["id"] for r in items if r["id"] not in parents and not r.get("answer_example"))
+    if unanswered:
+        problems.append(f"解答例の無い設問の葉 {len(unanswered)} 件: {unanswered[:3]}")
+    topic_ids = {r["id"] for r in _insert_rows(sql, "topics")}
+    stray = sorted({(r["item_id"], r["topic_id"]) for r in _insert_rows(sql, "pm_item_topics") if r["topic_id"] not in topic_ids})
+    if stray:
+        problems.append(f"投入の論点の表に無い論点を指す午後の論点との結び付き {len(stray)} 件: "
+                        + " / ".join(f"{item} → 論点 {tid}" for item, tid in stray[:3]))
+    return problems
 
 
 def main() -> int:
@@ -227,7 +257,7 @@ def main() -> int:
 
     missing_fig = [
         p for p in {m for m in re.findall(r"'(/figures/[^']+)'", sql)}
-        if not (args.figures / Path(p).name).exists()
+        if not p.startswith(f"/figures/{d.name}/pm/") and not (args.figures / Path(p).name).exists()
     ]
     if missing_fig:
         problems.append(f"seed が指す画像が実在しない {len(missing_fig)} 件: {sorted(missing_fig)[:3]}")
@@ -304,6 +334,8 @@ def main() -> int:
             "（頻度は重複を数えたまま持つ）"
         )
 
+    problems.extend(pm_problems(sql, d, (target(d.name).get("pm") or {}).get("examName"), args.public))
+
     question_keys = {r["content_key"] for r in rows_full if r.get("content_key")}
     expl = _insert_rows(sql, "question_explanations")
     stray_expl = [r["content_key"] for r in expl if r.get("content_key") not in question_keys]
@@ -341,7 +373,8 @@ def main() -> int:
           f"（うち論点に結び付いた用語 {sum(1 for r in gloss if r.get('topic_id') is not None)}）")
 
     sql_text = sql_path.read_text(encoding="utf-8")
-    for tbl in ("feedback", "users", "progress", "sessions", "session_questions", "daily_visits"):
+    for tbl in ("feedback", "users", "progress", "sessions", "session_questions", "daily_visits",
+                "pm_attempts", "pm_attempt_answers"):
         import re as _re
         if _re.search(rf"\b(DELETE\s+FROM|INSERT\s+INTO|UPDATE)\s+`?{tbl}`?\b", sql_text):
             problems.append(f"seed が利用者データの表 {tbl} に触っている（再投入で消える。D16）")

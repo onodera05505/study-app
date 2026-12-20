@@ -1,0 +1,64 @@
+{
+ "exam": "2025r07a",
+ "cases": [
+  {
+   "number": 3,
+   "field": "security",
+   "title": "ログの監視",
+   "body": "〔監視の仕組み〕\nログの流れを図1 に示す。\n〔集計のプログラム〕\n集計の間隔は［ ア ］分で、並べる処理の数は［ イ ］とする。",
+   "figures": [
+    {
+     "id": "fig1",
+     "label": "図1",
+     "page": 5,
+     "box": {
+      "x0": 0,
+      "y0": 0,
+      "x1": 0.5,
+      "y1": 0.5
+     },
+     "description": "ログの流れ"
+    }
+   ],
+   "items": [
+    {
+     "key": "1",
+     "label": "設問1",
+     "children": [
+      {
+       "key": "1",
+       "label": "(1)",
+       "prompt": "1 日に集まるログの件数を答えよ。",
+       "answer_form": "number"
+      },
+      {
+       "key": "2",
+       "label": "(2)",
+       "prompt": "処理を速くする方法を 20 字以内で答えよ。",
+       "answer_form": "text",
+       "char_limit": 20
+      }
+     ]
+    },
+    {
+     "key": "2",
+     "label": "設問2",
+     "prompt": "プログラム中の空欄に入れる数を答えよ。",
+     "children": [
+      {
+       "key": "ア",
+       "label": "ア",
+       "answer_form": "blank"
+      },
+      {
+       "key": "イ",
+       "label": "イ",
+       "answer_form": "blank"
+      }
+     ]
+    }
+   ],
+   "modified": false
+  }
+ ]
+}

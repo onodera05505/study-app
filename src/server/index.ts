@@ -15,6 +15,7 @@ import { authRoutes } from './routes/auth'
 import { catalogRoutes } from './routes/catalog'
 import { sessionRoutes } from './routes/sessions'
 import { feedbackRoutes } from './routes/feedback'
+import { pmRoutes } from './routes/pm'
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>()
 
@@ -37,6 +38,8 @@ app.use(
     referrerPolicy: 'strict-origin-when-cross-origin',
   }),
 )
+
+const NOT_SERVED = { error: '見つかりません', status: 404 } as const
 
 const api = new Hono<{ Bindings: Bindings; Variables: Variables }>()
 
@@ -78,6 +81,11 @@ api.use('*', async (c, next) => {
   `)
 
   await next()
+})
+
+api.use('/pm/*', async (c, next) => {
+  if (!examOf(c.env.EXAM).pm) return refuse(c, ErrorCode.NOT_FOUND, NOT_SERVED)
+  return next()
 })
 
 api.get('/me', async (c) => {
@@ -175,6 +183,7 @@ function longestStreak(days: string[]): number {
 api.route('/', catalogRoutes)
 api.route('/sessions', sessionRoutes)
 api.route('/feedback', feedbackRoutes)
+api.route('/pm', pmRoutes)
 
 app.route('/api', api)
 
@@ -184,7 +193,7 @@ app.onError((err, c) => {
 })
 
 app.notFound(async (c) => {
-  if (c.req.path.startsWith('/api/')) return refuse(c, ErrorCode.NOT_FOUND, { error: '見つかりません', status: 404 })
+  if (c.req.path.startsWith('/api/')) return refuse(c, ErrorCode.NOT_FOUND, NOT_SERVED)
   const res = await c.env.ASSETS.fetch(c.req.raw)
   return new Response(res.body, res)
 })

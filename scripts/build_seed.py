@@ -4,7 +4,8 @@
     python3 scripts/build_seed.py --data data/ip
 
 入力: data/<学び>/ の syllabus.json, topics.json, questions/*.json, answer_keys.json, exam_labels.json,
-      教材の世代（materials・materials_v<番号>。選び方は scripts/material_generations.py）, unit_plans/*.json
+      教材の世代（materials・materials_v<番号>。選び方は scripts/material_generations.py）, unit_plans/*.json,
+      午後の区分を持つ学びでは pm/ の事例・解答例・出題趣旨と採点講評の要約・午後の解説・解き方の教材（午後の教材の門を通す）
 出力: data/<学び>/seed.sql
 
 契約は docs/goals/GOAL-11-run-content-pipeline/UC-027-assemble-rewritten-generation/contract.yaml の buildSeed。
@@ -36,7 +37,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 from tool_refusal import CODE, tool_error
-from targets import exam_names as _exam_names, exam_settings as _exam_settings
+from targets import exam_names as _exam_names, exam_settings as _exam_settings, targets as _targets
 from material_generations import emit_refusal, generation_counts, learning_refusal, select_materials
 from learning_parts import exam_of_question_id, materials_of
 EXAM_NAMES = _exam_names()
@@ -123,6 +124,113 @@ def unit_plan_statements(files: list[Path]) -> list[str]:
                     "INSERT INTO topic_prerequisites (topic_id, prerequisite_topic_id, position) VALUES ("
                     + ", ".join(_q(x) for x in (int(key), pre, pos)) + ");"
                 )
+    return lines
+
+
+def pm_has_cases(d: Path) -> bool:
+    from check_pm_cases import case_files
+    return bool(case_files(d))
+
+
+def pm_gate_stops(d: Path, pm: dict) -> tuple[list[dict], list[dict]]:
+    """午後の教材の門（check_pm_cases.py・check_pm_explanations.py）の止める理由と、事例の門が読めた事例。
+    判定は門が持つので、ここでは門を呼んで結果を読むだけにする。警告は止める理由にしない。"""
+    from check_pm_cases import cases_gate
+    from check_pm_explanations import explanations_gate
+    cases_result, cases = cases_gate(d, pm)
+    return cases_result["stops"] + explanations_gate(d)["stops"], cases
+
+
+def _pm_json(d: Path, rel: str) -> dict:
+    p = d / rel
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+
+
+def _upsert(table: str, row: dict, key: str) -> str:
+    cols = list(row)
+    return (f"INSERT INTO {table} ({', '.join(cols)}) VALUES (" + ", ".join(_q(row[c]) for c in cols) + f")"
+            f" ON CONFLICT({key}) DO UPDATE SET " + ", ".join(f"{c}=excluded.{c}" for c in cols if c != key) + ";")
+
+
+def _insert(table: str, row: dict) -> str:
+    return f"INSERT INTO {table} ({', '.join(row)}) VALUES (" + ", ".join(_q(v) for v in row.values()) + ");"
+
+
+def _json(v) -> str:
+    return json.dumps(v, ensure_ascii=False)
+
+
+def pm_item_rows(case_id: str, items: list[dict], answers: dict) -> list[dict]:
+    """設問の木を、層と並びの順に平らにした行にする（親が子より先）。葉だけが解答例と別解と解答例の備考を持つ。"""
+    rows: list[dict] = []
+
+    def walk(nodes: list[dict], parent, level: int) -> None:
+        for n in nodes:
+            leaf = not n.get("children")
+            answer = answers.get(n["id"]) if leaf else None
+            rows.append({
+                "id": n["id"], "case_id": case_id, "parent_id": parent, "level": level, "label": n["label"],
+                "position": len(rows) + 1, "prompt": n.get("prompt"), "answer_form": n.get("answer_form"),
+                "char_limit": n.get("char_limit"), "choices_json": _json(n["choices"]) if n.get("choices") else None,
+                "answer_example": answer["text"] if answer else None,
+                "answer_alts_json": _json(answer["alternatives"]) if answer else None,
+                "answer_note": answer.get("note") if answer else None, "retired": False,
+            })
+            walk(n.get("children") or [], n["id"], level + 1)
+
+    walk(items, None, 1)
+    return rows
+
+
+def pm_statements(d: Path, cases: list[dict], labels: dict, pm: dict) -> list[str]:
+    """午後の表への文。内容の表は ID ごとに上書きし、派生の表（事例の図表・午後の解説・論点との結び付き）は作り直す。
+    事例と設問の行は、今の投入に在る行の retired を下ろし、今の投入に無い行だけを UPDATE で retired を立てて残す。
+    設問の葉の解答例は、その事例の回の解答例のファイルの値だけを使う。利用者の午後の記録の表には触れない。"""
+    from check_pm_cases import ANSWERS_DIR
+    from check_pm_explanations import EXPLANATIONS_DIR, GUIDES_DIR
+    lines = [f"DELETE FROM {t};" for t in ("pm_item_topics", "pm_explanations", "pm_case_figures")]
+    answers: dict[str, dict] = {}
+    reviews: dict[str, dict] = {}
+    for exam in sorted({c["exam"] for c in cases}):
+        answers[exam] = _pm_json(d, f"{ANSWERS_DIR}/{exam}.json").get("answers", {})
+        reviews.update(_pm_json(d, f"pm/reviews/{exam}.json").get("reviews", {}))
+    item_ids: list[str] = []
+    for c in sorted(cases, key=lambda x: x["id"]):
+        label = labels.get(c["exam"], c["exam"])
+        citation = f"{label} {pm['examName']} 問{c['number']}"
+        lines.append(_upsert("pm_cases", {
+            "id": c["id"], "exam": c["exam"], "exam_label": label, "number": c["number"], "field": c["field"],
+            "title": c["title"], "body": c["body"], "citation": citation, "modified": bool(c["modified"]), "retired": False,
+        }, "id"))
+        rows = pm_item_rows(c["id"], c["items"], answers[c["exam"]])
+        item_ids += [r["id"] for r in rows]
+        lines += [_upsert("pm_items", row, "id") for row in rows]
+        for pos, f in enumerate(c["figures"], start=1):
+            lines.append(_insert("pm_case_figures", {
+                "case_id": c["id"], "id": f["id"], "label": f["label"], "position": pos,
+                "image": f"/figures/{d.name}/pm/{c['id']}-{f['id']}.png" if "box" in f else None,
+                "table_md": f.get("table_md"), "description": f["description"],
+            }))
+        r = reviews.get(c["id"])
+        if r:
+            lines.append(_upsert("pm_case_reviews", {
+                "case_id": c["id"], "intent": r["intent"], "review": r.get("review"),
+                "source": f"{citation} の出題趣旨と採点講評（要約）",
+            }, "case_id"))
+    for table, ids in (("pm_cases", sorted(c["id"] for c in cases)), ("pm_items", item_ids)):
+        lines.append(f"UPDATE {table} SET retired=1 WHERE id NOT IN ({', '.join(_q(i) for i in ids)});")
+    explanations = [kv for p in sorted((d / EXPLANATIONS_DIR).glob("*.json"))
+                    for kv in sorted(json.loads(p.read_text(encoding="utf-8"))["items"].items())]
+    for item_id, e in explanations:
+        lines.append(_insert("pm_explanations", {
+            "item_id": item_id, "where_to_read_json": _json(e["where_to_read"]), "reasoning": e["reasoning"],
+            "points_json": _json(e["points"]), "pitfalls_json": _json(e["pitfalls"]),
+        }))
+        lines += [_insert("pm_item_topics", {"item_id": item_id, "topic_id": t, "position": pos})
+                  for pos, t in enumerate(e["topics"], start=1)]
+    for p in sorted((d / GUIDES_DIR).glob("*.json")):
+        g = json.loads(p.read_text(encoding="utf-8"))
+        lines.append(_upsert("pm_guides", {"field": g["field"], "overview": g["overview"], "body": g["body"]}, "field"))
     return lines
 
 
@@ -303,6 +411,16 @@ def main() -> int:
                 _say(f"  - {x.get('where')}: {x.get('reason')}（{x.get('kind')}）")
             return emit_refusal(tool_error(CODE.CONFLICT, "単元の構成が単元の構成の門の止める理由に当たる", stops=stops))
 
+    pm = _targets()[d.name].get("pm")
+    pm_cases: list[dict] = []
+    if pm and pm_has_cases(d):
+        stops, pm_cases = pm_gate_stops(d, pm)
+        if stops:
+            _say(f"[停止] 午後の物が午後の教材の門の止める理由に当たります（{len(stops)} 件）。投入を書き出しません:")
+            for x in stops:
+                _say(f"  - {x['where']}: {x['reason']}（{x['kind']}）")
+            return emit_refusal(tool_error(CODE.CONFLICT, "午後の物が午後の教材の門の止める理由に当たる", stops=stops))
+
     syllabus = json.loads((d / "syllabus.json").read_text(encoding="utf-8"))
     topics = json.loads((d / "topics.json").read_text(encoding="utf-8"))
     labels = json.loads((d / "exam_labels.json").read_text(encoding="utf-8"))
@@ -456,6 +574,9 @@ def main() -> int:
             + ") ON CONFLICT(term) DO UPDATE SET brief=excluded.brief, topic_id=excluded.topic_id;"
         )
 
+    if pm_cases:
+        lines.extend(pm_statements(d, pm_cases, labels, pm))
+
     mock_size, mock_sec = EXAM_SETTINGS[d.name]
     lines.append(
         f"INSERT INTO app_settings (id, mock_size, mock_time_limit_sec) VALUES ('default', {mock_size}, {mock_sec})"
@@ -500,8 +621,9 @@ def main() -> int:
     counts = generation_counts(chosen)
     _say(f"  選んだ世代   : {counts}")
     _say(f"  単元の構成   : {len(plan_files)} 単元")
+    _say(f"  午後の事例   : {len(pm_cases)} 事例")
     print(json.dumps({"exitCode": 0, "output": out.as_posix(), "topicsByGeneration": counts,
-                      "units": len(plan_files)}, ensure_ascii=False))
+                      "units": len(plan_files), "pmCases": len(pm_cases)}, ensure_ascii=False))
     return 0
 
 

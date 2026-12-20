@@ -51,3 +51,5 @@ portal/.migrate_accounts.sql
 # apm_modules は追跡する。apm install が下の除外行を無ければ足すので残し、直後の否定で打ち消す
 apm_modules/
 !apm_modules/
+data/*/pm/pdfs/
+data/*/pm/pages/

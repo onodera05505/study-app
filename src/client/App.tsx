@@ -14,6 +14,12 @@ import { Session } from './pages/Session'
 import { Result } from './pages/Result'
 import { History } from './pages/History'
 import { Feedback } from './pages/Feedback'
+import { PmFields } from './pages/PmFields'
+import { PmField } from './pages/PmField'
+import { PmCase } from './pages/PmCase'
+import { PmAttempts } from './pages/PmAttempts'
+import { PmAttempt } from './pages/PmAttempt'
+import { hasPmSection } from './lib/pmApi'
 import { setLastPage } from './lib/lastPage'
 import { withoutStorage } from './lib/storage'
 import { CHECK_INTERVAL_MS, checkForUpdate, rememberBuild } from './lib/version'
@@ -273,6 +279,15 @@ export function App() {
           <Route path="/sessions/:id/result" element={<Result />} />
           <Route path="/history" element={exam.roadmap ? <Navigate to="/topics" replace /> : <History />} />
           <Route path="/feedback" element={<Feedback />} />
+          {hasPmSection() && (
+            <>
+              <Route path="/pm" element={<PmFields />} />
+              <Route path="/pm/fields/:code" element={<PmField />} />
+              <Route path="/pm/cases/:id" element={<PmCase />} />
+              <Route path="/pm/cases/:id/attempts" element={<PmAttempts />} />
+              <Route path="/pm/attempts/:id" element={<PmAttempt />} />
+            </>
+          )}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
@@ -289,6 +304,11 @@ function pageLabel(path: string): string {
   if (path.startsWith('/sessions/') && path.endsWith('/result')) return 'テストの結果'
   if (path.startsWith('/sessions/')) return 'テスト中の問題'
   if (path.startsWith('/history')) return '履歴'
+  if (path === '/pm') return '午後の分野の一覧'
+  if (path.startsWith('/pm/fields/')) return '午後の分野'
+  if (path.startsWith('/pm/cases/') && path.endsWith('/attempts')) return '過去の取り組み'
+  if (path.startsWith('/pm/cases/')) return '事例'
+  if (path.startsWith('/pm/attempts/')) return '取り組み'
   return path
 }
 

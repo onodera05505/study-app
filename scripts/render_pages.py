@@ -8,7 +8,10 @@
     python3 scripts/render_pages.py --data data/fe 2019r01a       # 基本情報 科目A
     python3 scripts/render_pages.py 2024r06 --dpi 200 --out data/pages
 
+    python3 scripts/render_pages.py --data data/ap --part pm 2025r07a   # 応用情報の午後
+
 読む PDF は `<data>/pdfs`、書き出す先は `<data>/pages/<回>/pNNN.png`。
+`--part pm` では、読む PDF は `<data>/pm/pdfs/<回>_<data の名前>_pm_qs.pdf`、書き出す先は `<data>/pm/pages/<回>/pNNN.png`。
 
 埋め込み画像の実寸は 1432x2026px（≒175dpi 相当）なので、dpi を上げても
 情報量は増えない。既定の 200dpi は元画像をわずかに上回る程度で、文字の
@@ -32,12 +35,17 @@ def main() -> int:
     ap.add_argument("--pdf-dir", default=None, type=Path, help="既定は <data>/pdfs")
     ap.add_argument("--out", default=None, type=Path, help="既定は <data>/pages")
     ap.add_argument("--dpi", type=int, default=200)
+    ap.add_argument("--part", choices=["am", "pm"], default="am", help="時間区分。pm は午後の問題冊子を読み、午後の置き場に書き出す")
     args = ap.parse_args()
-    args.pdf_dir = args.pdf_dir or args.data / "pdfs"
-    args.out = args.out or args.data / "pages"
+    part_root = args.data if args.part == "am" else args.data / "pm"
+    args.pdf_dir = args.pdf_dir or part_root / "pdfs"
+    args.out = args.out or part_root / "pages"
 
-    code = args.pdf_dir.parent.name
-    candidates = [f"{args.exam}_{code}_qs.pdf", f"{args.exam}_{code}_am_qs.pdf"]
+    if args.part == "pm":
+        candidates = [f"{args.exam}_{args.data.name}_pm_qs.pdf"]
+    else:
+        code = args.pdf_dir.parent.name
+        candidates = [f"{args.exam}_{code}_qs.pdf", f"{args.exam}_{code}_am_qs.pdf"]
     pdf_path = next((args.pdf_dir / n for n in candidates if (args.pdf_dir / n).exists()), None)
     if pdf_path is None:
         sys.exit(

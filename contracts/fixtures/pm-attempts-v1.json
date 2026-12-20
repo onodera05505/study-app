@@ -1,0 +1,88 @@
+{
+  "_comment": "UC-047 の REQ-747#persist-v1-compat の時間の境界（R-1202）。配備された版が学び側の DB に書いた、取り組み（pm_attempts）と午後の答え・自己採点（pm_attempt_answers）の行の見本。列の名前と値の形は本番の行と同じ（JSON の列は JSON の文字列）。追記だけで残し、既存の行は書き換えも削除もしない。行が指す利用者・事例・設問（2025r07a-pm01 と、その設問の葉 2025r07a-pm01-s1-a・2025r07a-pm01-s2）は、照合するテストの側が用意する。",
+  "version": "v1",
+  "pm_attempts": [
+    {
+      "id": "0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24",
+      "user_id": "u-pm-1",
+      "case_id": "2025r07a-pm01",
+      "status": "answering",
+      "started_at": 1766200000,
+      "saved_at": 1766200300,
+      "revealed_at": null,
+      "scored_at": null
+    },
+    {
+      "id": "5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35",
+      "user_id": "u-pm-1",
+      "case_id": "2025r07a-pm01",
+      "status": "scored",
+      "started_at": 1766100000,
+      "saved_at": 1766101500,
+      "revealed_at": 1766101500,
+      "scored_at": 1766101800
+    },
+    {
+      "id": "9c2e4f61-7a3b-4d58-b1e0-3f6a8d2c5e47",
+      "user_id": "u-pm-1",
+      "case_id": "2025r07a-pm01",
+      "status": "scored",
+      "started_at": 1766000000,
+      "saved_at": null,
+      "revealed_at": 1766000900,
+      "scored_at": 1766001000
+    }
+  ],
+  "pm_attempt_answers": [
+    {
+      "attempt_id": "0b6f2d3a-8c41-4e7a-9a52-6d1e0f3b7c24",
+      "item_id": "2025r07a-pm01-s1-a",
+      "answer_text": "WAF",
+      "answer_example": null,
+      "answer_alts_json": null,
+      "points_json": null,
+      "self_score": null,
+      "points_checked_json": null
+    },
+    {
+      "attempt_id": "5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35",
+      "item_id": "2025r07a-pm01-s1-a",
+      "answer_text": "WAF",
+      "answer_example": "WAF",
+      "answer_alts_json": "[]",
+      "points_json": "[{\"id\":\"p1\",\"text\":\"Web アプリケーションの前段で通信を検査する仕組みの名前\"}]",
+      "self_score": 2,
+      "points_checked_json": "[\"p1\"]"
+    },
+    {
+      "attempt_id": "5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35",
+      "item_id": "2025r07a-pm01-s2",
+      "answer_text": "入力値に含まれるスクリプトを実行させないため",
+      "answer_example": "利用者のブラウザで不正なスクリプトが実行されることを防ぐため",
+      "answer_alts_json": "[\"不正なスクリプトを利用者のブラウザで動かさないため\"]",
+      "points_json": "[{\"id\":\"p1\",\"text\":\"ブラウザで実行される\"},{\"id\":\"p2\",\"text\":\"不正なスクリプト\"}]",
+      "self_score": 1,
+      "points_checked_json": "[\"p2\"]"
+    },
+    {
+      "attempt_id": "9c2e4f61-7a3b-4d58-b1e0-3f6a8d2c5e47",
+      "item_id": "2025r07a-pm01-s1-a",
+      "answer_text": "",
+      "answer_example": "WAF",
+      "answer_alts_json": "[]",
+      "points_json": "[]",
+      "self_score": 0,
+      "points_checked_json": "[]"
+    },
+    {
+      "attempt_id": "9c2e4f61-7a3b-4d58-b1e0-3f6a8d2c5e47",
+      "item_id": "2025r07a-pm01-s2",
+      "answer_text": "スクリプトを防ぐため",
+      "answer_example": "利用者のブラウザで不正なスクリプトが実行されることを防ぐため",
+      "answer_alts_json": "[]",
+      "points_json": "[]",
+      "self_score": 1,
+      "points_checked_json": "[]"
+    }
+  ]
+}

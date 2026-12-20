@@ -1,0 +1,105 @@
+{
+ "exam": "2025r07a",
+ "cases": [
+  {
+   "number": 1,
+   "field": "security",
+   "title": "認証の仕組みの見直し",
+   "body": "〔現状の認証〕\n社内の無線 LAN は［ a ］で利用者を確かめ、［ b ］の方式を使う（図1）。\n〔見直しの方針〕\n鍵の管理を表1 のとおり見直す。",
+   "figures": [
+    {
+     "id": "fig1",
+     "label": "図1",
+     "page": 2,
+     "box": {
+      "x0": 0.1,
+      "y0": 0.2,
+      "x1": 0.6,
+      "y1": 0.5
+     },
+     "description": "無線 LAN と認証サーバの構成"
+    },
+    {
+     "id": "tbl1",
+     "label": "表1",
+     "page": 3,
+     "table_md": "| 項目 | 内容 |\n| --- | --- |\n| 鍵の長さ | 2048 ビット |",
+     "description": "鍵の管理の方針"
+    }
+   ],
+   "items": [
+    {
+     "key": "1",
+     "label": "設問1",
+     "prompt": "本文中の空欄に入れる字句を答えよ。",
+     "children": [
+      {
+       "key": "a",
+       "label": "a",
+       "answer_form": "blank"
+      },
+      {
+       "key": "b",
+       "label": "b",
+       "answer_form": "choice",
+       "choices": {
+        "ア": "共通鍵",
+        "イ": "公開鍵"
+       }
+      }
+     ]
+    },
+    {
+     "key": "2",
+     "label": "設問2",
+     "prompt": "今の方式の問題を 30 字以内で答えよ。",
+     "answer_form": "text",
+     "char_limit": 30
+    },
+    {
+     "key": "3",
+     "label": "設問3",
+     "children": [
+      {
+       "key": "1",
+       "label": "(1)",
+       "prompt": "鍵が漏れたときの対処を答えよ。",
+       "answer_form": "text",
+       "char_limit": null
+      },
+      {
+       "key": "2",
+       "label": "(2)",
+       "prompt": "本文中の空欄に入れる字句を答えよ。",
+       "children": [
+        {
+         "key": "c",
+         "label": "c",
+         "answer_form": "blank"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "modified": false
+  },
+  {
+   "number": 2,
+   "field": "strategy",
+   "title": "事業の拡大の戦略",
+   "body": "〔現状〕\nA 社は新しい市場に出る。",
+   "figures": [],
+   "items": [
+    {
+     "key": "1",
+     "label": "設問1",
+     "prompt": "投資の考え方を 40 字以内で答えよ。",
+     "answer_form": "text",
+     "char_limit": 40
+    }
+   ],
+   "modified": false
+  }
+ ]
+}
