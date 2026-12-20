@@ -1,0 +1,130 @@
+{
+  "topic_id": 825,
+  "term": "クロスサイトリクエストフォージェリ",
+  "figures": [
+    {
+      "id": 1,
+      "type": "sequence",
+      "after": "### 本人の cookie が自動で付くから成り立つ",
+      "caption": "上から時間の順です。罠のサイトは仕掛けを渡すだけで、標的サイトへ要求を送るのも cookie を付けるのも利用者のブラウザです。",
+      "actors": [
+        {
+          "id": "t",
+          "label": "罠のサイト",
+          "icon": "warning"
+        },
+        {
+          "id": "s",
+          "label": "標的サイト",
+          "icon": "server"
+        },
+        {
+          "id": "b",
+          "label": "利用者のブラウザ",
+          "icon": "device"
+        }
+      ],
+      "steps": [
+        {
+          "from": "b",
+          "to": "s",
+          "label": "標的サイトにログインする"
+        },
+        {
+          "from": "s",
+          "to": "b",
+          "label": "セッション ID を cookie で渡す"
+        },
+        {
+          "from": "b",
+          "to": "t",
+          "label": "ログインしたまま罠のページを開く"
+        },
+        {
+          "from": "t",
+          "to": "b",
+          "label": "標的へ要求を自動で送る仕掛けを返す"
+        },
+        {
+          "from": "b",
+          "to": "s",
+          "label": "意図しない要求＋標的の cookie",
+          "note": "cookie はブラウザが自動で付ける"
+        },
+        {
+          "from": "s",
+          "to": "s",
+          "label": "本人の要求として処理する",
+          "note": "応答の中身は罠のサイトに届かない"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "blocks",
+      "after": "### トークンで正規の画面からの要求かを確かめる",
+      "caption": "どちらの要求にも cookie は付きます。処理するかを分けるのは、強調したサーバが照らすトークンの一致です。",
+      "nodes": [
+        {
+          "id": "form",
+          "label": "標的サイトの画面\nトークンを隠し項目に持つ",
+          "row": 0,
+          "col": 0,
+          "icon": "document"
+        },
+        {
+          "id": "trap",
+          "label": "罠のページ\n別のオリジンなので\nトークンを読めない",
+          "row": 2,
+          "col": 0,
+          "icon": "warning"
+        },
+        {
+          "id": "srv",
+          "label": "標的サイトのサーバ\nセッションに結び付けた\nトークンと照らす",
+          "row": 1,
+          "col": 1,
+          "emphasis": true,
+          "icon": "server"
+        },
+        {
+          "id": "ok",
+          "label": "処理する\n一致した要求だけ",
+          "row": 0,
+          "col": 2,
+          "icon": "check"
+        },
+        {
+          "id": "ng",
+          "label": "処理しない\n一致しない要求",
+          "row": 2,
+          "col": 2,
+          "icon": "lock"
+        }
+      ],
+      "edges": [
+        {
+          "from": "form",
+          "to": "srv",
+          "label": "cookie ＋\n正しいトークン"
+        },
+        {
+          "from": "trap",
+          "to": "srv",
+          "label": "cookie だけ\nトークンが無い",
+          "style": "dashed"
+        },
+        {
+          "from": "srv",
+          "to": "ok",
+          "label": "一致"
+        },
+        {
+          "from": "srv",
+          "to": "ng",
+          "label": "不一致"
+        }
+      ]
+    }
+  ]
+}

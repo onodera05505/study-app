@@ -1,0 +1,69 @@
+{
+  "topic_id": 850,
+  "term": "入出力設計",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 帳票の様式を重ねて印刷する（フォームオーバーレイ）",
+      "caption": "変わらない様式と毎回のデータを別々に持ち、印刷のときに重ねます。破線のように、様式を変えるときは様式のデータを差し替えるだけで済みます。",
+      "nodes": [
+        {
+          "id": "form",
+          "label": "様式のデータ\n罫線・見出し・社名\n毎回変わらない",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "data",
+          "label": "毎回のデータ\n請求ごとに変わる値",
+          "row": 1,
+          "col": 1
+        },
+        {
+          "id": "print",
+          "label": "重ねて印刷\n様式とデータを一緒に刷る",
+          "row": 0,
+          "col": 2,
+          "emphasis": true
+        },
+        {
+          "id": "out",
+          "label": "白紙に出た帳票\n刷り置きの用紙が要らない",
+          "row": 0,
+          "col": 3,
+          "icon": "document"
+        },
+        {
+          "id": "new",
+          "label": "新しい様式のデータ\n様式を変えるとき",
+          "row": 0,
+          "col": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "form",
+          "to": "print",
+          "label": "様式を重ねる"
+        },
+        {
+          "from": "data",
+          "to": "print",
+          "label": "値を流し込む"
+        },
+        {
+          "from": "print",
+          "to": "out",
+          "label": "白紙に印刷"
+        },
+        {
+          "from": "new",
+          "to": "form",
+          "label": "差し替える",
+          "style": "dashed"
+        }
+      ]
+    }
+  ]
+}

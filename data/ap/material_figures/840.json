@@ -1,0 +1,149 @@
+{
+  "topic_id": 840,
+  "term": "DFD",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 受注の例で段階的に詳細化する",
+      "caption": "受注のコンテキストダイアグラムです。四角が外部実体、丸い形がシステム全体を 1 つにしたプロセスで、線はシステムの境界を出入りするデータだけです。",
+      "nodes": [
+        {
+          "id": "cus",
+          "label": "顧客\n注文の出し手と\n請書の受け手",
+          "row": 0,
+          "col": 0,
+          "icon": "person"
+        },
+        {
+          "id": "sys",
+          "label": "受注システム\n全体で 1 つの\nプロセス",
+          "row": 1,
+          "col": 0,
+          "shape": "round",
+          "emphasis": true
+        },
+        {
+          "id": "wh",
+          "label": "倉庫\n出荷指示の\n受け手",
+          "row": 1,
+          "col": 1,
+          "icon": "building"
+        }
+      ],
+      "edges": [
+        {
+          "from": "cus",
+          "to": "sys",
+          "label": "注文"
+        },
+        {
+          "from": "sys",
+          "to": "cus",
+          "label": "注文請書"
+        },
+        {
+          "from": "sys",
+          "to": "wh",
+          "label": "出荷指示"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "blocks",
+      "after": "### 受注の例で段階的に詳細化する",
+      "caption": "前の図の受注システムを 3 つのプロセスに分けた図です（記法ではプロセスは円、データストアは 2 本線）。外との出入りは前の図と同じ 3 本のままで、中にデータストアが現れます。",
+      "nodes": [
+        {
+          "id": "cus",
+          "label": "顧客\n外部実体",
+          "row": 0,
+          "col": 1,
+          "icon": "person"
+        },
+        {
+          "id": "p1",
+          "label": "1 注文を受け付ける\n注文を受けて記録する",
+          "row": 1,
+          "col": 1,
+          "shape": "round"
+        },
+        {
+          "id": "of",
+          "label": "受注ファイル\n受注を蓄える",
+          "row": 1,
+          "col": 2,
+          "shape": "cylinder"
+        },
+        {
+          "id": "sf",
+          "label": "在庫ファイル\n在庫数を蓄える",
+          "row": 2,
+          "col": 0,
+          "shape": "cylinder"
+        },
+        {
+          "id": "p2",
+          "label": "2 在庫を引き当てる\n在庫数と比べて引く",
+          "row": 2,
+          "col": 1,
+          "shape": "round"
+        },
+        {
+          "id": "p3",
+          "label": "3 出荷を指示する\n引当済の受注を渡す",
+          "row": 3,
+          "col": 1,
+          "shape": "round"
+        },
+        {
+          "id": "wh",
+          "label": "倉庫\n外部実体",
+          "row": 3,
+          "col": 2,
+          "icon": "building"
+        }
+      ],
+      "edges": [
+        {
+          "from": "cus",
+          "to": "p1",
+          "label": "注文"
+        },
+        {
+          "from": "p1",
+          "to": "cus",
+          "label": "注文請書"
+        },
+        {
+          "from": "p1",
+          "to": "of",
+          "label": "受注"
+        },
+        {
+          "from": "of",
+          "to": "p2",
+          "label": "受注と引当の結果",
+          "arrow": "both"
+        },
+        {
+          "from": "sf",
+          "to": "p2",
+          "label": "在庫数",
+          "arrow": "both"
+        },
+        {
+          "from": "p2",
+          "to": "p3",
+          "label": "引当済の受注"
+        },
+        {
+          "from": "p3",
+          "to": "wh",
+          "label": "出荷指示"
+        }
+      ]
+    }
+  ]
+}

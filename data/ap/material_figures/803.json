@@ -1,0 +1,89 @@
+{
+  "topic_id": 803,
+  "term": "構成管理と監視の OSS",
+  "figures": [
+    {
+      "id": 1,
+      "type": "steps",
+      "after": "explanation",
+      "caption": "運用の段を上から順に並べ、段ごとに受け持つ道具を書いています。矢印は、前の段が次の段へ渡す物です。",
+      "direction": "down",
+      "stages": [
+        {
+          "label": "作る\nTerraform\nクラウドの資源を定義から作る",
+          "icon": "cloud",
+          "next_label": "用意したサーバ"
+        },
+        {
+          "label": "設定をそろえる\nAnsible・Chef・Puppet\nOS とミドルウェアを書いた状態に",
+          "icon": "gear",
+          "next_label": "設定のそろったサーバ"
+        },
+        {
+          "label": "見張る\nPrometheus・Zabbix\n稼働の数値を集めて異常を知らせる",
+          "icon": "search",
+          "next_label": "蓄えた数値",
+          "emphasis": true
+        },
+        {
+          "label": "見せる\nGrafana\n数値をダッシュボードに並べる",
+          "icon": "chart"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "blocks",
+      "after": "### 構成管理の道具の違い",
+      "caption": "上の段は管理する側から設定を送り込み、下の段はサーバに常駐するエージェントが設定を取りに行きます。矢印の向きで、設定がどちらから動き出すかを見比べます。",
+      "nodes": [
+        {
+          "id": "an",
+          "label": "管理する側の 1 台\nAnsible を動かす",
+          "row": 0,
+          "col": 0,
+          "icon": "device"
+        },
+        {
+          "id": "s1",
+          "label": "管理されるサーバ\nエージェントは無し",
+          "row": 0,
+          "col": 1,
+          "icon": "server"
+        },
+        {
+          "id": "cm",
+          "label": "管理用のサーバ\n書かれた姿を持つ",
+          "row": 1,
+          "col": 0,
+          "icon": "database"
+        },
+        {
+          "id": "s2",
+          "label": "管理されるサーバ\nChef・Puppet のエージェント",
+          "row": 1,
+          "col": 1,
+          "icon": "server",
+          "emphasis": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "an",
+          "to": "s1",
+          "label": "SSH でつなぎ設定を送り込む"
+        },
+        {
+          "from": "s2",
+          "to": "cm",
+          "label": "定期的に設定を取りに行く"
+        },
+        {
+          "from": "s2",
+          "to": "s2",
+          "label": "手で変えた設定を書かれた姿へ戻す"
+        }
+      ]
+    }
+  ]
+}

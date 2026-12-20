@@ -1,0 +1,61 @@
+{
+  "topic_id": 886,
+  "term": "システム化計画の基本要件",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### プロジェクトオーナーと実行責任者の分担",
+      "caption": "上のプロジェクトオーナーが投資と最終の判断を持ち、下の実行責任者が任されて日々の作業を進めます。矢印のラベルで、役の間を何が行き来するかを読みます。",
+      "nodes": [
+        {
+          "id": "user",
+          "label": "利用部門\nシステムを使う側\n要望を出す",
+          "row": 0,
+          "col": 0,
+          "icon": "people"
+        },
+        {
+          "id": "owner",
+          "label": "プロジェクトオーナー\n投資を決め\n成果に最終の責任を持つ",
+          "row": 0,
+          "col": 1,
+          "icon": "person",
+          "emphasis": true
+        },
+        {
+          "id": "exec",
+          "label": "実行責任者\n予定・費用・品質を\n日々管理する",
+          "row": 1,
+          "col": 1,
+          "icon": "person"
+        },
+        {
+          "id": "dev",
+          "label": "開発会社\n作業を受け持つ",
+          "row": 1,
+          "col": 2,
+          "icon": "gear"
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "owner",
+          "label": "割れた要望の\n最後の判断を仰ぐ"
+        },
+        {
+          "from": "owner",
+          "to": "exec",
+          "label": "推進を任せる\n／状況の報告",
+          "arrow": "both"
+        },
+        {
+          "from": "exec",
+          "to": "dev",
+          "label": "作業の指示と管理"
+        }
+      ]
+    }
+  ]
+}

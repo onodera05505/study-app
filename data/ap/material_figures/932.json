@@ -1,0 +1,84 @@
+{
+  "topic_id": 932,
+  "term": "一般データ保護規則（GDPR）",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### EU の外への移転と十分性認定",
+      "caption": "個人データを EU の外へ移すときの判断を、左から矢印に沿ってたどります。移転先の国に十分性認定が無くても、保護の措置で道が開けます。",
+      "nodes": [
+        {
+          "id": "src",
+          "label": "EU にいる人のデータ\nEU の外へ移したい",
+          "row": 0,
+          "col": 0,
+          "icon": "database"
+        },
+        {
+          "id": "q",
+          "label": "移転先の国は\n十分性認定を受けたか",
+          "row": 0,
+          "col": 1,
+          "shape": "round"
+        },
+        {
+          "id": "ok",
+          "label": "移転できる\n認定が根拠になる",
+          "row": 0,
+          "col": 2,
+          "icon": "check"
+        },
+        {
+          "id": "scc",
+          "label": "保護の措置をとるか\n標準契約条項など",
+          "row": 1,
+          "col": 1,
+          "shape": "round"
+        },
+        {
+          "id": "ok2",
+          "label": "移転できる\n措置が根拠になる",
+          "row": 1,
+          "col": 2,
+          "icon": "check",
+          "emphasis": true
+        },
+        {
+          "id": "ng",
+          "label": "移転できない\n守られる保証が無い",
+          "row": 2,
+          "col": 1,
+          "icon": "warning"
+        }
+      ],
+      "edges": [
+        {
+          "from": "src",
+          "to": "q",
+          "label": "移転先を見る"
+        },
+        {
+          "from": "q",
+          "to": "ok",
+          "label": "はい（日本など）"
+        },
+        {
+          "from": "q",
+          "to": "scc",
+          "label": "いいえ"
+        },
+        {
+          "from": "scc",
+          "to": "ok2",
+          "label": "措置をとった"
+        },
+        {
+          "from": "scc",
+          "to": "ng",
+          "label": "措置が無い"
+        }
+      ]
+    }
+  ]
+}

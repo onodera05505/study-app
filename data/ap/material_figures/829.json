@@ -1,0 +1,71 @@
+{
+  "topic_id": 829,
+  "term": "脅威と脆弱性",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 脅威が脆弱性に付け込んで被害になるしくみ",
+      "caption": "左の脅威は、強調した脆弱性に付け込んで初めて情報資産に届きます。下の対策が直接減らせるのは脆弱性の側です。",
+      "nodes": [
+        {
+          "id": "th",
+          "label": "脅威\n人為的（故意・過失）\nと環境的",
+          "row": 0,
+          "col": 0,
+          "icon": "warning"
+        },
+        {
+          "id": "vu",
+          "label": "脆弱性\n技術・人・組織の隙",
+          "row": 0,
+          "col": 1,
+          "emphasis": true
+        },
+        {
+          "id": "as",
+          "label": "情報資産\n守る価値のある情報",
+          "row": 0,
+          "col": 2,
+          "icon": "database"
+        },
+        {
+          "id": "me",
+          "label": "対策\n組織の側で打てる",
+          "row": 1,
+          "col": 1,
+          "icon": "lock"
+        },
+        {
+          "id": "in",
+          "label": "インシデント\nCIA が損なわれた事故",
+          "row": 1,
+          "col": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "th",
+          "to": "vu",
+          "label": "隙に付け込む"
+        },
+        {
+          "from": "vu",
+          "to": "as",
+          "label": "隙を通って届く"
+        },
+        {
+          "from": "as",
+          "to": "in",
+          "label": "機密性などが損なわれる"
+        },
+        {
+          "from": "me",
+          "to": "vu",
+          "label": "隙を減らす",
+          "style": "dashed"
+        }
+      ]
+    }
+  ]
+}

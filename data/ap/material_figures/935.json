@@ -1,0 +1,72 @@
+{
+  "topic_id": 935,
+  "term": "バーコードとQRコード",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### チェックディジットで読み違いに気づくしくみ",
+      "caption": "読み取った側が同じ計算をし直して、合計が 10 で割り切れるかを見る流れです。下の箱のとおり、誤りに気づけても直せません。",
+      "nodes": [
+        {
+          "id": "read",
+          "label": "読み取った 13 桁\n末尾がチェックディジット",
+          "row": 0,
+          "col": 0,
+          "icon": "search"
+        },
+        {
+          "id": "calc",
+          "label": "重み 3 と 1 を交互に\n掛けて全桁を足す",
+          "row": 0,
+          "col": 1,
+          "icon": "gear"
+        },
+        {
+          "id": "q",
+          "label": "合計は 10 で\n割り切れるか",
+          "row": 0,
+          "col": 2,
+          "shape": "round"
+        },
+        {
+          "id": "ok",
+          "label": "正しく読めた\nその番号を使う",
+          "row": 0,
+          "col": 3,
+          "icon": "check"
+        },
+        {
+          "id": "ng",
+          "label": "読み違いがある\nどの桁か分からず読み直す",
+          "row": 1,
+          "col": 2,
+          "icon": "warning",
+          "emphasis": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "read",
+          "to": "calc",
+          "label": "全桁"
+        },
+        {
+          "from": "calc",
+          "to": "q",
+          "label": "合計"
+        },
+        {
+          "from": "q",
+          "to": "ok",
+          "label": "はい"
+        },
+        {
+          "from": "q",
+          "to": "ng",
+          "label": "いいえ"
+        }
+      ]
+    }
+  ]
+}

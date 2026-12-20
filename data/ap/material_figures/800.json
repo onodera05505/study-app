@@ -1,0 +1,57 @@
+{
+  "topic_id": 800,
+  "term": "FAT ファイルシステム",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### FAT がクラスタをつなぐしくみ",
+      "caption": "ディレクトリエントリが先頭のクラスタ番号を持ち、FAT の欄が次の番号を持ちます。矢印をたどると、飛び飛びのクラスタが 1 本の鎖になります。",
+      "nodes": [
+        {
+          "id": "de",
+          "label": "ディレクトリエントリ\nreport.txt・先頭は 5",
+          "row": 0,
+          "col": 0,
+          "icon": "document",
+          "emphasis": true
+        },
+        {
+          "id": "c5",
+          "label": "クラスタ 5\nFAT の欄は 8",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "c8",
+          "label": "クラスタ 8\nFAT の欄は 9",
+          "row": 0,
+          "col": 2
+        },
+        {
+          "id": "c9",
+          "label": "クラスタ 9\nFAT の欄は終わりの印",
+          "row": 1,
+          "col": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "de",
+          "to": "c5",
+          "label": "先頭の番号"
+        },
+        {
+          "from": "c5",
+          "to": "c8",
+          "label": "欄の値で次へ"
+        },
+        {
+          "from": "c8",
+          "to": "c9",
+          "label": "欄の値で次へ"
+        }
+      ]
+    }
+  ]
+}

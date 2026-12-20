@@ -1,0 +1,60 @@
+{
+  "topic_id": 936,
+  "term": "文字コード",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### なぜ文字コードを標準で決めるのか",
+      "caption": "送られるのは文字でなく番号です。強調した箱のように、受ける側の対応表が違うと、番号から戻した文字も変わります。",
+      "nodes": [
+        {
+          "id": "send",
+          "label": "送る側\n「A」を ASCII で番号に",
+          "row": 0,
+          "col": 0,
+          "icon": "device"
+        },
+        {
+          "id": "data",
+          "label": "送られる番号\n16 進数の 41",
+          "row": 0,
+          "col": 1,
+          "icon": "document"
+        },
+        {
+          "id": "r1",
+          "label": "受ける側も ASCII\n41 を「A」と読む",
+          "row": 0,
+          "col": 2,
+          "icon": "check"
+        },
+        {
+          "id": "r2",
+          "label": "受ける側は EBCDIC\n41 は「A」でない\n（EBCDIC の A は C1）",
+          "row": 1,
+          "col": 2,
+          "icon": "warning",
+          "emphasis": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "send",
+          "to": "data",
+          "label": "番号として記録・送信"
+        },
+        {
+          "from": "data",
+          "to": "r1",
+          "label": "同じ表で文字に戻す"
+        },
+        {
+          "from": "data",
+          "to": "r2",
+          "label": "別の表で文字に戻す"
+        }
+      ]
+    }
+  ]
+}

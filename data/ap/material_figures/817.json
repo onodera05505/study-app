@@ -1,0 +1,54 @@
+{
+  "topic_id": 817,
+  "term": "SNMP",
+  "figures": [
+    {
+      "id": 1,
+      "type": "sequence",
+      "after": "explanation",
+      "caption": "上の 4 手は管理ステーションから問い合わせる往復で、最後の trap だけは機器の側から送ります。番号は、それぞれを受ける側が待ち受ける UDP のポートです。",
+      "actors": [
+        {
+          "id": "m",
+          "label": "SNMP 管理ステーション",
+          "icon": "device"
+        },
+        {
+          "id": "a",
+          "label": "SNMP エージェント（機器の中）",
+          "icon": "gear"
+        }
+      ],
+      "steps": [
+        {
+          "from": "m",
+          "to": "a",
+          "label": "get 要求（161 番へ）",
+          "note": "欲しい値を MIB の番号で指す"
+        },
+        {
+          "from": "a",
+          "to": "m",
+          "label": "応答（MIB の値）"
+        },
+        {
+          "from": "m",
+          "to": "a",
+          "label": "put 要求（161 番へ）",
+          "note": "ポートの有効・無効などを書き換える"
+        },
+        {
+          "from": "a",
+          "to": "m",
+          "label": "応答（書き換えの結果）"
+        },
+        {
+          "from": "a",
+          "to": "m",
+          "label": "trap（162 番へ）",
+          "note": "異常を検知した時点で、問合せを待たずに送る"
+        }
+      ]
+    }
+  ]
+}

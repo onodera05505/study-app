@@ -1,0 +1,71 @@
+{
+  "topic_id": 783,
+  "term": "変調と多重化",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### なぜ変調が要るのか",
+      "caption": "左から右へ値が運ばれる道筋です。伝送路を通るのは 0 と 1 そのものでなく値を載せた搬送波で、両端のモデムが変調と復調をします。",
+      "nodes": [
+        {
+          "id": "s",
+          "label": "送る側の端末\n0 と 1 の値",
+          "row": 0,
+          "col": 0,
+          "icon": "device"
+        },
+        {
+          "id": "m1",
+          "label": "モデム\n変調で波に載せる",
+          "row": 0,
+          "col": 1,
+          "emphasis": true
+        },
+        {
+          "id": "n",
+          "label": "伝送路\n決まった周波数帯",
+          "row": 0,
+          "col": 2,
+          "shape": "cloud"
+        },
+        {
+          "id": "m2",
+          "label": "モデム\n復調で値に戻す",
+          "row": 1,
+          "col": 2,
+          "emphasis": true
+        },
+        {
+          "id": "r",
+          "label": "受ける側の端末\n0 と 1 の値",
+          "row": 1,
+          "col": 1,
+          "icon": "device"
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "m1",
+          "label": "電圧の高低"
+        },
+        {
+          "from": "m1",
+          "to": "n",
+          "label": "値を載せた搬送波"
+        },
+        {
+          "from": "n",
+          "to": "m2",
+          "label": "届いた波"
+        },
+        {
+          "from": "m2",
+          "to": "r",
+          "label": "電圧の高低"
+        }
+      ]
+    }
+  ]
+}

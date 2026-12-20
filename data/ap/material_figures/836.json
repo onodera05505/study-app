@@ -1,0 +1,97 @@
+{
+  "topic_id": 836,
+  "term": "IDS と IPS",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 置き場所が「知らせる」と「止める」を分ける",
+      "caption": "上の段から右の列を下へ進むのが通信の通り道です。強調した IPS は通り道の途中で攻撃を捨て、IDS は脇で写しを受け取って知らせるだけなので、通信そのものはサーバへ届きます。",
+      "nodes": [
+        {
+          "id": "net",
+          "label": "インターネット\n攻撃が紛れた通信",
+          "row": 0,
+          "col": 0,
+          "shape": "cloud"
+        },
+        {
+          "id": "fw",
+          "label": "ファイアウォール\n宛先とポートで選ぶ",
+          "row": 0,
+          "col": 1,
+          "icon": "network"
+        },
+        {
+          "id": "ips",
+          "label": "IPS\n通り道で中身を調べて\n攻撃を止める",
+          "row": 0,
+          "col": 2,
+          "emphasis": true,
+          "icon": "lock"
+        },
+        {
+          "id": "sw",
+          "label": "スイッチ\nミラーポートから\n写しを流す",
+          "row": 1,
+          "col": 2,
+          "icon": "network"
+        },
+        {
+          "id": "srv",
+          "label": "Web サーバ\n守る対象",
+          "row": 2,
+          "col": 2,
+          "icon": "server"
+        },
+        {
+          "id": "ids",
+          "label": "IDS\n写しの中身を調べて\n知らせる",
+          "row": 1,
+          "col": 1,
+          "icon": "search"
+        },
+        {
+          "id": "adm",
+          "label": "管理者\n警告を受けて対処する",
+          "row": 1,
+          "col": 0,
+          "icon": "person"
+        }
+      ],
+      "edges": [
+        {
+          "from": "net",
+          "to": "fw",
+          "label": "許可した\nポートの通信"
+        },
+        {
+          "from": "fw",
+          "to": "ips",
+          "label": "中身はまだ\n調べていない"
+        },
+        {
+          "from": "ips",
+          "to": "sw",
+          "label": "攻撃と判断した\n通信は捨てる"
+        },
+        {
+          "from": "sw",
+          "to": "srv",
+          "label": "通信そのもの"
+        },
+        {
+          "from": "sw",
+          "to": "ids",
+          "label": "通信の写し",
+          "style": "dashed"
+        },
+        {
+          "from": "ids",
+          "to": "adm",
+          "label": "警告"
+        }
+      ]
+    }
+  ]
+}

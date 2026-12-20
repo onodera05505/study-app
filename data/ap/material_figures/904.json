@@ -1,0 +1,77 @@
+{
+  "topic_id": 904,
+  "term": "公共情報システム",
+  "figures": [
+    {
+      "id": 1,
+      "type": "blocks",
+      "after": "### 災害の情報を素早く全員へ届けるしくみ",
+      "caption": "警報は、上の J アラートの経路と下の緊急速報の経路の 2 つで住民へ届きます。屋外の音声と手元の画面を重ねて伝えるので、どちらかに気付けなくても届きやすくなります。",
+      "nodes": [
+        {
+          "id": "gov",
+          "label": "国・気象庁\n警報を出す",
+          "row": 0,
+          "col": 0,
+          "icon": "building"
+        },
+        {
+          "id": "city",
+          "label": "市町村\nJ アラートを受ける",
+          "row": 0,
+          "col": 1,
+          "icon": "building"
+        },
+        {
+          "id": "radio",
+          "label": "防災行政無線\n屋外のスピーカー",
+          "row": 0,
+          "col": 2,
+          "icon": "warning"
+        },
+        {
+          "id": "carrier",
+          "label": "携帯電話の事業者\n対象の地域へ一斉配信",
+          "row": 1,
+          "col": 1,
+          "icon": "network"
+        },
+        {
+          "id": "people",
+          "label": "住民\n音と画面の 2 つで知る",
+          "row": 1,
+          "col": 2,
+          "icon": "people",
+          "emphasis": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "gov",
+          "to": "city",
+          "label": "人工衛星などで瞬時に"
+        },
+        {
+          "from": "city",
+          "to": "radio",
+          "label": "自動で起動"
+        },
+        {
+          "from": "radio",
+          "to": "people",
+          "label": "屋外の音声"
+        },
+        {
+          "from": "gov",
+          "to": "carrier",
+          "label": "出された警報"
+        },
+        {
+          "from": "carrier",
+          "to": "people",
+          "label": "基地局からまとめて\n（登録不要）"
+        }
+      ]
+    }
+  ]
+}

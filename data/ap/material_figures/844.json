@@ -1,0 +1,36 @@
+{
+  "topic_id": 844,
+  "term": "ISO 9000",
+  "figures": [
+    {
+      "id": 1,
+      "type": "cycle",
+      "after": "### 品質を仕組みで保つという考え方",
+      "caption": "開発会社が設計書のレビューの手順を改善していく輪の例です。強調した評価で記録を比べ、直す工程を決めてから次の一巡に入ります。",
+      "center": "品質マネジメント\nシステム",
+      "stages": [
+        {
+          "label": "計画\nレビューの手順と\n記録の様式を決める",
+          "icon": "document",
+          "next_label": "決めた手順"
+        },
+        {
+          "label": "実行\n手順どおりに\nレビューする",
+          "icon": "person",
+          "next_label": "欠陥の数の記録"
+        },
+        {
+          "label": "評価\n案件ごとの\n欠陥の数を比べる",
+          "icon": "chart",
+          "emphasis": true,
+          "next_label": "漏れの多い工程"
+        },
+        {
+          "label": "改善\nその工程の\n手順を直す",
+          "icon": "gear",
+          "next_label": "直した手順で\n次の案件へ"
+        }
+      ]
+    }
+  ]
+}
