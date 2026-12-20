@@ -204,3 +204,120 @@ export function placeBundleInputs(s: Shadow41, data: string, exams: string[] = [
   s.write(`${data}/topic_ids.json`, readFileSync(join(PM_FIXTURES, 'topic_ids.json')))
   if (topics) s.write(`${data}/topics.json`, readFileSync(join(PM_FIXTURES, 'topics.json')))
 }
+
+export type ImageSpec =
+  | { kind: 'grayRamp'; width: number; height: number; colored?: [number, number, [number, number, number]][] }
+  | { kind: 'noisyBands'; width: number; height: number; seed?: number }
+  | { kind: 'grayBands'; width: number; height: number; seed?: number; colored?: [number, number, [number, number, number]][] }
+  | { kind: 'scattered'; width: number; height: number; seed?: number }
+  | { kind: 'twoTone'; width: number; height: number }
+
+const IMAGE_CODE = `
+import json, os, random, sys
+from PIL import Image
+spec = json.loads(sys.argv[2])
+kind, w, h = spec["kind"], spec["width"], spec["height"]
+rnd = random.Random(spec.get("seed", 7))
+clip = lambda v: max(0, min(255, v))
+if kind == "twoTone":
+    im = Image.new("1", (w, h))
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            px[x, y] = 255 if (x // 4) % 2 else 0
+else:
+    im = Image.new("RGB", (w, h))
+    px = im.load()
+    bases = [(30, 60, 200), (200, 40, 40), (40, 160, 60), (230, 200, 40), (120, 40, 160), (20, 20, 20), (250, 250, 250), (90, 180, 200)]
+    for y in range(h):
+        for x in range(w):
+            if kind == "grayRamp":
+                v = clip(round(x * 255 / (w - 1)) + rnd.randint(-3, 3))
+                px[x, y] = (v, v, v)
+            elif kind == "noisyBands":
+                b = bases[x * len(bases) // w]
+                px[x, y] = tuple(clip(c + rnd.randint(-2, 2)) for c in b)
+            elif kind == "grayBands":
+                v = clip(sum(bases[x * len(bases) // w]) // 3 + rnd.randint(-2, 2))
+                px[x, y] = (v, v, v)
+            else:
+                px[x, y] = (rnd.randint(0, 255), rnd.randint(0, 255), rnd.randint(0, 255))
+    for x, y, c in spec.get("colored", []):
+        px[x, y] = tuple(c)
+os.makedirs(os.path.dirname(sys.argv[1]), exist_ok=True)
+im.save(sys.argv[1], optimize=(kind == "twoTone"))
+`
+
+export function makePng(file: string, spec: ImageSpec): void {
+  const r = spawnSync('python3', ['-c', IMAGE_CODE, file, JSON.stringify(spec)], { encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`画像を作れない: ${r.stderr.slice(-300)}`)
+}
+
+export type ImageStats = { width: number; height: number; colors: number; gray: boolean; levels: number }
+
+const STATS_CODE = `
+import json, sys
+from PIL import Image
+im = Image.open(sys.argv[1])
+w, h = im.size
+data = list(im.convert("RGB").getdata())
+gray = all(r == g == b for r, g, b in data)
+print(json.dumps({"width": w, "height": h, "colors": len(set(data)), "gray": gray, "levels": len({r for r, g, b in data}) if gray else -1}))
+`
+
+export function imageStats(file: string): ImageStats {
+  const r = spawnSync('python3', ['-c', STATS_CODE, file], { encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`画像を読めない: ${file}: ${r.stderr.slice(-300)}`)
+  return JSON.parse(r.stdout) as ImageStats
+}
+
+export function pixelOf(file: string, x: number, y: number): [number, number, number] {
+  const r = spawnSync('python3', ['-c', 'import json,sys; from PIL import Image; print(json.dumps(Image.open(sys.argv[1]).convert("RGB").getpixel((int(sys.argv[2]), int(sys.argv[3])))))', file, String(x), String(y)], { encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`画素を読めない: ${file}: ${r.stderr.slice(-300)}`)
+  return JSON.parse(r.stdout) as [number, number, number]
+}
+
+const SAWTOOTH_BOOKLET_CODE = `
+import io, os, random, sys, fitz
+from PIL import Image
+w, h = 595, 842
+rnd = random.Random(7)
+im = Image.new("L", (w, h))
+px = im.load()
+for y in range(h):
+    for x in range(w):
+        px[x, y] = ((x + y) % 256 + rnd.randint(-3, 3)) % 256
+buf = io.BytesIO()
+im.save(buf, format="PNG")
+doc = fitz.open()
+for i in range(int(sys.argv[2])):
+    page = doc.new_page(width=w, height=h)
+    page.insert_image(page.rect, stream=buf.getvalue())
+os.makedirs(os.path.dirname(sys.argv[1]), exist_ok=True)
+doc.save(sys.argv[1])
+`
+
+export function sawtoothBookletPdf(file: string, pages: number): void {
+  const r = spawnSync('python3', ['-c', SAWTOOTH_BOOKLET_CODE, file, String(pages)], { encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`階調の多い問題冊子を作れない: ${r.stderr.slice(-300)}`)
+}
+
+export const COMPACT_FIXTURES = join(ROOT, 'tests', 'fixtures', 'import', 'public', 'figures', 'ap')
+
+export function placeCompactFixture(s: Shadow41, name: string, to: string): void {
+  const from = join(COMPACT_FIXTURES, name)
+  for (const f of readdirSync(from).sort()) s.write(`${to}/${f}`, readFileSync(join(from, f)))
+}
+
+export function compactCounts(stdout: string): { compacted?: number; kept?: number } | null {
+  const read = (text: string) => {
+    try {
+      const v = JSON.parse(text) as unknown
+      return v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as { compacted?: number; kept?: number }) : null
+    } catch {
+      return null
+    }
+  }
+  const lines = stdout.split('\n').filter((l) => l.trim() !== '')
+  return read(stdout.trim()) ?? (lines.length > 0 ? read(lines[lines.length - 1]) : null)
+}
