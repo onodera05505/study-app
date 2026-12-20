@@ -173,7 +173,11 @@
    "alternatives": []
   }
  },
- "review": null,
+ "review": {
+  "intent": "取引先の中で守りの弱い企業を足掛かりにして、つながる企業全体へ被害を広げるサプライチェーン攻撃のうち、ランサムウェアの被害を扱った情報セキュリティの事例です。被害が起きた原因をどう調べるか、攻撃者がどこから入り込んだかをどう突き止めるか、同じ被害を繰り返さないために何をするか、という一連の対応の基本的な知識を問います。",
+  "review": "講評によると、事例全体の正答率は平均的でした。設問3の“理由”は正答率が低く、リバースブルートフォース攻撃の仕組みを取り違えた解答が目立ちました。この攻撃はパスワードを固定して ID を次々に替えるため、1 つの ID への試行は 1 回で済み、ロックアウトのしきい値には届かないまま侵入されるおそれがあります。設問5も正答率が低く、バックアップがあっても、そのデータ自体を書き換えられると復旧できない点が見落とされがちでした。一度書き込んだら変更できない保存先でバックアップを守る方法と、攻撃の種類ごとに効く防御が違うことを押さえておきましょう。",
+  "form": "summary"
+ },
  "topics": [
   {
    "id": 1,
@@ -193,31 +197,31 @@
   },
   {
    "id": 5,
-   "term": "転送速度伝送速度"
+   "term": "転送速度（伝送速度）"
   },
   {
    "id": 6,
-   "term": "サイドチャネル攻撃テンペスト攻撃プローブ攻撃タイミング攻撃電力解析攻撃など"
+   "term": "サイドチャネル攻撃（テンペスト攻撃，プローブ攻撃，タイミング攻撃，電力解析攻撃など）"
   },
   {
    "id": 7,
-   "term": "dnssec"
+   "term": "DNSSEC"
   },
   {
    "id": 8,
-   "term": "evmearnedvaluemanagement"
+   "term": "EVM（Earned Value Management）"
   },
   {
    "id": 9,
-   "term": "soaserviceorientedarchitectureサービス指向アーキテクチャ"
+   "term": "SOA（Service Oriented Architecture：サービス指向アーキテクチャ）"
   },
   {
    "id": 10,
-   "term": "pbp"
+   "term": "PBP"
   },
   {
    "id": 11,
-   "term": "製品市場マトリクス"
+   "term": "製品・市場マトリクス"
   },
   {
    "id": 12,
@@ -237,11 +241,11 @@
   },
   {
    "id": 16,
-   "term": "量子コンピュータ量子ゲート型量子アニーリング型"
+   "term": "量子コンピュータ（量子ゲート型，量子アニーリング型）"
   },
   {
    "id": 17,
-   "term": "lru"
+   "term": "LRU"
   },
   {
    "id": 18,
@@ -253,7 +257,7 @@
   },
   {
    "id": 20,
-   "term": "iacinfrastructureascode"
+   "term": "IaC（Infrastructure as Code)"
   },
   {
    "id": 21,
@@ -273,7 +277,7 @@
   },
   {
    "id": 25,
-   "term": "nand回路"
+   "term": "NAND 回路"
   },
   {
    "id": 26,
@@ -285,7 +289,7 @@
   },
   {
    "id": 28,
-   "term": "フォワードリカバリロールフォワード"
+   "term": "フォワードリカバリ（ロールフォワード）"
   },
   {
    "id": 29,
@@ -293,7 +297,7 @@
   },
   {
    "id": 30,
-   "term": "icmpinternetcontrolmessageprotocol"
+   "term": "ICMP（Internet Control Message Protocol）"
   },
   {
    "id": 31,
@@ -301,7 +305,7 @@
   },
   {
    "id": 32,
-   "term": "dnsキャッシュポイズニング"
+   "term": "DNS キャッシュポイズニング"
   },
   {
    "id": 33,
@@ -309,7 +313,7 @@
   },
   {
    "id": 34,
-   "term": "psirt"
+   "term": "PSIRT"
   },
   {
    "id": 35,
@@ -317,11 +321,11 @@
   },
   {
    "id": 36,
-   "term": "sbomsoftwarebillofmaterials"
+   "term": "SBOM（Software Bill of Materials）"
   },
   {
    "id": 37,
-   "term": "dkim"
+   "term": "DKIM"
   },
   {
    "id": 38,
@@ -329,7 +333,7 @@
   },
   {
    "id": 39,
-   "term": "期待金額価値emv"
+   "term": "期待金額価値（EMV）"
   },
   {
    "id": 40,
@@ -353,7 +357,7 @@
   },
   {
    "id": 45,
-   "term": "crmソリューション"
+   "term": "CRM ソリューション"
   },
   {
    "id": 46,
@@ -401,7 +405,7 @@
   },
   {
    "id": 57,
-   "term": "roc曲線"
+   "term": "ROC 曲線"
   },
   {
    "id": 58,
@@ -417,7 +421,7 @@
   },
   {
    "id": 61,
-   "term": "crc"
+   "term": "CRC"
   },
   {
    "id": 62,
@@ -445,11 +449,11 @@
   },
   {
    "id": 68,
-   "term": "avl木"
+   "term": "AVL 木"
   },
   {
    "id": 69,
-   "term": "lifo"
+   "term": "LIFO"
   },
   {
    "id": 70,
@@ -477,19 +481,19 @@
   },
   {
    "id": 76,
-   "term": "r言語"
+   "term": "R 言語"
   },
   {
    "id": 77,
-   "term": "scala"
+   "term": "Scala"
   },
   {
    "id": 78,
-   "term": "jsonjavascriptobjectnotation"
+   "term": "JSON（JavaScript Object Notation）"
   },
   {
    "id": 79,
-   "term": "svgscalablevectorgraphics"
+   "term": "SVG（Scalable Vector Graphics）"
   },
   {
    "id": 80,
@@ -497,15 +501,15 @@
   },
   {
    "id": 81,
-   "term": "cpicyclesperinstruction"
+   "term": "CPI（Cycles Per Instruction）"
   },
   {
    "id": 82,
-   "term": "flops"
+   "term": "FLOPS"
   },
   {
    "id": 83,
-   "term": "vliw"
+   "term": "VLIW"
   },
   {
    "id": 84,
@@ -533,11 +537,11 @@
   },
   {
    "id": 90,
-   "term": "dmadirectmemoryaccess直接記憶アクセス方式"
+   "term": "DMA（Direct Memory Access：直接記憶アクセス）方式"
   },
   {
    "id": 91,
-   "term": "fcファイバチャネル"
+   "term": "FC（ファイバチャネル）"
   },
   {
    "id": 92,
@@ -545,7 +549,7 @@
   },
   {
    "id": 93,
-   "term": "fcsan"
+   "term": "FC-SAN"
   },
   {
    "id": 94,
@@ -569,7 +573,7 @@
   },
   {
    "id": 99,
-   "term": "容量能力管理"
+   "term": "容量・能力管理"
   },
   {
    "id": 100,
@@ -597,19 +601,19 @@
   },
   {
    "id": 106,
-   "term": "リアルタイムos"
+   "term": "リアルタイム OS"
   },
   {
    "id": 107,
-   "term": "多重マルチプログラミング"
+   "term": "多重（マルチ）プログラミング"
   },
   {
    "id": 108,
-   "term": "記憶域管理アルゴリズムファーストフィットベストフィットワーストフィット"
+   "term": "記憶域管理アルゴリズム（ファーストフィット，ベストフィット，ワーストフィット）"
   },
   {
    "id": 109,
-   "term": "ide統合開発環境"
+   "term": "IDE（統合開発環境）"
   },
   {
    "id": 110,
@@ -637,39 +641,39 @@
   },
   {
    "id": 116,
-   "term": "linuxカーネル"
+   "term": "Linux カーネル"
   },
   {
    "id": 117,
-   "term": "swagger"
+   "term": "Swagger"
   },
   {
    "id": 118,
-   "term": "コピーレフトcopyleft"
+   "term": "コピーレフト（Copyleft）"
   },
   {
    "id": 119,
-   "term": "daコンバータ"
+   "term": "D/A コンバータ"
   },
   {
    "id": 120,
-   "term": "fpgafieldprogrammablegatearray"
+   "term": "FPGA（Field Programmable Gate Array）"
   },
   {
    "id": 121,
-   "term": "hdlhardwaredescriptionlanguageハードウェア記述言語"
+   "term": "HDL（Hardware Description Language：ハードウェア記述言語）"
   },
   {
    "id": 122,
-   "term": "led"
+   "term": "LED"
   },
   {
    "id": 123,
-   "term": "plcprogrammablelogiccontroller"
+   "term": "PLC（Programmable Logic Controller）"
   },
   {
    "id": 124,
-   "term": "socsystemonachip"
+   "term": "SoC（System on a Chip）"
   },
   {
    "id": 125,
@@ -729,7 +733,7 @@
   },
   {
    "id": 139,
-   "term": "レスポンシブwebデザイン"
+   "term": "レスポンシブ Web デザイン"
   },
   {
    "id": 140,
@@ -745,7 +749,7 @@
   },
   {
    "id": 143,
-   "term": "nosqlデータベースapachecassandraapachecouchdbmongodbredisneo4jほか"
+   "term": "NoSQL データベース（Apache Cassandra，Apache CouchDB，MongoDB，Redis，Neo4j ほか）"
   },
   {
    "id": 144,
@@ -797,11 +801,11 @@
   },
   {
    "id": 156,
-   "term": "2相コミットメント"
+   "term": "2 相コミットメント"
   },
   {
    "id": 157,
-   "term": "mvcc"
+   "term": "MVCC"
   },
   {
    "id": 158,
@@ -809,7 +813,7 @@
   },
   {
    "id": 159,
-   "term": "base特性"
+   "term": "BASE特性"
   },
   {
    "id": 160,
@@ -817,11 +821,11 @@
   },
   {
    "id": 161,
-   "term": "dns"
+   "term": "DNS"
   },
   {
    "id": 162,
-   "term": "ipマスカレード"
+   "term": "IP マスカレード"
   },
   {
    "id": 163,
@@ -829,15 +833,15 @@
   },
   {
    "id": 164,
-   "term": "グローバルipアドレス"
+   "term": "グローバル IP アドレス"
   },
   {
    "id": 165,
-   "term": "csmacd"
+   "term": "CSMA/CD"
   },
   {
    "id": 166,
-   "term": "poepoweroverethernet"
+   "term": "PoE（Power over Ethernet）"
   },
   {
    "id": 167,
@@ -849,23 +853,23 @@
   },
   {
    "id": 169,
-   "term": "cidrclasslessinterdomainrouting"
+   "term": "CIDR（Classless Inter Domain Routing）"
   },
   {
    "id": 170,
-   "term": "mtumaximumtransmissionunit"
+   "term": "MTU（Maximum Transmission Unit）"
   },
   {
    "id": 171,
-   "term": "tcp"
+   "term": "TCP"
   },
   {
    "id": 172,
-   "term": "vlan"
+   "term": "VLAN"
   },
   {
    "id": 173,
-   "term": "vrrp"
+   "term": "VRRP"
   },
   {
    "id": 174,
@@ -881,7 +885,7 @@
   },
   {
    "id": 177,
-   "term": "sdnsoftwaredefinednetworking"
+   "term": "SDN（Software-Defined Networking）"
   },
   {
    "id": 178,
@@ -893,27 +897,27 @@
   },
   {
    "id": 180,
-   "term": "crlcertificaterevocationlist証明書失効リスト"
+   "term": "CRL（Certificate Revocation List：証明書失効リスト）"
   },
   {
    "id": 181,
-   "term": "cryptrec暗号リスト"
+   "term": "CRYPTREC 暗号リスト"
   },
   {
    "id": 182,
-   "term": "emv3dセキュア3dセキュア20"
+   "term": "EMV 3-Dセキュア（3D セキュア 2.0）"
   },
   {
    "id": 183,
-   "term": "ocsp"
+   "term": "OCSP"
   },
   {
    "id": 184,
-   "term": "osコマンドインジェクション"
+   "term": "OS コマンドインジェクション"
   },
   {
    "id": 185,
-   "term": "アイデンティティ連携openidconnectsaml"
+   "term": "アイデンティティ連携（OpenID Connect，SAML）"
   },
   {
    "id": 186,
@@ -933,7 +937,7 @@
   },
   {
    "id": 190,
-   "term": "パスワードリスト攻撃クレデンシャルスタッフィング"
+   "term": "パスワードリスト攻撃（クレデンシャルスタッフィング）"
   },
   {
    "id": 191,
@@ -949,19 +953,19 @@
   },
   {
    "id": 194,
-   "term": "機密性confidentiality"
+   "term": "機密性（Confidentiality）"
   },
   {
    "id": 195,
-   "term": "真正性authenticity"
+   "term": "真正性（Authenticity）"
   },
   {
    "id": 196,
-   "term": "第三者中継オープンリレー"
+   "term": "第三者中継（オープンリレー）"
   },
   {
    "id": 197,
-   "term": "csirt"
+   "term": "CSIRT"
   },
   {
    "id": 198,
@@ -969,19 +973,19 @@
   },
   {
    "id": 199,
-   "term": "cvecommonvulnerabilitiesandexposures共通脆弱性識別子"
+   "term": "CVE（Common Vulnerabilities and Exposures：共通脆弱性識別子）"
   },
   {
    "id": 200,
-   "term": "cspmcloudsecurityposturemanagement"
+   "term": "CSPM（Cloud Security Posture Management）"
   },
   {
    "id": 201,
-   "term": "wafwebapplicationfirewall"
+   "term": "WAF（Web Application Firewall）"
   },
   {
    "id": 202,
-   "term": "セキュアブートuefiunifiedextensiblefirmwareinterface"
+   "term": "セキュアブート（UEFI：Unified Extensible Firmware Interface）"
   },
   {
    "id": 203,
@@ -989,27 +993,27 @@
   },
   {
    "id": 204,
-   "term": "デジタルフォレンジックス証拠保全ほか"
+   "term": "デジタルフォレンジックス（証拠保全ほか）"
   },
   {
    "id": 205,
-   "term": "ランサムウェア対策データのバックアップ321ルールwormwriteoncereadmany機能イミュータブルバックアップ"
+   "term": "ランサムウェア対策（データのバックアップ，3-2-1 ルール，WORM（Write Once Read Many）機能，イミュータブルバックアップ）"
   },
   {
    "id": 206,
-   "term": "ipsec"
+   "term": "IPsec"
   },
   {
    "id": 207,
-   "term": "osコマンドインジェクション対策"
+   "term": "OS コマンドインジェクション対策"
   },
   {
    "id": 208,
-   "term": "spf"
+   "term": "SPF"
   },
   {
    "id": 209,
-   "term": "vpn"
+   "term": "VPN"
   },
   {
    "id": 210,
@@ -1017,11 +1021,11 @@
   },
   {
    "id": 211,
-   "term": "パスワードクラック対策ソルトストレッチングほか"
+   "term": "パスワードクラック対策（ソルト，ストレッチングほか）"
   },
   {
    "id": 212,
-   "term": "使用性usability"
+   "term": "使用性（usability）"
   },
   {
    "id": 213,
@@ -1041,7 +1045,7 @@
   },
   {
    "id": 217,
-   "term": "継承インヘリタンス"
+   "term": "継承（インヘリタンス）"
   },
   {
    "id": 218,
@@ -1065,11 +1069,11 @@
   },
   {
    "id": 223,
-   "term": "pwaprogressivewebappsプログレッシブウェブアプリ"
+   "term": "PWA（Progressive Web Apps：プログレッシブウェブアプリ）"
   },
   {
    "id": 224,
-   "term": "xpエクストリームプログラミング"
+   "term": "XP（エクストリームプログラミング）"
   },
   {
    "id": 225,
@@ -1109,7 +1113,7 @@
   },
   {
    "id": 234,
-   "term": "wbs"
+   "term": "WBS"
   },
   {
    "id": 235,
@@ -1117,7 +1121,7 @@
   },
   {
    "id": 236,
-   "term": "スコープ作業及び成果物"
+   "term": "スコープ（作業及び成果物）"
   },
   {
    "id": 237,
@@ -1129,7 +1133,7 @@
   },
   {
    "id": 239,
-   "term": "タックマンモデル成立期動乱期安定期遂行期解散期"
+   "term": "タックマンモデル（成立期，動乱期，安定期，遂行期，解散期）"
   },
   {
    "id": 240,
@@ -1161,11 +1165,11 @@
   },
   {
    "id": 247,
-   "term": "iaasなどのクラウドサービスの利用"
+   "term": "IaaSなどのクラウドサービスの利用"
   },
   {
    "id": 248,
-   "term": "rto目標復旧時間"
+   "term": "RTO（目標復旧時間）"
   },
   {
    "id": 249,
@@ -1181,7 +1185,7 @@
   },
   {
    "id": 252,
-   "term": "csfcriticalsuccessfactors重要成功要因"
+   "term": "CSF（Critical Success Factors：重要成功要因）"
   },
   {
    "id": 253,
@@ -1201,7 +1205,7 @@
   },
   {
    "id": 257,
-   "term": "ghgプロトコル"
+   "term": "GHGプロトコル"
   },
   {
    "id": 258,
@@ -1229,19 +1233,19 @@
   },
   {
    "id": 264,
-   "term": "突合照合法"
+   "term": "突合・照合法"
   },
   {
    "id": 265,
-   "term": "itに係る業務処理統制"
+   "term": "IT に係る業務処理統制"
   },
   {
    "id": 266,
-   "term": "itへの対応it環境への対応itの利用itに係る全般統制itに係る業務処理統制"
+   "term": "IT への対応（IT 環境への対応，IT の利用，IT に係る全般統制，IT に係る業務処理統制）"
   },
   {
    "id": 267,
-   "term": "デジタル経営改革のための評価指標dx推進指標"
+   "term": "デジタル経営改革のための評価指標（DX 推進指標）"
   },
   {
    "id": 268,
@@ -1253,7 +1257,7 @@
   },
   {
    "id": 270,
-   "term": "ecrsの原則eliminate排除combine結合rearrange交換simplify簡略化"
+   "term": "ECRSの原則（Eliminate（排除），Combine（結合），Rearrange（交換），Simplify（簡略化））"
   },
   {
    "id": 271,
@@ -1261,7 +1265,7 @@
   },
   {
    "id": 272,
-   "term": "bprbusinessprocessreengineeringビジネスプロセスリエンジニアリング"
+   "term": "BPR（Business Process Reengineering：ビジネスプロセスリエンジニアリング）"
   },
   {
    "id": 273,
@@ -1273,7 +1277,7 @@
   },
   {
    "id": 275,
-   "term": "uml"
+   "term": "UML"
   },
   {
    "id": 276,
@@ -1281,7 +1285,7 @@
   },
   {
    "id": 277,
-   "term": "emselectronicsmanufacturingservices"
+   "term": "EMS（Electronics Manufacturing Services）"
   },
   {
    "id": 278,
@@ -1293,19 +1297,19 @@
   },
   {
    "id": 280,
-   "term": "情報システムモデル取引契約書"
+   "term": "情報システム・モデル取引・契約書"
   },
   {
    "id": 281,
-   "term": "ppm"
+   "term": "PPM"
   },
   {
    "id": 282,
-   "term": "コクリエーション戦略"
+   "term": "コ・クリエーション戦略"
   },
   {
    "id": 283,
-   "term": "ファイブフォース分析既存競合者同士の敵対関係新規参入の脅威代替製品代替サービスの脅威買い手の交渉力供給者の支配力"
+   "term": "ファイブフォース分析（既存競合者同士の敵対関係，新規参入の脅威，代替製品・代替サービスの脅威，買い手の交渉力，供給者の支配力）"
   },
   {
    "id": 284,
@@ -1317,7 +1321,7 @@
   },
   {
    "id": 286,
-   "term": "uxuserexperience"
+   "term": "UX（User Experience）"
   },
   {
    "id": 287,
@@ -1337,7 +1341,7 @@
   },
   {
    "id": 291,
-   "term": "マーケティングの4ccustomervaluecustomercostconveniencecommunication"
+   "term": "マーケティングの 4C（Customer Value，Customer Cost，Convenience，Communication）"
   },
   {
    "id": 292,
@@ -1349,7 +1353,7 @@
   },
   {
    "id": 294,
-   "term": "scm"
+   "term": "SCM"
   },
   {
    "id": 295,
@@ -1357,7 +1361,7 @@
   },
   {
    "id": 296,
-   "term": "ダーウィンの海darwiniansea"
+   "term": "ダーウィンの海（Darwinian Sea）"
   },
   {
    "id": 297,
@@ -1365,7 +1369,7 @@
   },
   {
    "id": 298,
-   "term": "サイバーフィジカルシステムcps"
+   "term": "サイバーフィジカルシステム（CPS）"
   },
   {
    "id": 299,
@@ -1377,15 +1381,15 @@
   },
   {
    "id": 301,
-   "term": "mesmanufacturingexecutionsystem"
+   "term": "MES（Manufacturing Execution System）"
   },
   {
    "id": 302,
-   "term": "mrp"
+   "term": "MRP"
   },
   {
    "id": 303,
-   "term": "plmproductlifecyclemanagement"
+   "term": "PLM（Product Lifecycle Management）"
   },
   {
    "id": 304,
@@ -1393,15 +1397,15 @@
   },
   {
    "id": 305,
-   "term": "暗号資産仮想通貨"
+   "term": "暗号資産（仮想通貨）"
   },
   {
    "id": 306,
-   "term": "lpwa"
+   "term": "LPWA"
   },
   {
    "id": 307,
-   "term": "エッジai"
+   "term": "エッジ AI"
   },
   {
    "id": 308,
@@ -1409,7 +1413,7 @@
   },
   {
    "id": 309,
-   "term": "dx認定制度"
+   "term": "DX認定制度"
   },
   {
    "id": 310,
@@ -1425,7 +1429,7 @@
   },
   {
    "id": 313,
-   "term": "デジタルガバナンスコード20"
+   "term": "デジタルガバナンス・コード 2.0"
   },
   {
    "id": 314,
@@ -1437,7 +1441,7 @@
   },
   {
    "id": 316,
-   "term": "eoqeconomicorderingquantity経済的発注量"
+   "term": "EOQ（Economic Ordering Quantity：経済的発注量）"
   },
   {
    "id": 317,
@@ -1469,7 +1473,7 @@
   },
   {
    "id": 324,
-   "term": "abcactivitybasedcosting活動基準原価計算"
+   "term": "ABC（Activity Based Costing：活動基準原価計算）"
   },
   {
    "id": 325,
@@ -1513,11 +1517,11 @@
   },
   {
    "id": 335,
-   "term": "労働施策総合推進法パワハラ防止法"
+   "term": "労働施策総合推進法（パワハラ防止法）"
   },
   {
    "id": 336,
-   "term": "rohs指令"
+   "term": "RoHS指令"
   },
   {
    "id": 337,
@@ -1533,7 +1537,7 @@
   },
   {
    "id": 340,
-   "term": "lidarlightdetectionandrangingレーザーレーダー"
+   "term": "LiDAR（Light Detection And Ranging：レーザーレーダー）"
   },
   {
    "id": 341,
@@ -1549,11 +1553,11 @@
   },
   {
    "id": 344,
-   "term": "nfc"
+   "term": "NFC"
   },
   {
    "id": 345,
-   "term": "有機elディスプレイ"
+   "term": "有機 EL ディスプレイ"
   },
   {
    "id": 346,
@@ -1577,7 +1581,7 @@
   },
   {
    "id": 351,
-   "term": "docker"
+   "term": "Docker"
   },
   {
    "id": 352,
@@ -1593,15 +1597,15 @@
   },
   {
    "id": 355,
-   "term": "べき等idempotent"
+   "term": "べき等（idempotent）"
   },
   {
    "id": 356,
-   "term": "電力線通信plc"
+   "term": "電力線通信（PLC）"
   },
   {
    "id": 357,
-   "term": "udp"
+   "term": "UDP"
   },
   {
    "id": 358,
@@ -1613,19 +1617,19 @@
   },
   {
    "id": 360,
-   "term": "c&cサーバ"
+   "term": "C&C サーバ"
   },
   {
    "id": 361,
-   "term": "デジタル署名署名鍵検証鍵"
+   "term": "デジタル署名（署名鍵，検証鍵）"
   },
   {
    "id": 362,
-   "term": "ismap政府情報システムのためのセキュリティ評価制度"
+   "term": "ISMAP（政府情報システムのためのセキュリティ評価制度）"
   },
   {
    "id": 363,
-   "term": "tpmtrustedplatformmodule"
+   "term": "TPM（Trusted Platform Module）"
   },
   {
    "id": 364,
@@ -1633,19 +1637,19 @@
   },
   {
    "id": 365,
-   "term": "セキュアos"
+   "term": "セキュアOS"
   },
   {
    "id": 366,
-   "term": "無線lanセキュリティ"
+   "term": "無線LANセキュリティ"
   },
   {
    "id": 367,
-   "term": "認証vlan"
+   "term": "認証 VLAN"
   },
   {
    "id": 368,
-   "term": "決定表デシジョンテーブル"
+   "term": "決定表（デシジョンテーブル）"
   },
   {
    "id": 369,
@@ -1653,7 +1657,7 @@
   },
   {
    "id": 370,
-   "term": "プロジェクトバッファ合流バッファ"
+   "term": "プロジェクトバッファ／合流バッファ"
   },
   {
    "id": 371,
@@ -1665,7 +1669,7 @@
   },
   {
    "id": 373,
-   "term": "インタビュー法質問書調査票"
+   "term": "インタビュー法（質問書・調査票）"
   },
   {
    "id": 374,
@@ -1673,7 +1677,7 @@
   },
   {
    "id": 375,
-   "term": "roireturnoninvestment投資利益率"
+   "term": "ROI（Return on Investment：投資利益率）"
   },
   {
    "id": 376,
@@ -1681,7 +1685,7 @@
   },
   {
    "id": 377,
-   "term": "rfi"
+   "term": "RFI"
   },
   {
    "id": 378,
@@ -1689,7 +1693,7 @@
   },
   {
    "id": 379,
-   "term": "roasreturnonadvertisingspend"
+   "term": "ROAS（Return On Advertising Spend）"
   },
   {
    "id": 380,
@@ -1736,24 +1740,20 @@
    "term": "基数"
   },
   {
-   "id": 391,
-   "term": "カルノー図"
-  },
-  {
    "id": 392,
    "term": "乗法定理"
   },
   {
    "id": 393,
-   "term": "xml"
+   "term": "XML"
   },
   {
    "id": 394,
-   "term": "gpu"
+   "term": "GPU"
   },
   {
    "id": 395,
-   "term": "フラッシュメモリnandnor"
+   "term": "フラッシュメモリ（NAND，NOR）"
   },
   {
    "id": 396,
@@ -1761,15 +1761,15 @@
   },
   {
    "id": 397,
-   "term": "仮想化ホスト型ハイパーバイザー型コンテナ型"
+   "term": "仮想化（ホスト型，ハイパーバイザー型，コンテナ型）"
   },
   {
    "id": 398,
-   "term": "h264"
+   "term": "H.264"
   },
   {
    "id": 399,
-   "term": "acid特性"
+   "term": "ACID特性"
   },
   {
    "id": 400,
@@ -1781,15 +1781,11 @@
   },
   {
    "id": 402,
-   "term": "dhcp"
-  },
-  {
-   "id": 403,
-   "term": "ftp"
+   "term": "DHCP"
   },
   {
    "id": 404,
-   "term": "url"
+   "term": "URL"
   },
   {
    "id": 405,
@@ -1797,15 +1793,15 @@
   },
   {
    "id": 406,
-   "term": "jpcertコーディネーションセンター"
+   "term": "JPCERT コーディネーションセンター"
   },
   {
    "id": 407,
-   "term": "jvnjapanvulnerabilitynotes"
+   "term": "JVN（Japan Vulnerability Notes）"
   },
   {
    "id": 408,
-   "term": "リスクアセスメントのプロセスリスク特定リスク分析リスク評価"
+   "term": "リスクアセスメントのプロセス（リスク特定，リスク分析，リスク評価）"
   },
   {
    "id": 409,
@@ -1817,19 +1813,19 @@
   },
   {
    "id": 411,
-   "term": "fta"
+   "term": "FTA"
   },
   {
    "id": 412,
-   "term": "kptkeepproblemtry"
+   "term": "KPT（Keep，Problem，Try）"
   },
   {
    "id": 413,
-   "term": "テスト駆動開発tdd"
+   "term": "テスト駆動開発（TDD）"
   },
   {
    "id": 414,
-   "term": "pdmprecedencediagrammingmethodプレシデンスダイアグラム法"
+   "term": "PDM（Precedence Diagramming Method：プレシデンスダイアグラム法）"
   },
   {
    "id": 415,
@@ -1849,7 +1845,7 @@
   },
   {
    "id": 419,
-   "term": "npvnetpresentvalue正味現在価値"
+   "term": "NPV（Net Present Value：正味現在価値）"
   },
   {
    "id": 420,
@@ -1865,7 +1861,7 @@
   },
   {
    "id": 423,
-   "term": "apiエコノミー"
+   "term": "APIエコノミー"
   },
   {
    "id": 424,
@@ -1873,11 +1869,11 @@
   },
   {
    "id": 425,
-   "term": "bcpbusinesscontinuityplan事業継続計画"
+   "term": "BCP（Business Continuity Plan：事業継続計画）"
   },
   {
    "id": 426,
-   "term": "slsituationalleadership理論"
+   "term": "SL（Situational Leadership）理論"
   },
   {
    "id": 427,
@@ -1905,7 +1901,7 @@
   },
   {
    "id": 433,
-   "term": "python"
+   "term": "Python"
   },
   {
    "id": 434,
@@ -1913,11 +1909,11 @@
   },
   {
    "id": 435,
-   "term": "raid5"
+   "term": "RAID5"
   },
   {
    "id": 436,
-   "term": "mttr"
+   "term": "MTTR"
   },
   {
    "id": 437,
@@ -1937,7 +1933,7 @@
   },
   {
    "id": 441,
-   "term": "内部スキーマ記憶スキーマ"
+   "term": "内部スキーマ（記憶スキーマ）"
   },
   {
    "id": 442,
@@ -1945,11 +1941,11 @@
   },
   {
    "id": 443,
-   "term": "ジャーナルファイルログファイル"
+   "term": "ジャーナルファイル（ログファイル）"
   },
   {
    "id": 444,
-   "term": "cap定理"
+   "term": "CAP定理"
   },
   {
    "id": 445,
@@ -1957,15 +1953,15 @@
   },
   {
    "id": 446,
-   "term": "ipv6"
+   "term": "IPv6"
   },
   {
    "id": 447,
-   "term": "ntp"
+   "term": "NTP"
   },
   {
    "id": 448,
-   "term": "pppoepointtopointprotocoloverethernet"
+   "term": "PPPoE（Point to Point Protocol over Ethernet）"
   },
   {
    "id": 449,
@@ -1981,11 +1977,11 @@
   },
   {
    "id": 452,
-   "term": "webアイソレーション"
+   "term": "Webアイソレーション"
   },
   {
    "id": 453,
-   "term": "判定条件網羅decisioncoverage"
+   "term": "判定条件網羅（decision coverage）"
   },
   {
    "id": 454,
@@ -1993,15 +1989,15 @@
   },
   {
    "id": 455,
-   "term": "rpo目標復旧時点"
+   "term": "RPO（目標復旧時点）"
   },
   {
    "id": 456,
-   "term": "事業継続計画bcp"
+   "term": "事業継続計画（BCP）"
   },
   {
    "id": 457,
-   "term": "bpobusinessprocessoutsourcingビジネスプロセスアウトソーシング"
+   "term": "BPO（Business Process Outsourcing：ビジネスプロセスアウトソーシング）"
   },
   {
    "id": 458,
@@ -2017,7 +2013,7 @@
   },
   {
    "id": 461,
-   "term": "xbrl"
+   "term": "XBRL"
   },
   {
    "id": 462,
@@ -2025,7 +2021,7 @@
   },
   {
    "id": 463,
-   "term": "pm理論"
+   "term": "PM理論"
   },
   {
    "id": 464,
@@ -2037,7 +2033,7 @@
   },
   {
    "id": 466,
-   "term": "オーバーフローあふれ"
+   "term": "オーバーフロー（あふれ）"
   },
   {
    "id": 467,
@@ -2057,11 +2053,11 @@
   },
   {
    "id": 471,
-   "term": "rfid"
+   "term": "RFID"
   },
   {
    "id": 472,
-   "term": "usb"
+   "term": "USB"
   },
   {
    "id": 473,
@@ -2081,7 +2077,7 @@
   },
   {
    "id": 477,
-   "term": "union"
+   "term": "UNION"
   },
   {
    "id": 478,
@@ -2097,11 +2093,11 @@
   },
   {
    "id": 481,
-   "term": "否認防止nonrepudiation"
+   "term": "否認防止（Non-Repudiation）"
   },
   {
    "id": 482,
-   "term": "iotセキュリティガイドライン"
+   "term": "IoT セキュリティガイドライン"
   },
   {
    "id": 483,
@@ -2109,15 +2105,15 @@
   },
   {
    "id": 484,
-   "term": "cvsscommonvulnerabilityscoringsystem共通脆弱性評価システム"
+   "term": "CVSS（Common Vulnerability Scoring System：共通脆弱性評価システム）"
   },
   {
    "id": 485,
-   "term": "dmz非武装地帯"
+   "term": "DMZ（非武装地帯）"
   },
   {
    "id": 486,
-   "term": "crudマトリクス"
+   "term": "CRUDマトリクス"
   },
   {
    "id": 487,
@@ -2133,7 +2129,7 @@
   },
   {
    "id": 490,
-   "term": "フェーズゲート"
+   "term": "フェーズ・ゲート"
   },
   {
    "id": 491,
@@ -2141,7 +2137,7 @@
   },
   {
    "id": 492,
-   "term": "運用の資源管理要員などの人的資源及びハードウェアソフトウェアデータネットワークなどインフラストラクチャの技術的資源"
+   "term": "運用の資源管理（要員などの人的資源及びハードウェア，ソフトウェア，データ，ネットワークなどインフラストラクチャの技術的資源）"
   },
   {
    "id": 493,
@@ -2149,11 +2145,11 @@
   },
   {
    "id": 494,
-   "term": "開発運用保守プロセスの信頼性効率性"
+   "term": "開発・運用・保守プロセスの信頼性・効率性"
   },
   {
    "id": 495,
-   "term": "vdivirtualdesktopinfrastructureデスクトップ仮想化"
+   "term": "VDI（Virtual Desktop Infrastructure：デスクトップ仮想化）"
   },
   {
    "id": 496,
@@ -2165,11 +2161,11 @@
   },
   {
    "id": 498,
-   "term": "kpikeyperformanceindicator重要業績評価指標"
+   "term": "KPI（Key Performance Indicator：重要業績評価指標）"
   },
   {
    "id": 499,
-   "term": "sfa"
+   "term": "SFA"
   },
   {
    "id": 500,
@@ -2189,11 +2185,11 @@
   },
   {
    "id": 504,
-   "term": "36協定"
+   "term": "36 協定"
   },
   {
    "id": 505,
-   "term": "arpアドレス解決プロトコル"
+   "term": "ARP（アドレス解決プロトコル）"
   },
   {
    "id": 506,
@@ -2225,7 +2221,7 @@
   },
   {
    "id": 513,
-   "term": "blebluetoothlowenergy"
+   "term": "BLE（Bluetooth Low Energy）"
   },
   {
    "id": 514,
@@ -2241,7 +2237,7 @@
   },
   {
    "id": 517,
-   "term": "hブリッジ回路"
+   "term": "Hブリッジ回路"
   },
   {
    "id": 518,
@@ -2265,7 +2261,7 @@
   },
   {
    "id": 523,
-   "term": "apachehadoop"
+   "term": "Apache Hadoop"
   },
   {
    "id": 524,
@@ -2273,15 +2269,15 @@
   },
   {
    "id": 525,
-   "term": "無線lanアクセスポイント"
+   "term": "無線 LAN アクセスポイント"
   },
   {
    "id": 526,
-   "term": "ieee80211abgnacax"
+   "term": "IEEE 802.11a/b/g/n/ac/ax"
   },
   {
    "id": 527,
-   "term": "icカード"
+   "term": "IC カード"
   },
   {
    "id": 528,
@@ -2309,7 +2305,7 @@
   },
   {
    "id": 534,
-   "term": "ssltls"
+   "term": "SSL/TLS"
   },
   {
    "id": 535,
@@ -2329,11 +2325,11 @@
   },
   {
    "id": 539,
-   "term": "jisq21500"
+   "term": "JIS Q 21500"
   },
   {
    "id": 540,
-   "term": "ramresponsibilityassignmentmatrix責任分担マトリックス"
+   "term": "RAM（Responsibility Assignment Matrix：責任分担マトリックス）"
   },
   {
    "id": 541,
@@ -2349,7 +2345,7 @@
   },
   {
    "id": 544,
-   "term": "可用性システム監査の判断尺度"
+   "term": "可用性（システム監査の判断尺度）"
   },
   {
    "id": 545,
@@ -2373,15 +2369,15 @@
   },
   {
    "id": 550,
-   "term": "技術のsカーブ"
+   "term": "技術の Sカーブ"
   },
   {
    "id": 551,
-   "term": "オープンapi"
+   "term": "オープンAPI"
   },
   {
    "id": 552,
-   "term": "society50"
+   "term": "Society5.0"
   },
   {
    "id": 553,
@@ -2421,7 +2417,7 @@
   },
   {
    "id": 562,
-   "term": "dram"
+   "term": "DRAM"
   },
   {
    "id": 563,
@@ -2437,11 +2433,11 @@
   },
   {
    "id": 566,
-   "term": "pwmpulsewidthmodulationパルス幅変調制御"
+   "term": "PWM（Pulse Width Modulation：パルス幅変調）制御"
   },
   {
    "id": 567,
-   "term": "3次元映像"
+   "term": "3 次元映像"
   },
   {
    "id": 568,
@@ -2453,7 +2449,7 @@
   },
   {
    "id": 570,
-   "term": "seoポイズニング"
+   "term": "SEO ポイズニング"
   },
   {
    "id": 571,
@@ -2465,7 +2461,7 @@
   },
   {
    "id": 573,
-   "term": "imaps"
+   "term": "IMAPS"
   },
   {
    "id": 574,
@@ -2473,15 +2469,15 @@
   },
   {
    "id": 575,
-   "term": "容量能力管理サービスマネジメント"
+   "term": "容量・能力管理（サービスマネジメント）"
   },
   {
    "id": 576,
-   "term": "クラウドサービスsaaspaasiaasなど"
+   "term": "クラウドサービス（SaaS，PaaS，IaaS など）"
   },
   {
    "id": 577,
-   "term": "slcpjcf共通フレーム"
+   "term": "SLCP-JCF（共通フレーム）"
   },
   {
    "id": 578,
@@ -2489,7 +2485,7 @@
   },
   {
    "id": 579,
-   "term": "soesystemsofengagement"
+   "term": "SoE（Systems of Engagement）"
   },
   {
    "id": 580,
@@ -2501,11 +2497,11 @@
   },
   {
    "id": 582,
-   "term": "abc分析"
+   "term": "ABC分析"
   },
   {
    "id": 583,
-   "term": "マイナンバー法行政手続における特定の個人を識別するための番号の利用等に関する法律"
+   "term": "マイナンバー法（行政手続における特定の個人を識別するための番号の利用等に関する法律）"
   },
   {
    "id": 584,
@@ -2513,7 +2509,7 @@
   },
   {
    "id": 585,
-   "term": "toftimeofflightセンサー"
+   "term": "ToF（Time of Flight）センサー"
   },
   {
    "id": 586,
@@ -2533,7 +2529,7 @@
   },
   {
    "id": 590,
-   "term": "zigbee"
+   "term": "ZigBee"
   },
   {
    "id": 591,
@@ -2545,7 +2541,7 @@
   },
   {
    "id": 593,
-   "term": "レスポンスタイム応答時間"
+   "term": "レスポンスタイム（応答時間）"
   },
   {
    "id": 594,
@@ -2573,7 +2569,7 @@
   },
   {
    "id": 600,
-   "term": "doadataorientedapproachデータ中心アプローチ"
+   "term": "DOA（Data Oriented Approach：データ中心アプローチ）"
   },
   {
    "id": 601,
@@ -2593,19 +2589,15 @@
   },
   {
    "id": 605,
-   "term": "seosearchengineoptimization検索エンジン最適化"
+   "term": "SEO（Search Engine Optimization：検索エンジン最適化）"
   },
   {
    "id": 606,
-   "term": "secisocialization共同化externalization表出化combination連結化internalization内面化モデル"
-  },
-  {
-   "id": 606,
-   "term": "seciモデル"
+   "term": "SECI モデル"
   },
   {
    "id": 607,
-   "term": "pdmproductdatamanagement"
+   "term": "PDM（Product Data Management）"
   },
   {
    "id": 608,
@@ -2633,11 +2625,11 @@
   },
   {
    "id": 614,
-   "term": "2分探索法"
+   "term": "2 分探索法"
   },
   {
    "id": 615,
-   "term": "bnf"
+   "term": "BNF"
   },
   {
    "id": 616,
@@ -2661,7 +2653,7 @@
   },
   {
    "id": 621,
-   "term": "btreeインデックス"
+   "term": "B-tree インデックス"
   },
   {
    "id": 622,
@@ -2673,7 +2665,7 @@
   },
   {
    "id": 624,
-   "term": "総当たりブルートフォース攻撃"
+   "term": "総当たり（ブルートフォース）攻撃"
   },
   {
    "id": 625,
@@ -2681,11 +2673,11 @@
   },
   {
    "id": 626,
-   "term": "内閣サイバーセキュリティセンターnisc"
+   "term": "内閣サイバーセキュリティセンター（NISC）"
   },
   {
    "id": 627,
-   "term": "wpa2"
+   "term": "WPA2"
   },
   {
    "id": 628,
@@ -2693,11 +2685,11 @@
   },
   {
    "id": 629,
-   "term": "sysml"
+   "term": "SysML"
   },
   {
    "id": 630,
-   "term": "mvcモデル"
+   "term": "MVC モデル"
   },
   {
    "id": 631,
@@ -2717,11 +2709,11 @@
   },
   {
    "id": 635,
-   "term": "サービスライフサイクルの段階計画立案設計移行提供改善"
+   "term": "サービスライフサイクルの段階（計画立案，設計，移行，提供，改善）"
   },
   {
    "id": 636,
-   "term": "フォローザサン"
+   "term": "フォロー・ザ・サン"
   },
   {
    "id": 637,
@@ -2741,15 +2733,15 @@
   },
   {
    "id": 641,
-   "term": "itポートフォリオ"
+   "term": "IT ポートフォリオ"
   },
   {
    "id": 642,
-   "term": "iotがもたらす効果監視制御最適化自律化"
+   "term": "IoT がもたらす効果（監視，制御，最適化，自律化）"
   },
   {
    "id": 643,
-   "term": "ciochiefinformationofficer最高情報責任者"
+   "term": "CIO（Chief Information Officer：最高情報責任者）"
   },
   {
    "id": 644,
@@ -2801,11 +2793,11 @@
   },
   {
    "id": 656,
-   "term": "rarpreverseaddressresolutionprotocol逆アドレス解決プロトコル"
+   "term": "RARP（Reverse Address Resolution Protocol：逆アドレス解決プロトコル）"
   },
   {
    "id": 657,
-   "term": "nfvnetworkfunctionsvirtualization"
+   "term": "NFV（Network Functions Virtualization）"
   },
   {
    "id": 658,
@@ -2821,7 +2813,7 @@
   },
   {
    "id": 661,
-   "term": "サイバーレスキュー隊jcrat"
+   "term": "サイバーレスキュー隊（J-CRAT）"
   },
   {
    "id": 662,
@@ -2829,7 +2821,7 @@
   },
   {
    "id": 663,
-   "term": "ふりかえりレトロスペクティブ"
+   "term": "ふりかえり（レトロスペクティブ）"
   },
   {
    "id": 664,
@@ -2845,7 +2837,7 @@
   },
   {
    "id": 667,
-   "term": "pdca"
+   "term": "PDCA"
   },
   {
    "id": 668,
@@ -2873,19 +2865,19 @@
   },
   {
    "id": 674,
-   "term": "unicode"
+   "term": "Unicode"
   },
   {
    "id": 675,
-   "term": "xor回路"
+   "term": "XOR 回路"
   },
   {
    "id": 676,
-   "term": "ssid"
+   "term": "SSID"
   },
   {
    "id": 677,
-   "term": "lpwaltemnbiotwisunlorawan"
+   "term": "LPWA（LTE-M，NB-IoT，Wi-SUN，LoRaWAN）"
   },
   {
    "id": 678,
@@ -2897,11 +2889,11 @@
   },
   {
    "id": 680,
-   "term": "siemsecurityinformationandeventmanagement"
+   "term": "SIEM（Security Information and Event Management）"
   },
   {
    "id": 681,
-   "term": "ssh"
+   "term": "SSH"
   },
   {
    "id": 682,
@@ -2913,7 +2905,7 @@
   },
   {
    "id": 684,
-   "term": "cmmi"
+   "term": "CMMI"
   },
   {
    "id": 685,
@@ -2925,19 +2917,19 @@
   },
   {
    "id": 687,
-   "term": "空調設備空調機器エアフローコールドアイルホットアイルほか"
+   "term": "空調設備（空調機器，エアフロー，コールドアイル，ホットアイルほか）"
   },
   {
    "id": 688,
-   "term": "網羅性システム監査の判断尺度"
+   "term": "網羅性（システム監査の判断尺度）"
   },
   {
    "id": 689,
-   "term": "crmcustomerrelationshipmanagement顧客関係管理"
+   "term": "CRM（Customer Relationship Management：顧客関係管理）"
   },
   {
    "id": 690,
-   "term": "3pl3rdpartylogistics"
+   "term": "3PL（3rd Party Logistics）"
   },
   {
    "id": 691,
@@ -2949,7 +2941,7 @@
   },
   {
    "id": 693,
-   "term": "isinternationalstandards国際規格"
+   "term": "IS（International Standards：国際規格）"
   },
   {
    "id": 694,
@@ -2969,7 +2961,7 @@
   },
   {
    "id": 698,
-   "term": "b木"
+   "term": "B木"
   },
   {
    "id": 699,
@@ -2977,7 +2969,7 @@
   },
   {
    "id": 700,
-   "term": "websocket"
+   "term": "WebSocket"
   },
   {
    "id": 701,
@@ -2985,15 +2977,15 @@
   },
   {
    "id": 702,
-   "term": "smilsynchronizedmultimediaintegrationlanguage"
+   "term": "SMIL（Synchronized Multimedia Integration Language）"
   },
   {
    "id": 703,
-   "term": "simd"
+   "term": "SIMD"
   },
   {
    "id": 704,
-   "term": "命令アドレスレジスタ命令カウンタープログラムカウンター逐次制御カウンター"
+   "term": "命令アドレスレジスタ（命令カウンター，プログラムカウンター，逐次制御カウンター）"
   },
   {
    "id": 705,
@@ -3009,15 +3001,15 @@
   },
   {
    "id": 708,
-   "term": "3層クライアントサーバシステム"
+   "term": "3 層クライアントサーバシステム"
   },
   {
    "id": 709,
-   "term": "cdncontentdeliverynetwork"
+   "term": "CDN（Content Delivery Network）"
   },
   {
    "id": 710,
-   "term": "webサーバ"
+   "term": "Webサーバ"
   },
   {
    "id": 711,
@@ -3029,7 +3021,7 @@
   },
   {
    "id": 713,
-   "term": "ejbenterprisejavabeans"
+   "term": "EJB（Enterprise JavaBeans）"
   },
   {
    "id": 714,
@@ -3037,11 +3029,11 @@
   },
   {
    "id": 715,
-   "term": "gplgeneralpubliclicense"
+   "term": "GPL（General Public License）"
   },
   {
    "id": 716,
-   "term": "エネルギーハーベスティングハードウェア"
+   "term": "エネルギーハーベスティング（ハードウェア）"
   },
   {
    "id": 717,
@@ -3057,15 +3049,15 @@
   },
   {
    "id": 720,
-   "term": "ppp"
+   "term": "PPP"
   },
   {
    "id": 721,
-   "term": "soap"
+   "term": "SOAP"
   },
   {
    "id": 722,
-   "term": "mitbmaninthebrowser攻撃"
+   "term": "MITB（Man-in-the-browser）攻撃"
   },
   {
    "id": 723,
@@ -3077,7 +3069,7 @@
   },
   {
    "id": 725,
-   "term": "身体的特徴静脈パターン認証虹彩認証顔認証網膜認証ほか"
+   "term": "身体的特徴（静脈パターン認証，虹彩認証，顔認証，網膜認証ほか）"
   },
   {
    "id": 726,
@@ -3085,11 +3077,11 @@
   },
   {
    "id": 727,
-   "term": "httpovertlshttps"
+   "term": "HTTP over TLS（HTTPS）"
   },
   {
    "id": 728,
-   "term": "op25b"
+   "term": "OP25B"
   },
   {
    "id": 729,
@@ -3101,7 +3093,7 @@
   },
   {
    "id": 731,
-   "term": "インスペクションレビュー技法"
+   "term": "インスペクション（レビュー技法）"
   },
   {
    "id": 732,
@@ -3121,7 +3113,7 @@
   },
   {
    "id": 736,
-   "term": "pmoprojectmanagementoffice"
+   "term": "PMO（Project Management Office）"
   },
   {
    "id": 737,
@@ -3129,7 +3121,7 @@
   },
   {
    "id": 738,
-   "term": "総所有費用tco"
+   "term": "総所有費用（TCO）"
   },
   {
    "id": 739,
@@ -3149,7 +3141,7 @@
   },
   {
    "id": 743,
-   "term": "it投資マネジメント"
+   "term": "IT 投資マネジメント"
   },
   {
    "id": 744,
@@ -3157,7 +3149,7 @@
   },
   {
    "id": 745,
-   "term": "babokビジネスアナリシス知識体系ガイド"
+   "term": "BABOK（ビジネスアナリシス知識体系ガイド）"
   },
   {
    "id": 746,
@@ -3173,7 +3165,7 @@
   },
   {
    "id": 749,
-   "term": "rfm分析recencyfrequencymonetaryanalysis"
+   "term": "RFM 分析（Recency，Frequency，Monetary Analysis）"
   },
   {
    "id": 750,
@@ -3197,7 +3189,7 @@
   },
   {
    "id": 755,
-   "term": "死の谷valleyofdeath"
+   "term": "死の谷（Valley of Death）"
   },
   {
    "id": 756,
@@ -3209,7 +3201,7 @@
   },
   {
    "id": 758,
-   "term": "edi"
+   "term": "EDI"
   },
   {
    "id": 759,
@@ -3221,7 +3213,7 @@
   },
   {
    "id": 761,
-   "term": "srisociallyresponsibleinvestment社会的責任投資"
+   "term": "SRI（Socially Responsible Investment：社会的責任投資）"
   },
   {
    "id": 762,
@@ -3233,11 +3225,11 @@
   },
   {
    "id": 764,
-   "term": "企業の社会的責任csrcorporatesocialresponsibility"
+   "term": "企業の社会的責任（CSR：Corporate Social Responsibility）"
   },
   {
    "id": 765,
-   "term": "bibusinessintelligence"
+   "term": "BI（Business Intelligence）"
   },
   {
    "id": 766,
@@ -3245,7 +3237,7 @@
   },
   {
    "id": 767,
-   "term": "故障率曲線バスタブ曲線"
+   "term": "故障率曲線（バスタブ曲線）"
   },
   {
    "id": 768,
@@ -3257,7 +3249,7 @@
   },
   {
    "id": 770,
-   "term": "不正指令電磁的記録に関する罪ウイルス作成罪"
+   "term": "不正指令電磁的記録に関する罪（ウイルス作成罪）"
   },
   {
    "id": 771,
@@ -3277,7 +3269,7 @@
   },
   {
    "id": 775,
-   "term": "仮説検定対立仮説帰無仮説有意水準p値有意確率棄却域第1種の誤り第2種の誤り検出力検定力"
+   "term": "仮説検定（対立仮説，帰無仮説，有意水準，p 値（有意確率），棄却域，第1種の誤り，第2種の誤り，検出力（検定力））"
   },
   {
    "id": 776,
@@ -3293,7 +3285,7 @@
   },
   {
    "id": 779,
-   "term": "大規模言語モデルllm"
+   "term": "大規模言語モデル（LLM）"
   },
   {
    "id": 780,
@@ -3301,7 +3293,7 @@
   },
   {
    "id": 781,
-   "term": "教師あり学習回帰分類など"
+   "term": "教師あり学習（回帰，分類など）"
   },
   {
    "id": 782,
@@ -3341,7 +3333,7 @@
   },
   {
    "id": 791,
-   "term": "記述言語ddlsdladl"
+   "term": "記述言語（DDL・SDL・ADL）"
   },
   {
    "id": 792,
@@ -3377,7 +3369,7 @@
   },
   {
    "id": 800,
-   "term": "fatファイルシステム"
+   "term": "FAT ファイルシステム"
   },
   {
    "id": 801,
@@ -3389,11 +3381,11 @@
   },
   {
    "id": 803,
-   "term": "構成管理と監視のoss"
+   "term": "構成管理と監視の OSS"
   },
   {
    "id": 804,
-   "term": "guiの入力部品"
+   "term": "GUI の入力部品"
   },
   {
    "id": 805,
@@ -3409,7 +3401,7 @@
   },
   {
    "id": 808,
-   "term": "jpeg"
+   "term": "JPEG"
   },
   {
    "id": 809,
@@ -3425,7 +3417,7 @@
   },
   {
    "id": 812,
-   "term": "問合せクエリ"
+   "term": "問合せ（クエリ）"
   },
   {
    "id": 813,
@@ -3437,7 +3429,7 @@
   },
   {
    "id": 815,
-   "term": "osi基本参照モデル"
+   "term": "OSI 基本参照モデル"
   },
   {
    "id": 816,
@@ -3445,31 +3437,31 @@
   },
   {
    "id": 817,
-   "term": "snmp"
+   "term": "SNMP"
   },
   {
    "id": 818,
-   "term": "5g第5世代移動通信システム"
+   "term": "5G（第 5 世代移動通信システム）"
   },
   {
    "id": 819,
-   "term": "http"
+   "term": "HTTP"
   },
   {
    "id": 820,
-   "term": "ipvpn"
+   "term": "IP-VPN"
   },
   {
    "id": 821,
-   "term": "smtp"
+   "term": "SMTP"
   },
   {
    "id": 822,
-   "term": "pkipublickeyinfrastructure公開鍵基盤"
+   "term": "PKI（Public Key Infrastructure：公開鍵基盤）"
   },
   {
    "id": 823,
-   "term": "sqlインジェクション"
+   "term": "SQL インジェクション"
   },
   {
    "id": 824,
@@ -3485,7 +3477,7 @@
   },
   {
    "id": 827,
-   "term": "多要素認証記憶所有生体"
+   "term": "多要素認証（記憶，所有，生体）"
   },
   {
    "id": 828,
@@ -3497,7 +3489,7 @@
   },
   {
    "id": 830,
-   "term": "isms情報セキュリティマネジメントシステム"
+   "term": "ISMS（情報セキュリティマネジメントシステム）"
   },
   {
    "id": 831,
@@ -3517,11 +3509,11 @@
   },
   {
    "id": 835,
-   "term": "cccommoncriteriaコモンクライテリアisoiec15408"
+   "term": "CC（Common Criteria：コモンクライテリア，ISO/IEC 15408）"
   },
   {
    "id": 836,
-   "term": "idsとips"
+   "term": "IDS と IPS"
   },
   {
    "id": 837,
@@ -3537,7 +3529,7 @@
   },
   {
    "id": 840,
-   "term": "dfd"
+   "term": "DFD"
   },
   {
    "id": 841,
@@ -3553,7 +3545,7 @@
   },
   {
    "id": 844,
-   "term": "iso9000"
+   "term": "ISO 9000"
   },
   {
    "id": 845,
@@ -3625,11 +3617,11 @@
   },
   {
    "id": 862,
-   "term": "devops"
+   "term": "DevOps"
   },
   {
    "id": 863,
-   "term": "jisx0170"
+   "term": "JIS X 0170"
   },
   {
    "id": 864,
@@ -3665,7 +3657,7 @@
   },
   {
    "id": 872,
-   "term": "プロジェクトにおける調達戦略契約のタイプの選択など"
+   "term": "プロジェクトにおける調達戦略（契約のタイプの選択など）"
   },
   {
    "id": 873,
@@ -3693,15 +3685,15 @@
   },
   {
    "id": 879,
-   "term": "リスクの評価に基づく監査計画の策定リスクアプローチ"
+   "term": "リスクの評価に基づく監査計画の策定（リスクアプローチ）"
   },
   {
    "id": 880,
-   "term": "cosocommitteeofsponsoringorganizationsofthetreadwaycommissionフレームワーク"
+   "term": "COSO（Committee of Sponsoring Organizations of the Treadway Commission）フレームワーク"
   },
   {
    "id": 881,
-   "term": "jisq38500"
+   "term": "JIS Q 38500"
   },
   {
    "id": 882,
@@ -3713,7 +3705,7 @@
   },
   {
    "id": 884,
-   "term": "itリテラシー"
+   "term": "IT リテラシー"
   },
   {
    "id": 885,
@@ -3733,7 +3725,7 @@
   },
   {
    "id": 889,
-   "term": "クロスswot分析"
+   "term": "クロス SWOT分析"
   },
   {
    "id": 890,
@@ -3749,31 +3741,31 @@
   },
   {
    "id": 893,
-   "term": "プロダクトライフサイクル導入期成長期成熟期衰退期"
+   "term": "プロダクトライフサイクル（導入期，成長期，成熟期，衰退期）"
   },
   {
    "id": 894,
-   "term": "マーケティングの4pproductpriceplacepromotion"
+   "term": "マーケティングの 4P（Product，Price，Place，Promotion）"
   },
   {
    "id": 895,
-   "term": "市場調査マーケティングリサーチ"
+   "term": "市場調査（マーケティングリサーチ）"
   },
   {
    "id": 896,
-   "term": "tqmtotalqualitymanagement総合的品質管理"
+   "term": "TQM（Total Quality Management：総合的品質管理）"
   },
   {
    "id": 897,
-   "term": "vevalueengineering価値工学"
+   "term": "VE（Value Engineering：価値工学）"
   },
   {
    "id": 898,
-   "term": "itsintelligenttransportsystems高度道路交通システム"
+   "term": "ITS（Intelligent Transport Systems：高度道路交通システム）"
   },
   {
    "id": 899,
-   "term": "posシステム"
+   "term": "POS システム"
   },
   {
    "id": 900,
@@ -3789,7 +3781,7 @@
   },
   {
    "id": 903,
-   "term": "人間中心のai社会原則人間中心の原則公平性説明責任透明性の原則イノベーションの原則ほか"
+   "term": "人間中心の AI 社会原則（人間中心の原則，公平性・説明責任・透明性の原則，イノベーションの原則ほか）"
   },
   {
    "id": 904,
@@ -3797,23 +3789,23 @@
   },
   {
    "id": 905,
-   "term": "説明可能なaixaiexplainableai"
+   "term": "説明可能な AI（XAI：Explainable AI）"
   },
   {
    "id": 906,
-   "term": "caecomputeraidedengineering"
+   "term": "CAE（Computer Aided Engineering）"
   },
   {
    "id": 907,
-   "term": "fmsflexiblemanufacturingsystem"
+   "term": "FMS（Flexible Manufacturing System ）"
   },
   {
    "id": 908,
-   "term": "cgmconsumergeneratedmedia消費者生成メディア"
+   "term": "CGM（Consumer Generated Media：消費者生成メディア）"
   },
   {
    "id": 909,
-   "term": "キャッシュレス決済スマートフォンのキャリア決済非接触ic決済qrコード決済ほか"
+   "term": "キャッシュレス決済（スマートフォンのキャリア決済，非接触 IC 決済，QR コード決済ほか）"
   },
   {
    "id": 910,
@@ -3849,7 +3841,7 @@
   },
   {
    "id": 918,
-   "term": "xr管理図"
+   "term": "x-R 管理図"
   },
   {
    "id": 919,
@@ -3861,7 +3853,7 @@
   },
   {
    "id": 921,
-   "term": "標本抽出国勢調査アンケート調査全数調査単純無作為抽出層別抽出多段抽出"
+   "term": "標本抽出（国勢調査，アンケート調査，全数調査，単純無作為抽出，層別抽出，多段抽出）"
   },
   {
    "id": 922,
@@ -3905,19 +3897,19 @@
   },
   {
    "id": 932,
-   "term": "一般データ保護規則gdpr"
+   "term": "一般データ保護規則（GDPR）"
   },
   {
    "id": 933,
-   "term": "外国為替及び外国貿易法外為法"
+   "term": "外国為替及び外国貿易法（外為法）"
   },
   {
    "id": 934,
-   "term": "適格請求書等保存方式インボイス制度"
+   "term": "適格請求書等保存方式（インボイス制度）"
   },
   {
    "id": 935,
-   "term": "バーコードとqrコード"
+   "term": "バーコードとQRコード"
   },
   {
    "id": 936,
