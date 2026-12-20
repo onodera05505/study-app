@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { crashed, pngSize, removeTemps, shadow41, type Run, type Shadow41 } from './UC-041_fixture.local'
 import {
-  answerPdf, bookletPdf, casesOf, expectedAnswers, fixture, leafIds, noTextPdf, placeBundleInputs, placeCases, placeDir, toolError,
-  type AnswerRows, type Extracted, type PmCase,
+  answerPdf, bookletPdf, casesOf, drawnAnswers, expectedAnswers, fixture, leafIds, noTextPdf, placeBundleInputs, placeCases, placeDir, toolError,
+  type AnswerExample, type AnswerRows, type Extracted, type PmCase,
 } from './UC-048_fixture.local'
 
 vi.setConfig({ testTimeout: 240_000 })
@@ -41,7 +41,7 @@ const merged = (dir = 'extracted', shuffle = false) => {
 const LEAVES: Record<string, string[]> = {
   '2025r07a-pm01': ['2025r07a-pm01-s1-a', '2025r07a-pm01-s1-b', '2025r07a-pm01-s2', '2025r07a-pm01-s3-1', '2025r07a-pm01-s3-2-c'],
   '2025r07a-pm02': ['2025r07a-pm02-s1'],
-  '2025r07a-pm03': ['2025r07a-pm03-s1-1', '2025r07a-pm03-s1-2'],
+  '2025r07a-pm03': ['2025r07a-pm03-s1-1', '2025r07a-pm03-s1-2', '2025r07a-pm03-s2-ア', '2025r07a-pm03-s2-イ'],
 }
 const allIds = (items: { id: string; children?: unknown[] }[]): string[] =>
   items.flatMap((it) => [it.id, ...(it.children ? allIds(it.children as { id: string; children?: unknown[] }[]) : [])])
@@ -87,6 +87,17 @@ describe('UC-048 午後の回を取り込み、事例・解答例・事例の図
       ok(r)
       expect(jsonFiles(s, `${DATA}/pm/cases`).length).toBe(3)
       for (const n of [4, 5, 11]) expect(new RegExp(`(^|[^0-9])0?${n}([^0-9]|$)`, 'm').test(r.out), `無い問番号 ${n} を挙げていない: ${r.out.slice(-600)}`).toBe(true)
+    })
+
+    // @covers REQ-692#katakana-blank-key
+    it('プログラムの空欄のカタカナ 1 字の記号（ア・イ）の key から、その字を最後の段に持つ設問の ID を作る', async () => {
+      const { s, run } = merged()
+      ok(await run())
+      const c = json<PmCase>(s, `${DATA}/pm/cases/${EXAM}_pm03.json`)
+      const s2 = c.items.find((it) => it.id === '2025r07a-pm03-s2')
+      expect(s2, `設問 2 の ID が違う: ${JSON.stringify(c.items.map((it) => it.id))}`).toBeTruthy()
+      expect((s2?.children ?? []).map((ch) => ch.id)).toEqual(['2025r07a-pm03-s2-ア', '2025r07a-pm03-s2-イ'])
+      expect(leafIds(c.items)).toEqual(expect.arrayContaining(['2025r07a-pm03-s2-ア', '2025r07a-pm03-s2-イ']))
     })
   })
 
@@ -146,9 +157,19 @@ describe('UC-048 午後の回を取り込み、事例・解答例・事例の図
       const s = shadow41()
       bookletPdf(s.path(`${DATA}/pm/pdfs/2024r06a_ap_pm_qs.pdf`), 5)
       s.write(`${DATA}/topic_ids.json`, JSON.stringify({ 公開鍵基盤: 1 }))
+      s.write(`${DATA}/topics.json`, JSON.stringify({ topic_count: 1, question_count: 0, exams: [], topics: [{ id: 1, term: '公開鍵基盤', match_key: '公開鍵基盤' }] }))
       refused(await s.run('crop_pm_figures.py', ['2024r06a', '--data', DATA, '--out', 'public/figures/ap/pm']), 'NOT_FOUND')
       expect(s.list('public/figures/ap/pm')).toEqual([])
       refused(await s.run('build_pm_bundles.py', ['explanations', '--exam', '2024r06a', '--data', DATA]), 'NOT_FOUND')
+      expect(jsonFiles(s, `${DATA}/pm/explanation_bundles`)).toEqual([])
+    })
+
+    // @covers REQ-694#topics-missing
+    it('論点の一覧が無いと、午後の解説の束を作るのを NOT_FOUND で止め、束を書き出さない', async () => {
+      const s = shadow41()
+      placeBundleInputs(s, DATA, [EXAM], false)
+      expect(s.read(`${DATA}/topics.json`)).toBeNull()
+      refused(await s.run('build_pm_bundles.py', ['explanations', '--exam', EXAM, '--data', DATA]), 'NOT_FOUND')
       expect(jsonFiles(s, `${DATA}/pm/explanation_bundles`)).toEqual([])
     })
 
@@ -157,7 +178,7 @@ describe('UC-048 午後の回を取り込み、事例・解答例・事例の図
       const broken: [string, string, string[]][] = [
         [`${DATA}/pm/reviews/${EXAM}.json`, `${EXAM}.json`, ['explanations', '--exam', EXAM]],
         [`${DATA}/pm/explanations/2025r07a-pm01.json`, '2025r07a-pm01.json', ['guides']],
-        [`${DATA}/topic_ids.json`, 'topic_ids.json', ['explanations', '--exam', EXAM]],
+        [`${DATA}/topics.json`, 'topics.json', ['explanations', '--exam', EXAM]],
       ]
       for (const [rel, name, args] of broken) {
         const s = shadow41()
@@ -171,36 +192,75 @@ describe('UC-048 午後の回を取り込み、事例・解答例・事例の図
     })
   })
 
-  describe('解答例の PDF から、設問の ID を鍵にした回の解答例のファイルを書き出す（REQ-695）', () => {
+  describe('解答例の PDF から、回のすべての問番号の設問の ID を鍵にした解答例のファイルを書き出し、答えの文字の無い設問の葉を挙げる（REQ-695）', () => {
     const rows = fixture<AnswerRows>(`answer_rows/${EXAM}.json`)
+    const want = expectedAnswers(rows)
     const extracted = async () => {
       const s = shadow41()
       answerPdf(s, `${DATA}/pm/pdfs/${EXAM}_ap_pm_ans.pdf`, rows)
       placeCases(s, DATA, casesOf('extracted'))
       const r = await s.run('extract_pm_answers.py', [EXAM, '--data', DATA])
-      return { s, r, out: json<{ exam: string; answers: Record<string, { text: string; alternatives: string[] }> }>(s, `${DATA}/pm/answers/${EXAM}.json`) }
+      return { s, r, out: json<{ exam: string; answers: Record<string, AnswerExample> }>(s, `${DATA}/pm/answers/${EXAM}.json`) }
     }
-    const bare = (a: { text: string; alternatives: string[] }) => ({ text: a.text.replace(/^・/, '').trim(), alternatives: a.alternatives.map((x) => x.replace(/^・/, '').trim()) })
+    const flat = (t: string) => t.replace(/^・/, '').replace(/[\s^]+/g, '').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (d) => String('⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d)))
+    const bare = (a: AnswerExample) => ({ text: flat(a.text), alternatives: a.alternatives.map(flat) })
+    const NAMED = '2025r07a-pm04-s1-1'
+    const NOTED = ['2025r07a-pm04-s3-c', '2025r07a-pm04-s3-d']
 
     // @covers REQ-695#keyed-by-item-id
-    it('設問・小問・空欄の深さの違う解答例が、事例のファイルの設問の葉と同じ ID の鍵で書き出される', async () => {
+    it('設問・小問・空欄（英小文字・カタカナ）の深さの違う解答例が、事例のファイルの設問の葉と同じ ID の鍵で、続きの行・上付きの字を含め、ページの下の番号と著作権の表示を混ぜずに書き出される', async () => {
       const { s, r, out } = await extracted()
       ok(r)
       expect(out?.exam).toBe(EXAM)
+      expect(Object.keys(out.answers).sort()).toEqual(Object.keys(want).sort())
       const caseLeaves = jsonFiles(s, `${DATA}/pm/cases`).flatMap((f) => leafIds(json<PmCase>(s, `${DATA}/pm/cases/${f}`).items))
-      expect(Object.keys(out.answers).sort()).toEqual([...caseLeaves].sort())
-      const want = expectedAnswers(rows)
-      for (const id of ['2025r07a-pm01-s2', '2025r07a-pm01-s1-b', '2025r07a-pm01-s3-1', '2025r07a-pm01-s3-2-c', '2025r07a-pm03-s1-1']) {
-        expect(bare(out.answers[id]).text, id).toBe(want[id].text)
+      expect(Object.keys(out.answers)).toEqual(expect.arrayContaining(caseLeaves))
+      for (const [id, a] of Object.entries(want)) {
+        if (id === NAMED) continue
+        expect(bare(out.answers[id]).text, id).toBe(flat(a.text))
       }
+      const named = flat(out.answers[NAMED].text)
+      for (const part of ['通過前', '200.α.β.2', '通過後', '172.20.1.14']) expect(named.includes(part), `${NAMED} に ${part} が無い: ${named}`).toBe(true)
+    })
+
+    // @covers REQ-695#all-numbers-written
+    it('事例のファイルがまだ無い問番号（問 4）の解答例も、同じ作り方の鍵で書き出される', async () => {
+      const { s, r, out } = await extracted()
+      ok(r)
+      expect(s.read(`${DATA}/pm/cases/${EXAM}_pm04.json`)).toBeNull()
+      const pm04 = Object.keys(want).filter((id) => id.startsWith('2025r07a-pm04-')).sort()
+      expect(pm04.length).toBeGreaterThan(0)
+      expect(Object.keys(out.answers).filter((id) => id.startsWith('2025r07a-pm04-')).sort()).toEqual(pm04)
+      expect(bare(out.answers['2025r07a-pm04-s1-2']).text).toBe('社外のメールサーバから送信されたメールを中継する処理')
     })
 
     // @covers REQ-695#alternatives-kept
-    it('1 つの設問の葉に答えが 2 つ並ぶと、1 つ目を解答例、残りを別解として書き出し、並べていない設問の葉の別解は空になる', async () => {
+    it('1 つの設問の葉に答えが 2 つ並ぶ（行を分けるか「又は」でつなぐ）と、1 つ目を解答例、残りを別解として書き出し、並べていない設問の葉の別解は空になる', async () => {
       const { r, out } = await extracted()
       ok(r)
       expect(bare(out.answers['2025r07a-pm01-s1-a'])).toEqual({ text: '認証サーバ', alternatives: ['RADIUSサーバ'] })
-      for (const [id, a] of Object.entries(out.answers)) if (id !== '2025r07a-pm01-s1-a') expect(a.alternatives, id).toEqual([])
+      expect(bare(out.answers['2025r07a-pm04-s2-a'])).toEqual({ text: '受容', alternatives: ['保有'] })
+      for (const [id, a] of Object.entries(out.answers)) if (!['2025r07a-pm01-s1-a', '2025r07a-pm04-s2-a'].includes(id)) expect(a.alternatives, id).toEqual([])
+    })
+
+    // @covers REQ-695#note-kept
+    it('備考（順不同）を添えた設問の葉は備考を持ち、添えていない設問の葉は備考の欄を持たない', async () => {
+      const { r, out } = await extracted()
+      ok(r)
+      for (const id of NOTED) expect(out.answers[id]?.note, id).toBe('順不同')
+      for (const [id, a] of Object.entries(out.answers)) if (!NOTED.includes(id)) expect('note' in a, `${id} が備考の欄を持つ: ${JSON.stringify(a)}`).toBe(false)
+    })
+
+    // @covers REQ-695#drawn-answer-named
+    it('答えが図で描かれて文字の無い設問の葉は解答例のファイルに書かず、その設問の ID を挙げ、失敗にしない', async () => {
+      const { r, out } = await extracted()
+      ok(r)
+      const drawn = drawnAnswers(rows)
+      expect(drawn).toEqual(['2025r07a-pm04-s2-b'])
+      for (const id of drawn) {
+        expect(id in out.answers, `${id} を書いた: ${JSON.stringify(out.answers[id])}`).toBe(false)
+        expect(r.out.includes(id), `${id} を挙げていない: ${r.out.slice(-600)}`).toBe(true)
+      }
     })
   })
 
@@ -256,14 +316,14 @@ describe('UC-048 午後の回を取り込み、事例・解答例・事例の図
     })
 
     // @covers REQ-697#review-and-topics-included
-    it('束が事例の出題趣旨と採点講評の要約と、論点の ID と名前の一覧を持つ', async () => {
+    it('束が事例の出題趣旨と採点講評の要約と、論点の ID と、論点の一覧（topics.json）の表示用の名前の一覧を持つ', async () => {
       const { r, bundle } = await built(['--exam', EXAM])
       ok(r)
       const reviews = fixture<{ reviews: Record<string, unknown> }>(`reviews/${EXAM}.json`).reviews
       for (const id of ['2025r07a-pm01', '2025r07a-pm02']) {
         const b = bundle(id) as { review: unknown; topics: { id: number; term: string }[] }
         expect(b.review, id).toEqual(reviews[id])
-        expect([...b.topics].sort((x, y) => x.id - y.id), id).toEqual([{ id: 1, term: '公開鍵基盤' }, { id: 2, term: '成長戦略' }])
+        expect([...b.topics].sort((x, y) => x.id - y.id), id).toEqual([{ id: 1, term: '公開鍵基盤（PKI）' }, { id: 2, term: '企業の成長戦略' }])
       }
     })
 

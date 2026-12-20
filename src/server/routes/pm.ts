@@ -331,6 +331,7 @@ pmRoutes.post('/attempts/:id/reveal', async (c) => {
         `UPDATE pm_attempt_answers
             SET answer_example = (SELECT i.answer_example FROM pm_items i WHERE i.id = pm_attempt_answers.item_id),
                 answer_alts_json = COALESCE((SELECT i.answer_alts_json FROM pm_items i WHERE i.id = pm_attempt_answers.item_id), '[]'),
+                answer_note = (SELECT i.answer_note FROM pm_items i WHERE i.id = pm_attempt_answers.item_id),
                 points_json = COALESCE((SELECT e.points_json FROM pm_explanations e WHERE e.item_id = pm_attempt_answers.item_id), '[]')
           WHERE attempt_id = ?1 AND ${ANSWERING}`,
       )

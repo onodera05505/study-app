@@ -95,13 +95,13 @@ const all = (file: string, sql: string, ...params: (string | number)[]): Json[] 
 const one = (file: string, sql: string, ...params: (string | number)[]): Json => withDbFile(file, (db) => db.prepare(sql).get(...params) as Json)
 
 const casesOf = () => fixtureCases()
-const answersOf = () => fixtureJson(ANSWERS).answers as Record<string, { text: string; alternatives: string[] }>
+const answersOf = () => fixtureJson(ANSWERS).answers as Record<string, { text: string; alternatives: string[]; note?: string }>
 const parentOf = (items: PmItem[], parent: string | null = null): [string, string | null][] =>
   items.flatMap((i) => [[i.id, parent] as [string, string | null], ...parentOf(i.children ?? [], i.id)])
 
 describe('UC-027 午後の区分を持つ学びの投入に、午後の事例と午後の解説と解き方の教材を組み立てる（REQ-711）', () => {
   // @covers REQ-711#cases-items-answers
-  it('事例の本文と設問の木と、設問の葉の解答例と別解が、事例と設問の ID のまま投入に入る', () => {
+  it('事例の本文と設問の木と、設問の葉の解答例と別解と解答例の備考が、事例と設問の ID のまま投入に入り、備考の無い解答例は備考を空で持つ', () => {
     s1()
     expect(first.json?.pmCases, `投入に含めた午後の事例の数が違う:\n${first.out}`).toBe(3)
     const db = s1DbFile()
@@ -113,12 +113,40 @@ describe('UC-027 午後の区分を持つ学びの投入に、午後の事例と
       expect(items, `事例 ${c.id} の設問の木が違う`).toEqual(parentOf(c.items).sort((a, b) => a[0].localeCompare(b[0])))
     }
     const answers = answersOf()
-    for (const leaf of cases.flatMap((c) => leavesOf(c.items))) {
-      const row = one(db, 'SELECT answer_example, answer_alts_json, answer_form FROM pm_items WHERE id = ?', leaf.id)
+    const leaves = cases.flatMap((c) => leavesOf(c.items))
+    expect(leaves.filter((l) => answers[l.id].note).length, '仕込み: 備考を持つ解答例が無い').toBeGreaterThan(0)
+    expect(leaves.filter((l) => !answers[l.id].note).length, '仕込み: 備考の無い解答例が無い').toBeGreaterThan(0)
+    for (const leaf of leaves) {
+      const row = one(db, 'SELECT answer_example, answer_alts_json, answer_note, answer_form FROM pm_items WHERE id = ?', leaf.id)
       expect(row.answer_example, `設問の葉 ${leaf.id} の解答例が違う`).toBe(answers[leaf.id].text)
       expect(JSON.parse(row.answer_alts_json ?? 'null'), `設問の葉 ${leaf.id} の別解が違う`).toEqual(answers[leaf.id].alternatives)
+      expect(row.answer_note ?? null, `設問の葉 ${leaf.id} の備考が違う`).toBe(answers[leaf.id].note ?? null)
       expect(row.answer_form).toBe(leaf.answer_form)
     }
+  })
+
+  // @covers REQ-711#answers-of-cases-only
+  it('解答例のファイルが事例のファイルの無い問番号（問 4）の解答例を持っても、その解答例は投入に入らない', () => {
+    const out = `${ws.data}/seed_pm_unimported_answers.sql`
+    const unimported = [`${EXAM}-pm04-s1`, `${EXAM}-pm04-s2-a`]
+    layPm(ws)
+    expect(ws.readJson(pmRel(`pm/cases/${EXAM}_pm03.json`)).id, '仕込み: 問 3 の事例が無い').toBe(CASE_3)
+    expect(fs.existsSync(ws.abs(pmRel(`pm/cases/${EXAM}_pm04.json`))), '仕込み: 問 4 の事例のファイルがある').toBe(false)
+    editPm(ANSWERS, (a) => {
+      for (const id of unimported) a.answers[id] = { text: `${id} の解答例`, alternatives: [], note: '順不同' }
+    })
+    let built: Out
+    try {
+      built = buildSeed(ws, ['--out', out])
+    } finally {
+      layPm(ws)
+    }
+    ok(built, '取り込んでいない事例の解答例を持つ投入の組み立て')
+    const sql = ws.readText(out)
+    for (const id of unimported) expect(sql.includes(id), `取り込んでいない事例の解答例 ${id} が投入に入った`).toBe(false)
+    const db = seededDbFile(ws, 'unimported', sql)
+    expect(all(db, "SELECT id FROM pm_items WHERE id LIKE ?", `${EXAM}-pm04-%`), '問 4 の設問の行が入った').toEqual([])
+    expect(all(db, 'SELECT id FROM pm_cases ORDER BY id').map((r) => r.id)).toEqual([CASE_1, CASE_2, CASE_3])
   })
 
   // @covers REQ-711#figures

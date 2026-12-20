@@ -132,8 +132,8 @@ schemas:
     description: 事例の ID。回の ID と -pm と 2 桁の問番号（例 2025r07a-pm03）
   PmItemId:
     type: string
-    pattern: "^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])-s[0-9]+(-[0-9]+)?(-[a-z]+)?$"
-    description: 設問の ID。事例の ID に -s と設問の番号、あれば - と小問の番号、あれば - と空欄の記号を続ける（例 2025r07a-pm03-s1-2-a は設問 1 の小問 (2) の空欄 a）
+    pattern: "^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])-s[0-9]+(-[0-9]+)?(-([a-z]+|[ア-ン]))?$"
+    description: 設問の ID。事例の ID に -s と設問の番号、あれば - と小問の番号、あれば - と空欄の記号（英小文字の並びか、プログラムの空欄ではカタカナ 1 字）を続ける（例 2025r07a-pm03-s1-2-a は設問 1 の小問 (2) の空欄 a、2025r07a-pm02-s1-ア は設問 1 の空欄ア）
   PmFieldCode:
     type: string
     pattern: "^[a-z][a-z0-9_]*$"
@@ -178,8 +178,9 @@ schemas:
     additionalProperties: false
     description: 設問の葉 1 つの解答例
     properties:
-      text: { type: string, minLength: 1, description: 公開元が公表した解答例 }
+      text: { type: string, minLength: 1, description: 公開元が公表した解答例。1 つの小問が名前の付いた複数の答え（通過前と通過後・実施内容と理由など）を求めるときは、設問の葉を分けず、「呼び名：答え」を並べた 1 つの文にする。公開元が図で描いた答えは、担当が図の内容を文字で書く }
       alternatives: { type: array, items: { type: string, minLength: 1 }, description: 公開元が同じ設問の葉に併記した別解だけ（自前の別の答えは持たない）。無ければ空の配列 }
+      note: { type: string, minLength: 1, description: 公開元が解答例に添えた備考（「順不同」など）。無ければ欄を持たない }
   PmFigure:
     type: object
     required: [id, label, page, description]
@@ -189,8 +190,8 @@ schemas:
       - { required: [box] }
       - { required: [table_md] }
     properties:
-      id: { type: string, pattern: "^(fig|tbl)[0-9]+$", description: 事例の図表の ID。図 n は fign、表 n は tbln }
-      label: { type: string, pattern: "^[図表][0-9]+$", description: 原本の呼び名（図1・表2）。本文はこの呼び名で指す }
+      id: { type: string, pattern: "^(fig|tbl)[0-9]+(_[0-9]+)?$", description: 事例の図表の ID。図 n は fign、表 n は tbln。ページをまたぐ図表はページごとに 1 つずつ持ち、同じ呼び名の 2 つ目以降に _2・_3 を付ける（fig2・fig2_2） }
+      label: { type: string, pattern: "^[図表][0-9]+$", description: 原本の呼び名（図1・表2）。本文はこの呼び名で指す。ページをまたぐ図表は同じ呼び名 }
       page: { type: integer, minimum: 1, description: 午後の問題冊子のページ }
       box:
         type: object
@@ -229,7 +230,7 @@ schemas:
       number: { type: integer, minimum: 1, maximum: 11, description: 問番号 }
       field: { $ref: "#/schemas/PmFieldCode" }
       title: { type: string, minLength: 1, description: 冒頭の「〜に関する次の記述を読んで」の「〜」 }
-      body: { type: string, minLength: 1, description: 本文（Markdown）。段落の目印は行頭の〔〕の見出し、空欄は［ a ］、事例の図表は呼び名（図1）で指す }
+      body: { type: string, minLength: 1, description: 本文（Markdown）。段落の目印は行頭の〔〕の見出し、空欄は［ a ］（プログラムの空欄は［ ア ］）、事例の図表は呼び名（図1）で指す }
       figures: { type: array, items: { $ref: "#/schemas/PmFigure" } }
       modified: { type: boolean, description: 原本から変えた所があるか（BR-027） }
       notes: { type: string, description: 読み取りの申し送り }
@@ -245,7 +246,7 @@ schemas:
           items: { type: array, minItems: 1, items: { $ref: "#/schemas/PmItem" } }
   PmAnswerExamples:
     type: object
-    description: 回の解答例のファイル（UC-048 の extractPmAnswers が書き出す。文字の層の無い回は担当が同じ形で書く）
+    description: 回の解答例のファイル（UC-048 の extractPmAnswers が書き出す。文字の層の無い回は担当が同じ形で書き、図で描かれた答えは担当が文字で書いて足す）。回のすべての問番号の設問の葉の解答例を持ち、まだ取り込んでいない事例の分も含む
     required: [exam, answers]
     additionalProperties: false
     properties:
@@ -302,4 +303,4 @@ schemas:
     properties:
       field: { $ref: "#/schemas/PmFieldCode" }
       overview: { type: string, minLength: 1 }
-      body: { type: string, minLength: 1, description: 本文（Markdown） }
+      body: { type: string, minLength: 1, description: "本文（Markdown）。見出しは ###（画面が描く見出しはこの段だけ）" }

@@ -21,6 +21,7 @@ import {
   leavesOf,
   mentionsId,
   mentionsSymbol,
+  nodesOf,
   type Finding,
   type GateWs,
   type Json,
@@ -230,13 +231,27 @@ describe('UC-049 午後の事例と解答例を教材の門で確かめる（che
     })
 
     // @covers REQ-702#answer-for-unknown-item
-    it('事例のどこにも無い設問の ID を鍵に持つ解答例は、answerMismatch でその設問の ID を挙げて止める', () => {
+    it('事例のファイルがある事例の ID で始まり、その事例のどこにも無い設問の ID を鍵に持つ解答例は、answerMismatch でその設問の ID を挙げて止める', () => {
       const ws = gateWorkspace()
       const ghost = `${CASE_1}-s9`
+      expect(ws.exists(CASE_1_FILE), '仕込み: 問 1 の事例のファイルが無い').toBe(true)
+      expect(nodesOf(ws.read(CASE_1_FILE).items).some((i) => i.id === ghost), '仕込み: 問 1 に設問 9 がある').toBe(false)
       editAnswers(ws, (a) => {
         a[ghost] = { text: '無い設問への解答例', alternatives: [] }
       })
       expectStop(checkPmCases(ws), 'answerMismatch', (f) => mentionsId(f, ghost), '無い設問の解答例')
+    })
+
+    // @covers REQ-702#answer-for-unimported-case-ignored
+    it('事例のファイルが無い問番号（問 1 と問 3 だけを取り込んだ回の問 2）の解答例は、stops にも warnings にも挙げない', () => {
+      const ws = gateWorkspace()
+      const kept = Object.keys(ws.read(answersFile(EXAM)).answers).filter((k) => k.startsWith(`${CASE_2}-`))
+      expect(kept.length, '仕込み: 問 2 の解答例が無い').toBeGreaterThan(0)
+      ws.remove(CASE_2_FILE)
+      const r = checkPmCases(ws)
+      expectPassed(r, '取り込んでいない事例の解答例')
+      const findings = [...((r.json?.stops ?? []) as Finding[]), ...((r.json?.warnings ?? []) as Finding[])]
+      for (const id of kept) expect(findings.filter((f) => mentionsId(f, id)), `取り込んでいない事例の解答例 ${id} を挙げた:\n${r.out}`).toEqual([])
     })
   })
 
@@ -286,6 +301,32 @@ describe('UC-049 午後の事例と解答例を教材の門で確かめる（che
       expectPassed(r, '同じ空欄が 2 か所')
       noneOf(r, 'blankMismatch', '同じ空欄が 2 か所')
     })
+
+    // @covers REQ-703#katakana-blanks-matched
+    it('本文の［ ア ］［ イ ］とカタカナの記号の空欄を埋める設問の葉が合う事例は止めず、［ ウ ］を埋める設問の葉が無いと blankMismatch で止める', () => {
+      const ws = gateWorkspace()
+      const program = `${CASE_3}-s9`
+      editCase(ws, CASE_3_FILE, (c) => {
+        c.body += '\n\n〔集計のプログラム〕\n集計の間隔を［ ア ］分とし、並べる処理の数を［ イ ］とする。'
+        c.items.push({
+          id: program,
+          label: '設問9',
+          prompt: 'プログラム中の空欄に入れる数を答えよ。',
+          children: ['ア', 'イ'].map((k) => ({ id: `${program}-${k}`, label: k, answer_form: 'blank' })),
+        })
+      })
+      editAnswers(ws, (a) => {
+        a[`${program}-ア`] = { text: '5', alternatives: [] }
+        a[`${program}-イ`] = { text: '4', alternatives: [] }
+      })
+      const matched = checkPmCases(ws)
+      expectPassed(matched, 'カタカナの空欄が合う')
+      noneOf(matched, 'blankMismatch', 'カタカナの空欄が合う')
+      editCase(ws, CASE_3_FILE, (c) => {
+        c.body += '\n集計の結果は［ ウ ］に書き出す。'
+      })
+      expectStop(checkPmCases(ws), 'blankMismatch', (f) => mentionsId(f, CASE_3) && mentionsSymbol(f, 'ウ'), '設問の葉の無いカタカナの空欄')
+    })
   })
 
   describe('本文が呼び名で指す事例の図表が無ければ止める（REQ-704）', () => {
@@ -306,6 +347,21 @@ describe('UC-049 午後の事例と解答例を教材の門で確かめる（che
         c.body += '\n\n〔費用の見込み〕\n配送の費用の見込みは表1のとおりである。'
       })
       expectStop(checkPmCases(ws), 'figureMissing', (f) => mentionsId(f, CASE_2) && f.where.concat(f.reason).includes('表1'), '無い表1')
+    })
+
+    // @covers REQ-704#split-figure-passes
+    it('ページをまたいで同じ呼び名の図2 を 2 つ（fig2・fig2_2）持ち、本文が図2 を指す事例は止めない', () => {
+      const ws = gateWorkspace()
+      editCase(ws, CASE_1_FILE, (c) => {
+        c.body += '\n\n〔今後の構成〕\n見直し後の構成は図2のとおりとする。'
+        c.figures.push(
+          { id: 'fig2', label: '図2', page: 5, box: { x0: 0.1, y0: 0.5, x1: 0.9, y1: 0.95 }, description: '見直し後の構成の図の前半' },
+          { id: 'fig2_2', label: '図2', page: 6, box: { x0: 0.1, y0: 0.05, x1: 0.9, y1: 0.4 }, description: '見直し後の構成の図の後半' },
+        )
+      })
+      const r = checkPmCases(ws)
+      expectPassed(r, 'ページをまたぐ図2')
+      noneOf(r, 'figureMissing', 'ページをまたぐ図2')
     })
   })
 

@@ -161,7 +161,7 @@ def _json(v) -> str:
 
 
 def pm_item_rows(case_id: str, items: list[dict], answers: dict) -> list[dict]:
-    """設問の木を、層と並びの順に平らにした行にする（親が子より先）。葉だけが解答例と別解を持つ。"""
+    """設問の木を、層と並びの順に平らにした行にする（親が子より先）。葉だけが解答例と別解と解答例の備考を持つ。"""
     rows: list[dict] = []
 
     def walk(nodes: list[dict], parent, level: int) -> None:
@@ -174,6 +174,7 @@ def pm_item_rows(case_id: str, items: list[dict], answers: dict) -> list[dict]:
                 "char_limit": n.get("char_limit"), "choices_json": _json(n["choices"]) if n.get("choices") else None,
                 "answer_example": answer["text"] if answer else None,
                 "answer_alts_json": _json(answer["alternatives"]) if answer else None,
+                "answer_note": answer.get("note") if answer else None,
             })
             walk(n.get("children") or [], n["id"], level + 1)
 

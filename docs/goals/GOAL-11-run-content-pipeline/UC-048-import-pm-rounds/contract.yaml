@@ -19,13 +19,13 @@ schemas:
             properties:
               code: { type: string, enum: [INVALID_INPUT, NOT_FOUND, CONFLICT] }
   PmExtractedItem:
-    description: 担当が書く設問の木の節。key は原本の番号（設問と小問は数字、空欄は空欄の記号）
+    description: 担当が書く設問の木の節。key は原本の番号（設問と小問は数字、空欄は空欄の記号で、英小文字の並びか、プログラムの空欄ではカタカナ 1 字）
     allOf:
       - { $ref: "../../../_shared/components.yaml#/schemas/PmItemFields" }
       - type: object
         required: [key, label]
         properties:
-          key: { type: string, pattern: "^([0-9]+|[a-z]+)$" }
+          key: { type: string, pattern: "^([0-9]+|[a-z]+|[ア-ン])$" }
           children: { type: array, minItems: 1, items: { $ref: "#/schemas/PmExtractedItem" } }
   PmExtracted:
     type: object
@@ -74,7 +74,7 @@ schemas:
           additionalProperties: false
           properties:
             id: { type: integer, minimum: 1 }
-            term: { type: string, minLength: 1, description: 論点の名前 }
+            term: { type: string, minLength: 1, description: 論点の名前。論点の一覧（学びの置き場の topics.json）のその論点の表示用の名前（term） }
   PmGuideBundle:
     type: object
     description: 午後の分野 1 つの解き方の教材の束（buildPmBundles の kind が guides のとき書き出す）
@@ -221,7 +221,7 @@ operations:
       properties:
         kind: { type: string, enum: [explanations, guides], description: 第 1 引数。explanations は午後の解説の束（PmExplanationBundle）、guides は解き方の教材の束（PmGuideBundle） }
         exam: { $ref: "../../../_shared/components.yaml#/schemas/ExamId", description: kind が explanations のとき束を作る回。省略するとすべての回 }
-        data: { type: string, minLength: 1, description: 学びの置き場。省略すると data/ap。論点の一覧は学びの置き場の topic_ids.json }
+        data: { type: string, minLength: 1, description: 学びの置き場。省略すると data/ap。論点の一覧は学びの置き場の topics.json }
         out: { type: string, minLength: 1, description: 束の書き出し先。省略すると学びの置き場の pm/explanation_bundles か pm/guide_bundles }
     response:
       type: object
@@ -232,6 +232,8 @@ operations:
     errors:
       - code: NOT_FOUND
         when: 事例のファイルが無い
+      - code: NOT_FOUND
+        when: kind が explanations で、論点の一覧が無い
       - code: INVALID_INPUT
         when: 形として読めない事例か出題趣旨と採点講評の要約か午後の解説か論点の一覧がある
     examples:
@@ -243,6 +245,9 @@ operations:
         response: { exitCode: 0, bundles: 1 }
       casesMissing:
         request: { kind: explanations, exam: 2024r06a, data: tests/fixtures/import/ap }
+        error: NOT_FOUND
+      topicsMissing:
+        request: { kind: explanations, exam: 2025r07a, data: tests/fixtures/import/ap_no_topics }
         error: NOT_FOUND
       inputUnreadable:
         request: { kind: guides, data: tests/fixtures/import/ap_unreadable_explanations }

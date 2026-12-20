@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { LEARNER, learningWorld, putTopic, type LearningWorld } from '../kit/learning'
@@ -141,7 +141,11 @@ let generation = 0
 
 async function draftLib(): Promise<DraftLib> {
   generation += 1
-  for (const file of readdirSync(CLIENT_LIB).filter((f) => /\.tsx?$/.test(f)).sort()) {
+  const named = (file: string) => {
+    const text = readFileSync(join(CLIENT_LIB, file), 'utf8')
+    return /\bexport\b/.test(text) && /\bgetPmDraft\b/.test(text) && /\bsetPmDraft\b/.test(text)
+  }
+  for (const file of readdirSync(CLIENT_LIB).filter((f) => /\.tsx?$/.test(f)).sort().filter(named)) {
     const mod = (await import(`${pathToFileURL(join(CLIENT_LIB, file)).href}?pm=${generation}`)) as Partial<DraftLib>
     if (typeof mod.getPmDraft === 'function' && typeof mod.setPmDraft === 'function') return mod as DraftLib
   }

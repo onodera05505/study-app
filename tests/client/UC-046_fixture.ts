@@ -60,6 +60,8 @@ export type Call = { op: Op | null; method: string; path: string; body: Json }
 
 export type Backend = {
   attempt: Json | null
+  case: Json
+  reveal: Json
   calls: Call[]
   failing: Set<Op>
   refusing: Map<Op, { status: number; code: string }>
@@ -98,6 +100,8 @@ const merge = (prev: PmAnswer[], sent: PmAnswer[]) => {
 export function stubBackend(initial: Json | null = null): Backend {
   const b: Backend = {
     attempt: initial,
+    case: CASE,
+    reveal: REVEAL,
     calls: [],
     failing: new Set(),
     refusing: new Map(),
@@ -117,7 +121,7 @@ export function stubBackend(initial: Json | null = null): Backend {
     b.clock += 10
     switch (op) {
       case 'readPmCase':
-        return json({ ...CASE, openAttemptId: b.attempt && b.attempt.status !== 'scored' ? b.attempt.id : null })
+        return json({ ...b.case, openAttemptId: b.attempt && b.attempt.status !== 'scored' ? b.attempt.id : null })
       case 'startPmAttempt':
         if (!b.attempt || b.attempt.status === 'scored') b.attempt = attemptOf({ startedAt: b.clock })
         return json(b.attempt)
@@ -127,7 +131,7 @@ export function stubBackend(initial: Json | null = null): Backend {
         b.attempt = { ...b.attempt, answers: merge(b.attempt.answers, body.answers), savedAt: b.clock }
         return json(b.attempt)
       case 'revealPmAnswers':
-        b.attempt = { ...b.attempt, status: 'revealed', answers: merge(b.attempt.answers, body.answers), savedAt: b.clock, revealedAt: b.clock, reveal: REVEAL }
+        b.attempt = { ...b.attempt, status: 'revealed', answers: merge(b.attempt.answers, body.answers), savedAt: b.clock, revealedAt: b.clock, reveal: b.reveal }
         return json(b.attempt)
       case 'recordPmSelfScores': {
         const scores = body.scores as Array<{ selfScore: number }>

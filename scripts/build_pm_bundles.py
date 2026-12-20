@@ -6,7 +6,7 @@
     python3 scripts/build_pm_bundles.py explanations --data data/ap --out data/ap/pm/explanation_bundles
 
 午後の解説の束は、事例・その事例の設問の葉の解答例（pm/answers/<回>.json）・出題趣旨と採点講評の要約
-（pm/reviews/<回>.json。無い回と、そのファイルに無い事例は null）・論点の ID と名前の一覧（topic_ids.json）を
+（pm/reviews/<回>.json。無い回と、そのファイルに無い事例は null）・論点の ID と表示用の名前の一覧（topics.json の term）を
 `<out>/<事例の ID>.json` に書き出す。解き方の教材の束は、午後の分野ごとに、午後の解説（pm/explanations/<事例の ID>.json）
 のある事例とその午後の解説を `<out>/<分野のコード>.json` に書き出し、午後の解説のある事例が無い分野は書き出さない。
 成功すると標準出力に書き出した束の数の JSON を 1 つ出す。
@@ -47,8 +47,10 @@ def answers_file(path: Path) -> dict:
     for item_id, ex in raw["answers"].items():
         need(bool(ITEM_ID.match(item_id)), f"鍵 {item_id} が設問の ID の形でない")
         need(isinstance(ex, dict), f"{item_id} がオブジェクトでない")
-        check_keys(ex, ("text", "alternatives"), item_id)
+        check_keys(ex, ("text", "alternatives", "note"), item_id)
         need(is_text(ex.get("text")), f"{item_id} の text が空")
+        if "note" in ex:
+            need(is_text(ex["note"]), f"{item_id} の note が空")
         need(isinstance(ex.get("alternatives"), list) and all(is_text(a) for a in ex["alternatives"]),
              f"{item_id} の alternatives が空でない文の並びでない")
     return raw["answers"]
@@ -72,10 +74,14 @@ def reviews_file(path: Path) -> dict:
 
 def topics_file(path: Path) -> list[dict]:
     raw = read_json(path)
-    need(isinstance(raw, dict) and len(raw) > 0, "論点の名前 → 論点の ID の表でない")
-    for term, tid in raw.items():
-        need(term != "" and is_int(tid), f"論点 {term!r} の ID {tid!r} が 1 以上の整数でない")
-    return [{"id": tid, "term": term} for term, tid in sorted(raw.items(), key=lambda kv: kv[1])]
+    need(isinstance(raw, dict) and isinstance(raw.get("topics"), list) and len(raw["topics"]) > 0, "topics が空でない論点の並びでない")
+    out = []
+    for i, t in enumerate(raw["topics"]):
+        need(isinstance(t, dict) and is_int(t.get("id")) and is_text(t.get("term")), f"topics[{i}] が 1 以上の整数の id と空でない term を持たない")
+        out.append({"id": t["id"], "term": t["term"]})
+    ids = [t["id"] for t in out]
+    need(len(set(ids)) == len(ids), "同じ id の論点が 2 つある")
+    return sorted(out, key=lambda t: t["id"])
 
 
 def explanations_file(path: Path) -> dict:
@@ -108,7 +114,7 @@ def explanations_file(path: Path) -> dict:
 
 def explanation_bundles(d: Path, exam: str | None) -> list[tuple[str, dict]]:
     pm = d / "pm"
-    topics_path = d / "topic_ids.json"
+    topics_path = d / "topics.json"
     if case_files(pm / "cases", exam) and not topics_path.is_file():
         raise Refused(CODE.NOT_FOUND, f"論点の一覧 {topics_path} が無い")
     cases = read_cases(pm / "cases", exam)

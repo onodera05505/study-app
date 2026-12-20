@@ -119,6 +119,7 @@ function RevealOf({ data, citation, name }: { data: PmRevealItem; citation: stri
             ))}
           </ul>
         )}
+        {data.answerExample.note && <p className="pm-answer-note">備考：{data.answerExample.note}</p>}
         <p className="citation">出典：{citation}</p>
       </div>
       <div className="pm-own" aria-label={`${name}の午後の解説`}>

@@ -61,6 +61,19 @@ describe('UC-046 答えを出す', () => {
     }
   })
 
+  // @covers REQ-732#answer-note-shown
+  it('備考のある解答例は備考を添えて返り、備考の無い解答例には備考の欄が無い', async () => {
+    const withNote = { ...CASE, items: CASE.items.map((i) => (i.id === S2 && i.leaf ? { ...i, leaf: { ...i.leaf, note: '順不同' } } : i)) }
+    const w = await pmWorld({ cases: [withNote] })
+    const a = await start(w)
+    const revealed = await reveal(w, a.id, SENT)
+    const leaf = leafOf(S2)
+    expect(revealItem(revealed, S2).answerExample, '備考が解答例に添えて返らない').toEqual({ text: leaf.answerExample, alternatives: leaf.alternatives, note: '順不同' })
+    for (const id of [S1A, S3_1B, S3_2]) expect(Object.keys(revealItem(revealed, id).answerExample), `備考の無い ${id} の解答例に備考の欄がある`).not.toContain('note')
+    const reopened = await readAttempt(w, a.id)
+    expect(revealItem(reopened, S2).answerExample.note, '開き直すと備考が消える').toBe('順不同')
+  })
+
   // @covers REQ-732#review-summary-with-citation
   it('出題趣旨と採点講評の要約が、要約であることと出典とともに返る', async () => {
     const w = await pmWorld()

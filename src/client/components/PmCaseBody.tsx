@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Markdown } from './Markdown'
 import type { PmCaseFigure } from '../lib/pmApi'
 
@@ -33,9 +33,70 @@ export function PmCitation({ citation, modified }: { citation: string; modified:
   )
 }
 
-export function PmBody({ body }: { body: string }) {
+function mentions(text: string, label: string): boolean {
+  return new RegExp(`${label}(?![0-9０-９])`).test(text)
+}
+
+function placeFigures(
+  sections: BodySection[],
+  figures: PmCaseFigure[],
+): { after: Map<string, PmCaseFigure[]>; rest: PmCaseFigure[] } {
+  const paragraphs: { key: string; text: string }[] = []
+  sections.forEach((s, i) =>
+    paragraphsOf(s.text).forEach((text, j) => paragraphs.push({ key: `${i}-${j}`, text })),
+  )
+  const after = new Map<string, PmCaseFigure[]>()
+  const rest: PmCaseFigure[] = []
+  for (const f of figures) {
+    const hit = paragraphs.find((p) => mentions(p.text, f.label))
+    if (!hit) {
+      rest.push(f)
+      continue
+    }
+    const list = after.get(hit.key) ?? []
+    list.push(f)
+    after.set(hit.key, list)
+  }
+  return { after, rest }
+}
+
+function paragraphsOf(text: string): string[] {
+  return text
+    .split(/\n[ \t\u3000]*\n/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0)
+}
+
+function SectionText({ text, index, after }: { text: string; index: number; after: Map<string, PmCaseFigure[]> }) {
+  const chunks: { text: string; figures: PmCaseFigure[] }[] = []
+  let pending: string[] = []
+  paragraphsOf(text).forEach((p, j) => {
+    pending.push(p)
+    const figs = after.get(`${index}-${j}`)
+    if (figs) {
+      chunks.push({ text: pending.join('\n\n'), figures: figs })
+      pending = []
+    }
+  })
+  if (pending.length > 0) chunks.push({ text: pending.join('\n\n'), figures: [] })
+  return (
+    <>
+      {chunks.map((c, k) => (
+        <Fragment key={k}>
+          <Markdown source={c.text} />
+          {c.figures.map((f) => (
+            <PmFigureView key={f.id} figure={f} />
+          ))}
+        </Fragment>
+      ))}
+    </>
+  )
+}
+
+export function PmBody({ body, figures }: { body: string; figures: PmCaseFigure[] }) {
   const sections = sectionsOfBody(body)
   const headed = sections.map((s, i) => ({ ...s, anchor: `pm-sec-${i}` })).filter((s) => s.heading !== null)
+  const { after, rest } = placeFigures(sections, figures)
   return (
     <>
       {headed.length > 0 && (
@@ -50,9 +111,10 @@ export function PmBody({ body }: { body: string }) {
       {sections.map((s, i) => (
         <section key={i} id={`pm-sec-${i}`} className="pm-section">
           {s.heading !== null && <h2>〔{s.heading}〕</h2>}
-          {s.text && <Markdown source={s.text} />}
+          {s.text && <SectionText text={s.text} index={i} after={after} />}
         </section>
       ))}
+      <PmFigures figures={rest} />
     </>
   )
 }
@@ -83,7 +145,7 @@ function PmFigureView({ figure }: { figure: PmCaseFigure }) {
   )
 }
 
-export function PmFigures({ figures }: { figures: PmCaseFigure[] }) {
+function PmFigures({ figures }: { figures: PmCaseFigure[] }) {
   if (figures.length === 0) return null
   return (
     <section className="pm-figures" aria-label="事例の図表">

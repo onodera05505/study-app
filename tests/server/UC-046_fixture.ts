@@ -18,6 +18,7 @@ export type LeafSpec = {
   choices: Record<string, string> | null
   answerExample: string
   alternatives: string[]
+  note?: string
   explanation: {
     whereToRead: Array<{ heading: string } | { figure: string }>
     reasoning: string
@@ -237,7 +238,7 @@ export function putPmCase(db: DatabaseSync, c: CaseSpec): void {
   }
   for (const i of c.items) {
     db.prepare(
-      'INSERT INTO pm_items (id, case_id, parent_id, level, label, position, prompt, answer_form, char_limit, choices_json, answer_example, answer_alts_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO pm_items (id, case_id, parent_id, level, label, position, prompt, answer_form, char_limit, choices_json, answer_example, answer_alts_json, answer_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       i.id,
       c.id,
@@ -251,6 +252,7 @@ export function putPmCase(db: DatabaseSync, c: CaseSpec): void {
       i.leaf?.choices ? JSON.stringify(i.leaf.choices) : null,
       i.leaf?.answerExample ?? null,
       i.leaf ? JSON.stringify(i.leaf.alternatives) : null,
+      i.leaf?.note ?? null,
     )
     const e = i.leaf?.explanation
     if (e) {

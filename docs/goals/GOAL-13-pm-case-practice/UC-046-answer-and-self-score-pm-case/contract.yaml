@@ -41,7 +41,7 @@ operations:
             required: [id, label, image, tableMd, description]
             description: 事例の図表 1 つ。image と tableMd の少なくとも一方を持つ（事例のファイルの PmFigure の box が image に、table_md が tableMd に当たる）
             properties:
-              id: { type: string, pattern: "^(fig|tbl)[0-9]+$" }
+              id: { type: string, pattern: "^(fig|tbl)[0-9]+(_[0-9]+)?$", description: ページをまたぐ図表の 2 つ目以降は _2・_3 が付き、label は同じ }
               label: { type: string, pattern: "^[図表][0-9]+$", description: 本文が指す呼び名 }
               image: { type: [string, "null"], description: 切り出した画像の配信のパス（/figures/<学びの key>/pm/<事例の ID>-<id>.png） }
               tableMd: { type: [string, "null"], description: 文字の表 }
@@ -292,7 +292,7 @@ operations:
                 explanation: { whereToRead: [{ heading: 現状のシステム }, { figure: 図1 }], reasoning: 図1 の Web サーバの前段に置く機器を問うている。, pitfalls: [IDS は検知だけで遮断しない。], topics: [{ id: 412, term: WAF }] }
               - itemId: 2025r07a-pm01-s2
                 answerExample: { text: 利用者のブラウザで不正なスクリプトが実行されることを防ぐため, alternatives: [不正なスクリプトを利用者のブラウザで動かさないため] }
-                points: [{ id: p1, text: ブラウザで実行される }, { id: p2, text: 不正なスクリプト }]
+                points: []
                 explanation: null
             caseReview: { intent: 情報セキュリティの基本的な対策の理解を問う。, review: 設問2 は対策と目的の対応が曖昧な答えが多かった。, source: 令和7年度 秋期 応用情報技術者試験 午後 問1 の出題趣旨と採点講評（要約） }
           scores: null
@@ -349,7 +349,7 @@ operations:
       - { code: INVALID_INPUT, when: 設問の葉が欠けているか、その事例の設問の葉でない設問か、その設問の葉に無い採点の観点を含む, wire: { status: 400 } }
     examples:
       ok:
-        request: { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [p1] }, { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [p2] }] }
+        request: { id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [p1] }, { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [] }] }
         response:
           id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35
           caseId: 2025r07a-pm01
@@ -369,12 +369,12 @@ operations:
                 explanation: { whereToRead: [{ heading: 現状のシステム }, { figure: 図1 }], reasoning: 図1 の Web サーバの前段に置く機器を問うている。, pitfalls: [IDS は検知だけで遮断しない。], topics: [{ id: 412, term: WAF }] }
               - itemId: 2025r07a-pm01-s2
                 answerExample: { text: 利用者のブラウザで不正なスクリプトが実行されることを防ぐため, alternatives: [不正なスクリプトを利用者のブラウザで動かさないため] }
-                points: [{ id: p1, text: ブラウザで実行される }, { id: p2, text: 不正なスクリプト }]
+                points: []
                 explanation: null
             caseReview: { intent: 情報セキュリティの基本的な対策の理解を問う。, review: 設問2 は対策と目的の対応が曖昧な答えが多かった。, source: 令和7年度 秋期 応用情報技術者試験 午後 問1 の出題趣旨と採点講評（要約） }
           scores:
             - { itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [p1] }
-            - { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [p2] }
+            - { itemId: 2025r07a-pm01-s2, selfScore: 1, pointsChecked: [] }
           tally: { good: 1, partial: 1, bad: 0 }
       noPmSection:
         request: { learning: ip, id: 5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35, scores: [{ itemId: 2025r07a-pm01-s1-a, selfScore: 2, pointsChecked: [] }] }
@@ -513,7 +513,7 @@ schemas:
                   properties:
                     itemId: { $ref: "../../../_shared/components.yaml#/schemas/PmItemId" }
                     answerExample:
-                      description: 公開元が公表した解答例と別解の、答えを出した時点の控え
+                      description: 公開元が公表した解答例と別解と解答例の備考（note。無ければ欄を持たない）の、答えを出した時点の控え
                       allOf:
                         - { $ref: "../../../_shared/components.yaml#/schemas/PmAnswerExample" }
                     points:

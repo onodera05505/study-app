@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BackLink } from '../components/BackLink'
-import { PmBody, PmCitation, PmFigures } from '../components/PmCaseBody'
+import { PmBody, PmCitation } from '../components/PmCaseBody'
 import { PmItems } from '../components/PmItems'
 import { PmWorkspace } from '../components/PmWorkspace'
 import { isNotFound, readPmCase, startPmAttempt, type PmAttempt, type PmCase as PmCaseData } from '../lib/pmApi'
@@ -98,8 +98,7 @@ export function PmCase() {
       <PmCaseTabs view={view} onView={setView} />
 
       <div hidden={view !== 'body'}>
-        <PmBody body={kase.body} />
-        <PmFigures figures={kase.figures} />
+        <PmBody body={kase.body} figures={kase.figures} />
       </div>
 
       <div hidden={view !== 'items'}>

@@ -76,7 +76,7 @@ export type PmWhereToRead = { heading: string } | { figure: string }
 
 export type PmRevealItem = {
   itemId: string
-  answerExample: { text: string; alternatives: string[] }
+  answerExample: { text: string; alternatives: string[]; note?: string }
   points: { id: string; text: string }[]
   explanation: {
     whereToRead: PmWhereToRead[]

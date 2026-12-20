@@ -79,7 +79,7 @@ operations:
               required: [overview, body]
               properties:
                 overview: { type: string, minLength: 1 }
-                body: { type: string, minLength: 1, description: 記法で書いた本文 }
+                body: { type: string, minLength: 1, description: "記法で書いた本文。見出しは ###" }
             - { type: "null" }
         cases:
           type: array
@@ -105,7 +105,7 @@ operations:
         request: { code: security }
         response:
           field: { code: security, name: 情報セキュリティ, required: true }
-          guide: { overview: 情報セキュリティの事例は、攻撃の筋道と対策の対応を本文から拾う問題です。, body: "## 読み方\n\n設問を先に読み、〔〕の見出しごとに本文を読む。" }
+          guide: { overview: 情報セキュリティの事例は、攻撃の筋道と対策の対応を本文から拾う問題です。, body: "### 読み方\n\n設問を先に読み、〔〕の見出しごとに本文を読む。" }
           cases:
             - { id: 2025r07a-pm01, exam: 2025r07a, examLabel: 令和7年度 秋期, number: 1, title: Web アプリケーションのセキュリティ対策, citation: 令和7年度 秋期 応用情報技術者試験 午後 問1, modified: false, scored: true }
             - { id: 2025r07h-pm01, exam: 2025r07h, examLabel: 令和7年度 春期, number: 1, title: マルウェア感染への対応, citation: 令和7年度 春期 応用情報技術者試験 午後 問1, modified: true, scored: false }

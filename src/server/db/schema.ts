@@ -332,6 +332,7 @@ export const pmItems = sqliteTable(
     choicesJson: text('choices_json'),
     answerExample: text('answer_example'),
     answerAltsJson: text('answer_alts_json'),
+    answerNote: text('answer_note'),
   },
   (t) => [
     foreignKey({ columns: [t.parentId], foreignColumns: [t.id] }),
@@ -412,6 +413,7 @@ export const pmAttemptAnswers = sqliteTable(
     answerText: text('answer_text').notNull().default(''),
     answerExample: text('answer_example'),
     answerAltsJson: text('answer_alts_json'),
+    answerNote: text('answer_note'),
     pointsJson: text('points_json'),
     selfScore: integer('self_score'),
     pointsCheckedJson: text('points_checked_json'),

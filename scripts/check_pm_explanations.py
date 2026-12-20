@@ -120,7 +120,7 @@ def quote_stops(rel: str, g: dict, runs: dict[str, str]) -> list[dict]:
 
 def explanations_gate(d: Path) -> dict:
     """午後の解説と解き方の教材の門。契約 checkPmExplanations の response を返す。"""
-    read, stops, _ = read_cases(d, existing_case_files(d))
+    read, stops = read_cases(d, existing_case_files(d))
     cases = {c["id"]: c for _, c in read}
     ids, found = read_pm_file(d, TOPIC_IDS, topic_ids_shape)
     stops += found

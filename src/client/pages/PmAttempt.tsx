@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BackLink } from '../components/BackLink'
 import { PmWorkspace } from '../components/PmWorkspace'
-import { PmBody, PmFigures } from '../components/PmCaseBody'
+import { PmBody } from '../components/PmCaseBody'
 import { PmCaseHead, PmCaseTabs } from './PmCase'
 import { PM_STATUS_LABEL, formatPmTime, isNotFound, readPmAttempt, readPmCase, type PmAttempt as PmAttemptData, type PmCase } from '../lib/pmApi'
 
@@ -68,8 +68,7 @@ export function PmAttempt() {
       </p>
       <PmCaseTabs view={view} onView={setView} />
       <div hidden={view !== 'body'}>
-        <PmBody body={kase.body} />
-        <PmFigures figures={kase.figures} />
+        <PmBody body={kase.body} figures={kase.figures} />
       </div>
       <div hidden={view !== 'items'}>
         {attempt.status === 'answering' ? (

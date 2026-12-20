@@ -234,11 +234,12 @@ describe('UC-047 自己採点を終えた取り組みを開く（GET /api/pm/att
   })
 
   // @covers REQ-747#snapshot-at-reveal
-  it('答えを出した後に解答例と採点の観点が投入し直されても、答えを出した時点の物が返る', async () => {
+  it('答えを出した後に解答例（別解と備考を含む）と採点の観点が投入し直されても、答えを出した時点の物が返る', async () => {
     const w = pmWorld()
     threeCases(w)
     putExplanation(w, LEAF_A(X), [{ id: 'p1', text: '前段で検査する仕組み' }])
     putExplanation(w, LEAF_2(X), [{ id: 'p1', text: 'スクリプトの実行' }])
+    w.db.prepare("UPDATE pm_items SET answer_note = '順不同' WHERE id = ?").run(LEAF_A(X))
     const started = await call(w, 'POST', `/api/pm/cases/${X}/attempts`)
     expect(started.status, `取り組みを始められない: ${await started.clone().text()}`).toBe(200)
     const id = ((await started.json()) as Json).id as string
@@ -249,7 +250,7 @@ describe('UC-047 自己採点を終えた取り組みを開く（GET /api/pm/att
       ],
     })
     expect(revealed.status, `答えを出せない: ${await revealed.clone().text()}`).toBe(200)
-    w.db.prepare("UPDATE pm_items SET answer_example = '投入し直した解答例', answer_alts_json = '[\"投入し直した別解\"]' WHERE id = ?").run(LEAF_A(X))
+    w.db.prepare("UPDATE pm_items SET answer_example = '投入し直した解答例', answer_alts_json = '[\"投入し直した別解\"]', answer_note = '投入し直した備考' WHERE id = ?").run(LEAF_A(X))
     w.db.prepare('UPDATE pm_explanations SET points_json = ? WHERE item_id = ?').run(JSON.stringify([{ id: 'p1', text: '投入し直した観点' }]), LEAF_A(X))
     const scored = await call(w, 'PUT', `/api/pm/attempts/${id}/scores`, ME, {
       scores: [
@@ -260,7 +261,7 @@ describe('UC-047 自己採点を終えた取り組みを開く（GET /api/pm/att
     expect(scored.status, `自己採点を記録できない: ${await scored.clone().text()}`).toBe(200)
     const a = await ok(w, `/api/pm/attempts/${id}`)
     const item = (a.reveal.items as Json[]).find((x) => x.itemId === LEAF_A(X))
-    expect(item.answerExample, '解答例が答えを出した時点の物でない').toEqual({ text: 'WAF', alternatives: [] })
+    expect(item.answerExample, '解答例・別解・備考が答えを出した時点の物でない').toEqual({ text: 'WAF', alternatives: [], note: '順不同' })
     expect(item.points, '採点の観点が答えを出した時点の物でない').toEqual([{ id: 'p1', text: '前段で検査する仕組み' }])
   })
 

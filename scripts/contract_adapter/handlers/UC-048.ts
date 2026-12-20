@@ -65,10 +65,10 @@ const PLANS: Record<string, Plan> = {
   buildPmBundles: {
     script: 'build_pm_bundles.py',
     positional: ['kind'],
-    cases: ['explanations', 'guides', 'casesMissing', 'inputUnreadable'],
+    cases: ['explanations', 'guides', 'casesMissing', 'topicsMissing', 'inputUnreadable'],
     prepare: (s, req, name) => {
       const data = dataOf(req)
-      placeBundleInputs(s, data, [EXAM])
+      placeBundleInputs(s, data, [EXAM], name !== 'topicsMissing')
       if (name === 'inputUnreadable') s.write(`${data}/pm/explanations/${EXAM}-pm01.json`, '{ 読めない')
     },
     response: (s, req) => {

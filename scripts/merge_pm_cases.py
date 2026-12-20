@@ -5,7 +5,7 @@
     python3 scripts/merge_pm_cases.py 2025r07a --data data/ap --extracted-dir data/ap/pm/extracted --out-dir data/ap/pm/cases
 
 読む物は `<data>/pm/extracted/<回>_pm<NN>-<MM>.json`、書き出す物は `<data>/pm/cases/<回>_pm<NN>.json`。
-事例の ID は回と問番号、設問の ID は設問・小問・空欄の記号から作り、並び順から採らない。
+事例の ID は回と問番号、設問の ID は設問・小問・空欄の記号（英小文字の並びか、プログラムの空欄ではカタカナ 1 字）から作り、並び順から採らない。
 成功すると標準出力に書き出した事例の ID と午後の読み取りの結果に無い問番号の JSON を 1 つ出す。
 断るときは標準出力に断りの形を 1 行出し、終了の状態 1 で終え、何も書き出さない。
 """
@@ -24,13 +24,13 @@ from tool_refusal import CODE, Refused, tool_error_line
 PM_NUMBERS = range(1, 12)
 EXAM_ID = re.compile(r"^[0-9]{4}[hr][0-9]{2}[aho]$")
 CASE_ID = re.compile(r"^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])$")
-ITEM_ID = re.compile(r"^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])-s[0-9]+(-[0-9]+)?(-[a-z]+)?$")
+ITEM_ID = re.compile(r"^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])-s[0-9]+(-[0-9]+)?(-([a-z]+|[ア-ン]))?$")
 FIELD_CODE = re.compile(r"^[a-z][a-z0-9_]*$")
-FIGURE_ID = re.compile(r"^(fig|tbl)[0-9]+$")
+FIGURE_ID = re.compile(r"^(fig|tbl)[0-9]+(_[0-9]+)?$")
 FIGURE_LABEL = re.compile(r"^[図表][0-9]+$")
 CHOICE_KEY = re.compile(r"^[ア-ン]$")
 NUMBER_KEY = re.compile(r"^[0-9]+$")
-BLANK_KEY = re.compile(r"^[a-z]+$")
+BLANK_KEY = re.compile(r"^([a-z]+|[ア-ン])$")
 ANSWER_FORMS = ("choice", "blank", "text", "number")
 CASE_FIELDS = ("number", "field", "title", "body", "figures", "modified", "notes")
 ITEM_FIELDS = ("label", "prompt", "answer_form", "char_limit", "choices")
@@ -73,7 +73,7 @@ def check_keys(obj: dict, allowed: tuple[str, ...], where: str) -> None:
 def check_figure(fig, where: str) -> None:
     need(isinstance(fig, dict), f"{where} がオブジェクトでない")
     check_keys(fig, ("id", "label", "page", "box", "table_md", "description"), where)
-    need(isinstance(fig.get("id"), str) and bool(FIGURE_ID.match(fig["id"])), f"{where} の id が fign か tbln でない")
+    need(isinstance(fig.get("id"), str) and bool(FIGURE_ID.match(fig["id"])), f"{where} の id が fign か tbln（ページをまたぐ 2 つ目以降は _2・_3 付き）でない")
     need(isinstance(fig.get("label"), str) and bool(FIGURE_LABEL.match(fig["label"])), f"{where} の label が図n か表n でない")
     need(is_int(fig.get("page")), f"{where} の page が 1 以上の整数でない")
     need(is_text(fig.get("description")), f"{where} の description が空")

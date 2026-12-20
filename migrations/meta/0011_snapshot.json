@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3a89f336-e81f-4ae8-9f0e-b63880af5cb1",
+  "id": "623b43b5-b104-4493-b03d-821529e4e4da",
   "prevId": "6e9f27ed-1fdc-43a6-9e31-dd8d392b08be",
   "tables": {
     "app_settings": {
@@ -444,6 +444,13 @@
         },
         "answer_alts_json": {
           "name": "answer_alts_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "answer_note": {
+          "name": "answer_note",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1086,6 +1093,13 @@
         },
         "answer_alts_json": {
           "name": "answer_alts_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "answer_note": {
+          "name": "answer_note",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

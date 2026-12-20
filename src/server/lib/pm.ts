@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import type { Db } from './db'
 
 export const PM_CASE_ID = /^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])$/
-export const PM_ITEM_ID = /^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])-s[0-9]+(-[0-9]+)?(-[a-z]+)?$/
+export const PM_ITEM_ID = /^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])-s[0-9]+(-[0-9]+)?(-([a-z]+|[ア-ン]))?$/
 export const PM_POINT_ID = /^p[0-9]+$/
 export const PM_ANSWER_MAX_LENGTH = 400
 
@@ -65,6 +65,7 @@ type AnswerRow = {
   answerText: string
   answerExample: string | null
   answerAltsJson: string | null
+  answerNote: string | null
   pointsJson: string | null
   selfScore: number | null
   pointsCheckedJson: string | null
@@ -97,7 +98,7 @@ async function answerRows(db: Db, attempt: AttemptRow): Promise<AnswerRow[]> {
   const [rows, items] = await Promise.all([
     db.all<AnswerRow>(sql`
       SELECT x.item_id AS itemId, x.answer_text AS answerText, x.answer_example AS answerExample,
-             x.answer_alts_json AS answerAltsJson, x.points_json AS pointsJson, x.self_score AS selfScore,
+             x.answer_alts_json AS answerAltsJson, x.answer_note AS answerNote, x.points_json AS pointsJson, x.self_score AS selfScore,
              x.points_checked_json AS pointsCheckedJson, e.where_to_read_json AS whereToReadJson,
              e.reasoning AS reasoning, e.pitfalls_json AS pitfallsJson
         FROM pm_attempt_answers x
@@ -147,7 +148,11 @@ async function revealOf(db: Db, attempt: AttemptRow, rows: AnswerRow[]) {
   return {
     items: rows.map((r) => ({
       itemId: r.itemId,
-      answerExample: { text: r.answerExample as string, alternatives: JSON.parse(r.answerAltsJson as string) as string[] },
+      answerExample: {
+        text: r.answerExample as string,
+        alternatives: JSON.parse(r.answerAltsJson as string) as string[],
+        ...(r.answerNote === null ? {} : { note: r.answerNote }),
+      },
       points: JSON.parse(r.pointsJson as string) as PmPoint[],
       explanation:
         r.reasoning === null

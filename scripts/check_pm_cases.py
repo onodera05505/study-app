@@ -25,19 +25,19 @@ from targets import targets
 DATA_ARG = re.compile(r"^([A-Za-z0-9._-]+/)*[a-z]+$")
 EXAM_ID = re.compile(r"^[0-9]{4}[hr][0-9]{2}[aho]$")
 CASE_ID = re.compile(r"^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])$")
-ITEM_ID = re.compile(r"^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])-s[0-9]+(-[0-9]+)?(-[a-z]+)?$")
+ITEM_ID = re.compile(r"^[0-9]{4}[hr][0-9]{2}[aho]-pm(0[1-9]|1[01])-s[0-9]+(-[0-9]+)?(-([a-z]+|[ア-ン]))?$")
 FIELD_CODE = re.compile(r"^[a-z][a-z0-9_]*$")
-FIGURE_ID = re.compile(r"^(fig|tbl)[0-9]+$")
+FIGURE_ID = re.compile(r"^(fig|tbl)[0-9]+(_[0-9]+)?$")
 FIGURE_LABEL = re.compile(r"^[図表][0-9]+$")
 CHOICE_KEY = re.compile(r"^[ア-ン]$")
 ANSWER_FORMS = ("choice", "blank", "text", "number")
 BOX_KEYS = {"x0", "y0", "x1", "y1"}
 FIGURE_KEYS = {"id", "label", "page", "box", "table_md", "description"}
 
-BLANK_IN_BODY = re.compile(r"［\s*([a-z]+)\s*］")
+BLANK_IN_BODY = re.compile(r"［\s*([a-z]+|[ア-ン])\s*］")
 FIGURE_IN_BODY = re.compile(r"[図表][0-9]+")
 HEADING_IN_BODY = re.compile(r"^〔([^〕\n]+)〕", re.M)
-BLANK_OF_LEAF = re.compile(r"-([a-z]+)$")
+BLANK_OF_LEAF = re.compile(r"-([a-z]+|[ア-ン])$")
 NUMBERS = range(1, 12)
 
 CASES_DIR = "pm/cases"
@@ -102,9 +102,11 @@ def answers_shape(a) -> bool:
     return (isinstance(a, dict) and set(a) == {"exam", "answers"}
             and isinstance(a["exam"], str) and bool(EXAM_ID.match(a["exam"]))
             and isinstance(a["answers"], dict)
-            and all(ITEM_ID.match(k) and isinstance(v, dict) and set(v) == {"text", "alternatives"}
+            and all(ITEM_ID.match(k) and isinstance(v, dict) and {"text", "alternatives"} <= set(v)
+                    and set(v) <= {"text", "alternatives", "note"}
                     and _text(v["text"]) and isinstance(v["alternatives"], list)
                     and all(_text(x) for x in v["alternatives"])
+                    and ("note" not in v or _text(v["note"]))
                     for k, v in a["answers"].items()))
 
 
@@ -173,19 +175,16 @@ def existing_case_files(d: Path, exam: str | None = None) -> list[str]:
     return files
 
 
-def read_cases(d: Path, files: list[str]) -> tuple[list[tuple[str, dict]], list[dict], set[str]]:
-    """事例のファイルを読み、(読めた (パス, 事例), 止める理由, 読めなかったファイルの名前から読む事例の ID) を返す。"""
+def read_cases(d: Path, files: list[str]) -> tuple[list[tuple[str, dict]], list[dict]]:
+    """事例のファイルを読み、(読めた (パス, 事例), 止める理由) を返す。"""
     cases: list[tuple[str, dict]] = []
     stops: list[dict] = []
-    unread: set[str] = set()
     for rel in files:
         c, found = read_pm_file(d, rel, case_shape)
         stops += found
-        if c is None:
-            unread.add(Path(rel).stem.replace("_", "-"))
-        else:
+        if c is not None:
             cases.append((rel, c))
-    return cases, stops, unread
+    return cases, stops
 
 
 def source_stops(rel: str, c: dict) -> list[dict]:
@@ -240,7 +239,8 @@ def char_limit_stops(c: dict) -> list[dict]:
             for leaf in leaves_of(c["items"]) if leaf.get("answer_form") == "text" and "char_limit" not in leaf]
 
 
-def answer_stops(d: Path, exam: str, cases: list[dict], unread: set[str]) -> list[dict]:
+def answer_stops(d: Path, exam: str, cases: list[dict]) -> list[dict]:
+    """読めた事例の設問の葉と、その事例の ID で始まる鍵の解答例を突き合わせる。ほかの事例の鍵は見ない。"""
     rel = f"{ANSWERS_DIR}/{exam}.json"
     leaves = {leaf["id"] for c in cases for leaf in leaves_of(c["items"])}
     inner = {n["id"] for c in cases for n in nodes_of(c["items"])} - leaves
@@ -249,7 +249,8 @@ def answer_stops(d: Path, exam: str, cases: list[dict], unread: set[str]) -> lis
     a, out = read_pm_file(d, rel, answers_shape)
     if a is None:
         return out
-    keys = {k for k in a["answers"] if not any(k.startswith(f"{u}-") for u in unread)}
+    imported = {c["id"] for c in cases}
+    keys = {k for k in a["answers"] if k.split("-s", 1)[0] in imported}
     for leaf in sorted(leaves - keys):
         out.append(finding("answerMismatch", leaf, f"{rel} に設問の葉 {leaf} の解答例が無い"))
     for key in sorted(keys - leaves):
@@ -281,13 +282,13 @@ def round_warnings(rounds: dict[str, list[dict]]) -> list[dict]:
 def cases_gate(d: Path, pm: dict, exam: str | None = None) -> tuple[dict, list[dict]]:
     """事例の門。返すのは (契約 checkPmCases の response, 読めた事例)。"""
     files = existing_case_files(d, exam)
-    read, stops, unread = read_cases(d, files)
+    read, stops = read_cases(d, files)
     rounds: dict[str, list[dict]] = {}
     for rel, c in read:
         stops += source_stops(rel, c) + field_stops(c, pm) + blank_stops(c) + figure_stops(c) + char_limit_stops(c)
         rounds.setdefault(c["id"][:8], []).append(c)
     for r, cases in sorted(rounds.items()):
-        stops += answer_stops(d, r, cases, unread)
+        stops += answer_stops(d, r, cases)
     result = {"exitCode": 1 if stops else 0, "cases": len(files), "stops": stops, "warnings": round_warnings(rounds)}
     return result, [c for _, c in read]
 

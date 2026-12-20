@@ -48,7 +48,7 @@ export const GUIDE_SECURITY = {
   field: { code: 'security', name: '情報セキュリティ', required: true },
   guide: {
     overview: '情報セキュリティの事例は、攻撃の筋道と対策の対応を本文から拾う問題です。',
-    body: '## 読み方\n\n設問を先に読み、〔〕の見出しごとに本文を読む。',
+    body: '### 読み方\n\n設問を先に読み、〔〕の見出しごとに本文を読む。',
   },
   cases: [CASE_NEW, CASE_OLD],
 }

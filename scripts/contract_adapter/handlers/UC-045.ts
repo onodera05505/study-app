@@ -115,7 +115,7 @@ const readPmFieldGuide: Operation = async (line) => {
   if (line.case === 'ok') {
     w.db
       .prepare('INSERT INTO pm_guides (field, overview, body) VALUES (?, ?, ?)')
-      .run('security', '情報セキュリティの事例は、攻撃の筋道と対策の対応を本文から拾う問題です。', '## 読み方\n\n設問を先に読み、〔〕の見出しごとに本文を読む。')
+      .run('security', '情報セキュリティの事例は、攻撃の筋道と対策の対応を本文から拾う問題です。', '### 読み方\n\n設問を先に読み、〔〕の見出しごとに本文を読む。')
     putPmCase(w, SECURITY_OLD)
     putPmCase(w, SECURITY_NEW)
     putPmAttempt(w, { id: '5a1d8e2c-3f47-4b90-a6c8-1e2f7d9b0c35', caseId: SECURITY_NEW.id, status: 'scored', startedAt: 1766200000, savedAt: 1766201500, revealedAt: 1766201500, scoredAt: 1766201800 })

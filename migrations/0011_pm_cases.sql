@@ -4,6 +4,7 @@ CREATE TABLE `pm_attempt_answers` (
 	`answer_text` text DEFAULT '' NOT NULL,
 	`answer_example` text,
 	`answer_alts_json` text,
+	`answer_note` text,
 	`points_json` text,
 	`self_score` integer,
 	`points_checked_json` text,
@@ -98,6 +99,7 @@ CREATE TABLE `pm_items` (
 	`choices_json` text,
 	`answer_example` text,
 	`answer_alts_json` text,
+	`answer_note` text,
 	FOREIGN KEY (`case_id`) REFERENCES `pm_cases`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`parent_id`) REFERENCES `pm_items`(`id`) ON UPDATE no action ON DELETE no action
 );

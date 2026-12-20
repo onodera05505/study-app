@@ -6,8 +6,10 @@
 
 読む物は `<pdf-dir>/<回>_<data の名前>_pm_ans.pdf`（文字の層を読む）、書き出す物は `<data>/pm/answers/<回>.json`。
 設問の ID は事例のファイルと同じく、問番号・設問・小問・空欄の記号から作る。
+空欄の記号は英小文字の並びと、答えを添えたカタカナ 1 字（プログラムの空欄）。回のすべての問番号の解答例を書き出す。
 解答例の欄に「・」で並べた答えと「又は」でつないだ答えは、1 つ目を解答例、残りを別解にする。
-空欄の記号でない呼び名（ア・通過前・(L1)・① など）で分けた答えは、親の設問の葉に「呼び名：答え」を並べた 1 つの答えにまとめ、
+備考の欄の文（順不同など）は、縦に重なる行の設問の葉の note にする。
+空欄の記号でない呼び名（通過前・(L1)・① など）で分けた答えは、親の設問の葉に「呼び名：答え」を並べた 1 つの答えにまとめ、
 文字の無い答え（図で描かれた答え）は書き出さず、どちらも標準出力の JSON に挙げる。
 断るときは標準出力に断りの形を 1 行出し、終了の状態 1 で終え、何も書き出さない。
 """
@@ -19,6 +21,7 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 from tool_refusal import CODE, Refused, tool_error_line
@@ -36,6 +39,7 @@ PROBLEM = re.compile(r"^問\s*([0-9]{1,2})$")
 QUESTION = re.compile(r"^設問\s*([0-9]+)\s*")
 SUB = re.compile(r"^[(]([0-9]+)[)]\s*")
 BLANK = re.compile(r"^[a-z]{1,2}$")
+KANA_BLANK = re.compile(r"^[ア-ン]$")
 INLINE_BLANK = re.compile(r"^([a-z]{1,2})\s+(\S.*)$")
 OR = re.compile(r"\s+又は\s+")
 SKIP = (
@@ -53,7 +57,19 @@ def nfkc_head(text: str) -> str:
     return unicodedata.normalize("NFKC", head) + text[len(head):]
 
 
-def page_rows(page) -> tuple[list[list[tuple[float, str]]], float | None]:
+class Row(NamedTuple):
+    y0: float
+    y1: float
+    cells: list[str]
+
+
+class Remark(NamedTuple):
+    y0: float
+    y1: float
+    text: str
+
+
+def page_rows(page) -> tuple[list[Row], list[Remark]]:
     spans = []
     for block in page.get_text("dict")["blocks"]:
         for line in block.get("lines", []):
@@ -68,7 +84,8 @@ def page_rows(page) -> tuple[list[list[tuple[float, str]]], float | None]:
         else:
             rows.append([span])
     remark_x = None
-    out = []
+    out: list[Row] = []
+    remarks: list[Remark] = []
     for row in rows:
         row.sort(key=lambda s: s[0][0])
         size = max(s[1] for s in row)
@@ -88,8 +105,17 @@ def page_rows(page) -> tuple[list[list[tuple[float, str]]], float | None]:
         if "設問" in texts and "備考" in texts:
             remark_x = cells[texts.index("備考")][0]
             continue
-        out.append([(c[0], c[1]) for c in cells])
-    return out, remark_x
+        y0 = min(s[0][1] for s in row)
+        y1 = max(s[0][3] for s in row)
+        body = []
+        for x, text, _ in cells:
+            if remark_x is not None and x >= remark_x - REMARK_SLACK:
+                remarks.append(Remark(y0, y1, text))
+            else:
+                body.append(text)
+        if body:
+            out.append(Row(y0, y1, body))
+    return out, remarks
 
 
 class Leaf:
@@ -97,6 +123,7 @@ class Leaf:
         self.item_id = item_id
         self.answers: list[str] = []
         self.parts: list[tuple[str, list[str]]] = []
+        self.notes: list[str] = []
 
     def target(self) -> list[str]:
         return self.parts[-1][1] if self.parts else self.answers
@@ -110,7 +137,17 @@ class Leaf:
         else:
             target.append(text)
 
+    def note(self, text: str) -> None:
+        if text not in self.notes:
+            self.notes.append(text)
+
     def example(self) -> dict | None:
+        example = self.texts()
+        if example is not None and self.notes:
+            example["note"] = "　".join(self.notes)
+        return example
+
+    def texts(self) -> dict | None:
         if self.parts:
             heads = [(label, split_or(texts)) for label, texts in self.parts]
             if any(not alts for _, alts in heads):
@@ -185,7 +222,7 @@ class Reader:
             cells = [m.group(1), m.group(2)]
         if len(cells) >= 2 or (len(cells) == 1 and BLANK.match(cells[0])):
             label, answer = cells[0], "".join(cells[1:])
-            if BLANK.match(label):
+            if BLANK.match(label) or (answer and KANA_BLANK.match(label)):
                 leaf = self.open_leaf(label)
             else:
                 leaf = self.leaf if (self.leaf and not prefixed and self.leaf.parts) else self.open_leaf(None)
@@ -208,12 +245,16 @@ def read_answers(pdf: Path, exam: str) -> tuple[dict, list[str], list[str]]:
         raise Refused(CODE.INVALID_INPUT, f"解答例の PDF {pdf} に文字の層が無い（担当がページ画像から同じ形で書く）")
     reader = Reader(exam)
     for page in doc:
-        rows, remark_x = page_rows(page)
-        for cells in rows:
-            kept = [t for x, t in cells if remark_x is None or x < remark_x - REMARK_SLACK]
-            if not kept or any(p.search(kept[0]) for p in SKIP):
+        rows, remarks = page_rows(page)
+        for row in rows:
+            if any(p.search(row.cells[0]) for p in SKIP):
                 continue
-            reader.row(kept)
+            reader.row(row.cells)
+            if reader.leaf is None:
+                continue
+            for remark in remarks:
+                if remark.y0 < row.y1 and row.y0 < remark.y1:
+                    reader.leaf.note(remark.text)
     answers: dict[str, dict] = {}
     combined: list[str] = []
     no_text: list[str] = []
