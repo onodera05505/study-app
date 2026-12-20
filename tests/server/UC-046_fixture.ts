@@ -16,6 +16,7 @@ export type LeafSpec = {
   answerForm: 'choice' | 'blank' | 'text' | 'number'
   charLimit: number | null
   choices: Record<string, string> | null
+  choose?: 'one' | 'many'
   answerExample: string
   alternatives: string[]
   note?: string
@@ -254,6 +255,7 @@ export function putPmCase(db: DatabaseSync, c: CaseSpec): void {
       i.leaf ? JSON.stringify(i.leaf.alternatives) : null,
       i.leaf?.note ?? null,
     )
+    if (i.leaf?.choose) db.prepare('UPDATE pm_items SET choose = ? WHERE id = ?').run(i.leaf.choose, i.id)
     const e = i.leaf?.explanation
     if (e) {
       db.prepare('INSERT INTO pm_explanations (item_id, where_to_read_json, reasoning, points_json, pitfalls_json) VALUES (?, ?, ?, ?, ?)').run(

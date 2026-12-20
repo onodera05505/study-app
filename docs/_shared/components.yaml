@@ -151,6 +151,10 @@ schemas:
     description: 解答群。記号を鍵にした選択肢の文
     propertyNames: { pattern: "^[ア-ン]$" }
     additionalProperties: { type: string, minLength: 1 }
+  PmChoose:
+    type: string
+    enum: [one, many]
+    description: 選ぶ数の決まり。答えの形が選択の設問の葉が、解答群から 1 つだけを選ぶ（one）か 2 つ以上を選べる（many）か
   PmPointId:
     type: string
     pattern: "^p[0-9]+$"
@@ -214,6 +218,7 @@ schemas:
       answer_form: { $ref: "#/schemas/PmAnswerForm" }
       char_limit: { $ref: "#/schemas/PmCharLimit" }
       choices: { $ref: "#/schemas/PmChoices" }
+      choose: { $ref: "#/schemas/PmChoose", description: 選ぶ数の決まり（任意）。欄が無いのは one と同じ。原本が「全て選べ」「二つ選べ」と 2 つ以上を選ばせる選択の設問の葉は many }
   PmItem:
     description: 事例のファイルの設問の木の節。id は原本の構造から作る
     allOf:

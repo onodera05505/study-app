@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { BackLink } from '../components/BackLink'
 import { PmWorkspace } from '../components/PmWorkspace'
 import { PmBody } from '../components/PmCaseBody'
-import { PmCaseHead, PmCaseTabs } from './PmCase'
+import { PmCaseHead, PmSplit } from './PmCase'
 import { PM_STATUS_LABEL, formatPmTime, isNotFound, readPmAttempt, readPmCase, type PmAttempt as PmAttemptData, type PmCase } from '../lib/pmApi'
 
 export function PmAttempt() {
@@ -12,7 +12,6 @@ export function PmAttempt() {
   const [kase, setKase] = useState<PmCase | null>(null)
   const [error, setError] = useState('')
   const [notFound, setNotFound] = useState(false)
-  const [view, setView] = useState<'body' | 'items'>('items')
 
   const load = useCallback(() => {
     setError('')
@@ -66,17 +65,16 @@ export function PmAttempt() {
       <p className="meta pm-attempt-meta">
         {PM_STATUS_LABEL[attempt.status]} · 始めた時刻 {formatPmTime(attempt.startedAt)}
       </p>
-      <PmCaseTabs view={view} onView={setView} />
-      <div hidden={view !== 'body'}>
-        <PmBody body={kase.body} figures={kase.figures} />
-      </div>
-      <div hidden={view !== 'items'}>
-        {attempt.status === 'answering' ? (
-          <p className="notice">この取り組みは答え中です。事例を開いて続きを答えてください。</p>
-        ) : (
-          <PmWorkspace key={attempt.id} kase={kase} attempt={attempt} onAttempt={setAttempt} />
-        )}
-      </div>
+      <PmSplit
+        body={<PmBody body={kase.body} figures={kase.figures} />}
+        items={
+          attempt.status === 'answering' ? (
+            <p className="notice">この取り組みは答え中です。事例を開いて続きを答えてください。</p>
+          ) : (
+            <PmWorkspace key={attempt.id} kase={kase} attempt={attempt} onAttempt={setAttempt} />
+          )
+        }
+      />
     </>
   )
 }

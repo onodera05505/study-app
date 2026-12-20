@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { CASE, REVEAL, S1A, S2, attemptOf, closeScreen, enterAnswering, hostEl, leafBoxAfterReveal, openCaseScreen, press, resetStorage, squash, stubBackend, type, type Json } from './UC-046_fixture'
+import { expectNotationRendered, notationOf } from './UC-045_fixture'
+import { CASE, REVEAL, S1A, S2, act, attemptOf, closeScreen, enterAnswering, hostEl, leafBoxAfterReveal, nameOf, openCaseScreen, press, resetStorage, settle, squash, stubBackend, trigger, type, WORDS, type Json } from './UC-046_fixture'
 
 const flat = (t: string) => t.replace(/\s+/g, '')
 
@@ -30,8 +31,68 @@ function spanOf(text: string, needle: string, what: string): { start: number; en
 
 type Fig = { id: string; label: string; image: string | null; tableMd: string | null; description: string }
 
+const lastRow = (tableMd: string) =>
+  tableMd
+    .trim()
+    .split('\n')
+    .pop()!
+    .split('|')
+    .map((c) => c.trim())
+    .filter((c) => c !== '')
+    .join('')
+
 function figureAt(text: string, f: Fig): number {
-  return spanOf(text, f.description, `事例の図表 ${f.id} の説明`).start
+  if (f.tableMd) return spanOf(text, lastRow(f.tableMd), `事例の図表 ${f.id} の文字の表`).start
+  return spanOf(text, f.description, `事例の図表 ${f.id} の画像の代わりの文`).start
+}
+
+function shown(el: Element): boolean {
+  for (let n: Element | null = el; n && n !== hostEl().parentElement; n = n.parentElement) {
+    if (n.hasAttribute('hidden') || n.getAttribute('aria-hidden') === 'true') return false
+    if (n instanceof HTMLElement && n.style.display === 'none') return false
+    const up = n.parentElement
+    if (up instanceof HTMLDetailsElement && !up.open && n.tagName !== 'SUMMARY') return false
+  }
+  return true
+}
+
+function shownText(): string {
+  const parts: string[] = []
+  const walk = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (node.parentElement && shown(node.parentElement)) parts.push(node.nodeValue ?? '')
+      return
+    }
+    node.childNodes.forEach(walk)
+  }
+  walk(hostEl())
+  return squash(parts.join(' '))
+}
+
+const shownImages = (src: string) => [...hostEl().querySelectorAll('img')].filter((i) => (i.getAttribute('src') ?? '').includes(src) && shown(i))
+
+function holderOf(part: string): HTMLElement {
+  const all = [...hostEl().querySelectorAll<HTMLElement>('*')].filter((el) => squash(el.textContent).includes(part))
+  const leaf = all.find((el) => ![...el.children].some((c) => squash(c.textContent).includes(part)))
+  expect(leaf, `「${part}」が画面に無い`).toBeDefined()
+  return leaf!
+}
+
+const CONTROLS = 'button, summary, [role="button"]'
+
+function controlNear(anchor: Element, name: RegExp, what: string): HTMLElement {
+  for (let el: Element | null = anchor; el && el !== hostEl().parentElement; el = el.parentElement) {
+    const hit = [...el.querySelectorAll<HTMLElement>(CONTROLS)].find((c) => shown(c) && name.test(nameOf(c)))
+    if (hit) return hit
+  }
+  throw new Error(`${what}を開く操作が画面に無い（${name}）`)
+}
+
+async function open(control: HTMLElement) {
+  await act(async () => {
+    control.click()
+  })
+  await settle()
 }
 
 function expectBetween(text: string, figs: Fig[], after: string, before: string | null) {
@@ -99,6 +160,77 @@ describe('UC-046 事例の図表を示す位置', () => {
     expect(tbl2, '呼び名の出ない表2 が本文の末尾より前に示されている').toBeGreaterThanOrEqual(last.end)
     expect(fig3, '呼び名の出ない図表が並びの順でない').toBeLessThan(tbl2)
     expect(figureAt(text, FIG1), '呼び名の出る図1 が本文の末尾に回された').toBeLessThan(last.start)
+  })
+})
+
+describe('UC-046 事例の本文と事例の図表の示し方', () => {
+  // @covers REQ-724#body-notation-rendered
+  it('事例の本文の強調・箇条・番号・表は、記号が文字のまま出ずに描かれて示される', async () => {
+    const b = stubBackend()
+    const n = notationOf('本文')
+    b.case = caseWith(['〔現状のシステム〕', P_FIG1, n.md].join('\n\n'), [FIG1])
+    await openCaseScreen()
+    expectNotationRendered(hostEl(), n, '事例の本文')
+  })
+
+  // @covers REQ-724#body-and-figures
+  it('文字の表を持つ事例の図表は文字の表が示されて画像は開くまで示されず、開くと画像が示され、文字の表を持たない図は画像が示される', async () => {
+    const b = stubBackend()
+    const both: Fig = { id: 'fig2', label: '図2', image: '/figures/ap/pm/2025r07a-pm01-fig2.png', tableMd: '| 経路 | 機器 |\n| --- | --- |\n| 前段 | 検査装置 |', description: '前段の機器の経路を表にした図' }
+    b.case = caseWith(['〔現状のシステム〕', P_FIG1, P_FIG2, P_LAST].join('\n\n'), [FIG1, both])
+    await openCaseScreen()
+    expect(shownText(), '文字の表を持つ図表の文字の表が示されていない').toContain('検査装置')
+    expect(shownImages(both.image!).length, '文字の表を持つ図表の画像が、開く前から文字の表と並んで示されている').toBe(0)
+    expect(shownImages(FIG1.image!).length, '文字の表を持たない図の画像が示されていない').toBe(1)
+    await open(controlNear(holderOf('検査装置'), /画像/, '図2 の画像'))
+    expect(shownImages(both.image!).length, '開いても文字の表を持つ図表の画像が示されない').toBe(1)
+    expect(shownText(), '画像を開いたら文字の表が消えた').toContain('検査装置')
+  })
+
+  // @covers REQ-724#figure-description-on-demand
+  it('事例の図表の文字の説明は開く前は示されず、開くと読め、画像には文字の説明が画像の代わりの文として付く', async () => {
+    const b = stubBackend()
+    b.case = caseWith(['〔現状のシステム〕', P_FIG1, P_LAST].join('\n\n'), [FIG1])
+    await openCaseScreen()
+    const images = shownImages(FIG1.image!)
+    expect(images.length, '図の画像が示されていない').toBe(1)
+    expect(images[0].getAttribute('alt'), '画像の代わりの文が文字の説明でない').toBe(FIG1.description)
+    expect(shownText(), '文字の説明が開く前から示されている').not.toContain(FIG1.description)
+    await open(controlNear(images[0], /説明/, '図1 の文字の説明'))
+    expect(shownText(), '開いても文字の説明が読めない').toContain(FIG1.description)
+  })
+
+  // @covers REQ-724#spaced-label-matched
+  it('本文が呼び名と数字の間に半角か全角の空白を挟んで指す事例の図表も、その段落の直後に示される', async () => {
+    const b = stubBackend()
+    const half = '構成を図 1 に示す。'
+    const full = '対策の一覧を表　1 にまとめた。'
+    const body = ['〔現状のシステム〕', half, P_FIG1_AGAIN, full, P_LAST].join('\n\n')
+    b.case = caseWith(body, [FIG1, TBL1])
+    await openCaseScreen()
+    const text = readingText()
+    expectBetween(text, [FIG1], half, P_FIG1_AGAIN)
+    expectBetween(text, [TBL1], full, P_LAST)
+  })
+})
+
+describe('UC-046 答え始める前の設問の木', () => {
+  // @covers REQ-724#choices-before-start
+  it('答え始める前の事例の画面に、選択の設問の葉の解答群が示される', async () => {
+    const b = stubBackend()
+    const choices = { ア: '利用者の認証を強める', イ: '通信路を暗号化する', ウ: '操作の記録を残す', エ: '予備の機器を置く' }
+    b.case = {
+      ...CASE,
+      items: [...CASE.items, { id: `${CASE.id}-s3`, parentId: null, level: 1, label: '設問3', prompt: '適切な対策を解答群の中から選べ。', answerForm: 'choice', charLimit: null, choices, choose: 'one' }],
+    }
+    await openCaseScreen()
+    expect(trigger('startPmAttempt', WORDS.startPmAttempt), '前提: 答え始める前の画面でない').not.toBeNull()
+    expect(b.sent('startPmAttempt').length, '前提: 答え始めていない').toBe(0)
+    const text = shownText()
+    for (const [mark, label] of Object.entries(choices)) {
+      expect(text, `答え始める前に解答群の「${label}」が示されていない`).toContain(label)
+      expect(text, `答え始める前に解答群の記号「${mark}」が示されていない`).toContain(mark)
+    }
   })
 })
 

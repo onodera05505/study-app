@@ -99,6 +99,27 @@ describe('UC-048 午後の回を取り込み、事例・解答例・事例の図
       expect((s2?.children ?? []).map((ch) => ch.id)).toEqual(['2025r07a-pm03-s2-ア', '2025r07a-pm03-s2-イ'])
       expect(leafIds(c.items)).toEqual(expect.arrayContaining(['2025r07a-pm03-s2-ア', '2025r07a-pm03-s2-イ']))
     })
+
+    // @covers REQ-692#choose-carried
+    it('午後の読み取りの結果で選ぶ数の決まりが many の設問の葉は事例のファイルでも many を持ち、欄の無い設問の葉は事例のファイルでも欄を持たない', async () => {
+      const { s, run } = merged()
+      const rel = `${DATA}/pm/extracted/2025r07a_pm01-02.json`
+      const x = json<Extracted>(s, rel)
+      const s1 = x.cases.find((c) => c.number === 1)?.items.find((it) => it.key === '1')
+      const b = s1?.children?.find((ch) => ch.key === 'b')
+      expect(b?.answer_form, '仕込み: 問1 の設問1 の b が選択の設問の葉でない').toBe('choice')
+      if (b) b.choose = 'many'
+      s.json(rel, x)
+      ok(await run())
+      const c = json<PmCase>(s, `${DATA}/pm/cases/${EXAM}_pm01.json`)
+      const leaves = (items: PmCase['items']): PmCase['items'] => items.flatMap((it) => (it.children ? leaves(it.children) : [it]))
+      const all = [...leaves(c.items), ...leaves(json<PmCase>(s, `${DATA}/pm/cases/${EXAM}_pm02.json`).items)]
+      const many = all.find((l) => l.id === '2025r07a-pm01-s1-b')
+      expect(many?.choose, `many の設問の葉が many を持たない: ${JSON.stringify(many)}`).toBe('many')
+      const others = all.filter((l) => l.id !== '2025r07a-pm01-s1-b')
+      expect(others.length, '仕込み: 欄の無い設問の葉が無い').toBeGreaterThan(0)
+      for (const l of others) expect('choose' in l, `欄の無い設問の葉 ${l.id} が choose を持つ: ${JSON.stringify(l)}`).toBe(false)
+    })
   })
 
   describe('2 つの午後の読み取りの結果が同じ問番号を持てば、何も書き出さず、その問番号とファイルを名指して止める（REQ-693）', () => {

@@ -6,7 +6,7 @@
 x-uc: UC-046
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-12-20
+x-updated: 2026-12-21
 
 operations:
   readPmCase:
@@ -52,7 +52,7 @@ operations:
           description: 設問の木を層と並びの順に平らにした物
           items:
             type: object
-            required: [id, parentId, level, label, prompt, answerForm, charLimit, choices]
+            required: [id, parentId, level, label, prompt, answerForm, charLimit, choices, choose]
             properties:
               id: { $ref: "../../../_shared/components.yaml#/schemas/PmItemId" }
               parentId: { anyOf: [{ $ref: "../../../_shared/components.yaml#/schemas/PmItemId" }, { type: "null" }] }
@@ -69,6 +69,11 @@ operations:
                 description: 答えの形が選択の設問の葉の解答群。ほかは null
                 anyOf:
                   - { $ref: "../../../_shared/components.yaml#/schemas/PmChoices" }
+                  - { type: "null" }
+              choose:
+                description: 答えの形が選択の設問の葉の選ぶ数の決まり（事例のファイルに欄の無い葉は one）。ほかは null
+                anyOf:
+                  - { $ref: "../../../_shared/components.yaml#/schemas/PmChoose" }
                   - { type: "null" }
         openAttemptId: { type: [string, "null"], description: 本人の自己採点を終えていない取り組み。無ければ null }
     errors:
@@ -91,9 +96,9 @@ operations:
           figures:
             - { id: fig1, label: 図1, image: /figures/ap/pm/2025r07a-pm01-fig1.png, tableMd: null, description: 利用者の端末から Web サーバと DB サーバへの経路を示す構成図 }
           items:
-            - { id: 2025r07a-pm01-s1, parentId: null, level: 1, label: 設問1, prompt: 本文中の a に入れる適切な字句を答えよ。, answerForm: null, charLimit: null, choices: null }
-            - { id: 2025r07a-pm01-s1-a, parentId: 2025r07a-pm01-s1, level: 2, label: a, prompt: null, answerForm: blank, charLimit: null, choices: null }
-            - { id: 2025r07a-pm01-s2, parentId: null, level: 1, label: 設問2, prompt: 下線①の対策の目的を 30 字以内で述べよ。, answerForm: text, charLimit: 30, choices: null }
+            - { id: 2025r07a-pm01-s1, parentId: null, level: 1, label: 設問1, prompt: 本文中の a に入れる適切な字句を答えよ。, answerForm: null, charLimit: null, choices: null, choose: null }
+            - { id: 2025r07a-pm01-s1-a, parentId: 2025r07a-pm01-s1, level: 2, label: a, prompt: null, answerForm: blank, charLimit: null, choices: null, choose: null }
+            - { id: 2025r07a-pm01-s2, parentId: null, level: 1, label: 設問2, prompt: 下線①の対策の目的を 30 字以内で述べよ。, answerForm: text, charLimit: 30, choices: null, choose: null }
           openAttemptId: null
       unauthenticated:
         request: { authorization: "", id: 2025r07a-pm01 }

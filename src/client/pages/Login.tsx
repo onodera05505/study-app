@@ -18,7 +18,7 @@ export function Login(_props: { onDone: () => void }) {
     <div className="center">
       <h1>{exam.brand}</h1>
       <p className="lead">
-        {exam.roadmapSpec?.loginLead ?? '過去問を起点に、頻出の論点から順に潰していく学習アプリです。'}
+        {exam.roadmapSpec?.loginLead ?? 'シラバスの論点を学ぶ順にたどり、過去問の出題頻度を重みの目安にしながら進める学習アプリです。'}
       </p>
       {expired && (
         <div className="notice">

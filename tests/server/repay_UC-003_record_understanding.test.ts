@@ -68,6 +68,7 @@ const TOPICS = [
 ] as const
 const [A, B, C, D, E, Z] = TOPICS.map((t) => t.id)
 const WITH_QUESTIONS = TOPICS.filter((t) => t.questions > 0).map((t) => t.id)
+const ALL_TOPICS = TOPICS.map((t) => t.id)
 const UNKNOWN_TOPIC = 999999
 const UNANSWERED = 0
 
@@ -246,17 +247,14 @@ describe('おすすめ順の一覧（UC-003）', () => {
     expect((await record(D, { status: 2 })).status).toBe(200)
     expect((await record(A, { status: 1 })).status).toBe(200)
   }
-  const recommended = async () =>
-    (await getJson<{ topics: Listed[] }>('/api/topics?sort=recommended')).topics.filter((t) =>
-      (WITH_QUESTIONS as readonly number[]).includes(t.id),
-    )
+  const recommended = async () => (await getJson<{ topics: Listed[] }>('/api/topics?sort=recommended')).topics
 
   // @covers REQ-042#understood-not-removed
   it('理解にした論点も、おすすめ順の一覧から除かれない', async () => {
     await recordMixed()
     const ids = (await recommended()).map((t) => t.id)
     expect(ids, '理解にした論点が一覧から消えている').toContain(B)
-    expect(new Set(ids)).toEqual(new Set(WITH_QUESTIONS))
+    expect(new Set(ids)).toEqual(new Set(ALL_TOPICS))
   })
 
   const isUnderstood = (t: Listed) => t.status === 3
@@ -276,43 +274,32 @@ describe('おすすめ順の一覧（UC-003）', () => {
   })
 
   // @covers REQ-042#not-understood-one-order
-  it('まだ理解していない論点は、未理解とやや理解を分けず、資格対策の並び（出題頻度の降順）の 1 つの並びになる', async () => {
-    expect((await recommended()).map((t) => t.id)).toEqual([B, D, C, A, E])
+  it('まだ理解していない論点は、未理解とやや理解を分けず、資格対策の学ぶ順の 1 つの並びになる', async () => {
+    expect((await recommended()).map((t) => t.id)).toEqual([B, D, C, A, E, Z])
 
     expect((await record(B, { status: 1 })).status).toBe(200)
     expect((await record(D, { status: 2 })).status).toBe(200)
-    expect((await record(E, { status: 2 })).status).toBe(200)
-    expect((await recommended()).map((t) => t.id)).toEqual([B, D, C, A, E])
+    expect((await record(Z, { status: 2 })).status).toBe(200)
+    expect((await recommended()).map((t) => t.id)).toEqual([B, D, C, A, E, Z])
   })
 
   // @covers REQ-042#understood-follow-learning-type
-  it('理解にした論点どうしも、最後の塊の中で資格対策の並び（出題頻度の降順）に従う', async () => {
+  it('理解にした論点どうしも、最後の塊の中で資格対策の学ぶ順に従う', async () => {
     for (const id of [A, C, D]) expect((await record(id, { status: 3 })).status).toBe(200)
-    expect((await recommended()).map((t) => t.id)).toEqual([B, E, D, C, A])
+    expect((await recommended()).map((t) => t.id)).toEqual([B, E, Z, D, C, A])
 
-    for (const id of [B, E]) expect((await record(id, { status: 3 })).status).toBe(200)
-    expect((await recommended()).map((t) => t.id)).toEqual([B, D, C, A, E])
+    for (const id of [B, E, Z]) expect((await record(id, { status: 3 })).status).toBe(200)
+    expect((await recommended()).map((t) => t.id)).toEqual([B, D, C, A, E, Z])
   })
 })
 
 describe('次に学ぶの候補（UC-003）', () => {
-  // @covers REQ-043#only-topics-with-questions
-  it('過去問が紐づかない論点は候補に入らない', async () => {
-    const { nextTopics } = await getJson<Me>('/api/me')
-    expect(nextTopics.length, '候補が 1 件も無い（この検査は空振りになる）').toBeGreaterThan(0)
-    expect(nextTopics.map((t) => t.id), '過去問の無い論点が候補に入っている').not.toContain(Z)
-    for (const t of nextTopics) {
-      expect(WITH_QUESTIONS, `候補 ${t.id} は過去問の紐づく論点でない`).toContain(t.id)
-      expect(t.questionCount).toBeGreaterThanOrEqual(1)
-    }
-  })
-
   // @covers REQ-043#order-follows-learning-type
-  it('候補は、理解にした論点を除いた上で、資格対策の並び（出題頻度の降順）で返る', async () => {
+  it('候補は、学ぶ順で先にある理解にした論点を飛ばし、残りを資格対策の学ぶ順のまま返す', async () => {
     expect((await record(B, { status: 3 })).status).toBe(200)
     expect((await record(D, { status: 2 })).status).toBe(200)
     const { nextTopics } = await getJson<Me>('/api/me')
-    expect(nextTopics.map((t) => t.id)).toEqual([D, C, A, E])
+    expect(nextTopics.map((t) => t.id)).toEqual([D, C, A, E, Z])
   })
 
   // @covers REQ-045#excludes-current-topic

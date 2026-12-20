@@ -115,7 +115,7 @@ const getTopicDetail: Operation = async (line) => {
         ]),
       )
     putProgress(w.db, LEARNER.id, 418, 2)
-    putProgress(w.db, LEARNER.id, 419, 3)
+    putProgress(w.db, LEARNER.id, 421, 3)
   }
   return w.send(line, LEARNER)
 }

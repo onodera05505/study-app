@@ -21,8 +21,12 @@ import {
   retireCase,
   stringsDeep,
   type CaseSpec,
+  type FigureSpec,
+  type ItemSpec,
   type Json,
 } from './UC-046_fixture'
+
+const S3_3 = `${CASE_ID}-s3-3`
 
 function putTopicWithQuestions(db: DatabaseSync, topicId: number, term: string, questions: number) {
   db.prepare('INSERT OR IGNORE INTO syllabus_items (id, name, field, major_no, major, middle_no, middle) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
@@ -80,19 +84,38 @@ describe('UC-046 事例を開く', () => {
   })
 
   // @covers REQ-724#body-and-figures
-  it('事例の応答は本文と事例の図表を返し、図は画像と説明、表は文字の表と説明で返る', async () => {
-    const w = await pmWorld()
+  it('事例の応答は本文と事例の図表を返し、文字の表と画像の両方を持つ図表は両方を、画像だけの図は画像を、文字の表だけの表は文字の表を、それぞれ説明とともに返す', async () => {
+    const both: FigureSpec = { id: 'fig2', label: '図2', position: 3, image: '/figures/ap/pm/2025r07a-pm01-fig2.png', tableMd: '| 経路 | 機器 |\n| --- | --- |\n| 前段 | 検査装置 |', description: '前段の機器の経路を表にした図' }
+    const w = await pmWorld({ cases: [{ ...CASE, figures: [...CASE.figures, both] }] })
     const c = await openCase(w)
     expect(c.body).toBe(CASE.body)
     expect(c.figures).toEqual([
       { id: 'fig1', label: '図1', image: '/figures/ap/pm/2025r07a-pm01-fig1.png', tableMd: null, description: CASE.figures[0].description },
       { id: 'tbl1', label: '表1', image: null, tableMd: CASE.figures[1].tableMd, description: CASE.figures[1].description },
+      { id: 'fig2', label: '図2', image: both.image, tableMd: both.tableMd, description: both.description },
     ])
   })
 
   // @covers REQ-724#item-tree
-  it('設問の木が層と並びの順に平らに返り、設問の葉だけが答えの形と字数の指定を持つ', async () => {
-    const w = await pmWorld()
+  it('設問の木が層と並びの順に平らに返り、設問の葉だけが答えの形と字数の指定を持ち、選択の設問の葉だけが解答群と選ぶ数の決まり（欄の無い葉は one）を持つ', async () => {
+    const many: ItemSpec = {
+      id: S3_3,
+      parentId: S3,
+      level: 2,
+      label: '(3)',
+      position: 3,
+      prompt: '当てはまる対策を解答群の中から全て選べ。',
+      leaf: {
+        answerForm: 'choice',
+        charLimit: null,
+        choices: { ア: '入力値の検査', イ: '通信の暗号化', ウ: '操作の記録', エ: '権限の分離' },
+        choose: 'many',
+        answerExample: 'ア，ウ',
+        alternatives: [],
+        explanation: null,
+      },
+    }
+    const w = await pmWorld({ cases: [{ ...CASE, items: [...CASE.items, many] }] })
     const c = await openCase(w)
     expect(c.items.map((i: Json) => [i.id, i.parentId, i.level])).toEqual([
       [S1, null, 1],
@@ -102,17 +125,20 @@ describe('UC-046 事例を開く', () => {
       [S3_1, S3, 2],
       [S3_1B, S3_1, 3],
       [S3_2, S3, 2],
+      [S3_3, S3, 2],
     ])
     const byId = Object.fromEntries(c.items.map((i: Json) => [i.id, i]))
     for (const parent of [S1, S3, S3_1]) {
       expect(byId[parent].answerForm, `${parent} は子を持つのに答えの形を持つ`).toBeNull()
       expect(byId[parent].charLimit).toBeNull()
       expect(byId[parent].choices).toBeNull()
+      expect(byId[parent].choose, `${parent} は子を持つのに選ぶ数の決まりを持つ`).toBeNull()
     }
-    expect(byId[S1A]).toMatchObject({ label: 'a', answerForm: 'blank', charLimit: null, choices: null })
-    expect(byId[S2]).toMatchObject({ label: '設問2', answerForm: 'text', charLimit: 30, choices: null, prompt: '下線①の対策の目的を 30 字以内で述べよ。' })
-    expect(byId[S3_1B]).toMatchObject({ label: 'b', answerForm: 'blank', charLimit: null })
-    expect(byId[S3_2]).toMatchObject({ answerForm: 'choice', choices: { ア: '入力値の検査', イ: '通信の暗号化', ウ: '定期的なバックアップ', エ: '権限の分離' } })
+    expect(byId[S1A]).toMatchObject({ label: 'a', answerForm: 'blank', charLimit: null, choices: null, choose: null })
+    expect(byId[S2]).toMatchObject({ label: '設問2', answerForm: 'text', charLimit: 30, choices: null, choose: null, prompt: '下線①の対策の目的を 30 字以内で述べよ。' })
+    expect(byId[S3_1B]).toMatchObject({ label: 'b', answerForm: 'blank', charLimit: null, choose: null })
+    expect(byId[S3_2], '選ぶ数の決まりの欄の無い選択の設問の葉が one でない').toMatchObject({ answerForm: 'choice', choices: { ア: '入力値の検査', イ: '通信の暗号化', ウ: '定期的なバックアップ', エ: '権限の分離' }, choose: 'one' })
+    expect(byId[S3_3], '2 つ以上を選べる選択の設問の葉が many でない').toMatchObject({ answerForm: 'choice', choices: many.leaf!.choices, choose: 'many' })
   })
 
   // @covers REQ-725#case-without-answers

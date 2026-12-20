@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 
 export type Json = any
 
@@ -77,9 +77,9 @@ export const PM_CASE = {
   body: '〔現状のシステム〕\n\nA 社は、会員向けの Web サイトを運営しており、Web サーバの前段に ［ a ］ を置いている（図1）。',
   figures: [{ id: 'fig1', label: '図1', image: null, tableMd: '| 機器 | 役割 |\n| --- | --- |\n| Web サーバ | 会員向けの画面 |', description: '利用者の端末から Web サーバと DB サーバへの経路を示す構成図' }],
   items: [
-    { id: '2025r07a-pm01-s1', parentId: null, level: 1, label: '設問1', prompt: '本文中の a に入れる適切な字句を答えよ。', answerForm: null, charLimit: null, choices: null },
-    { id: '2025r07a-pm01-s1-a', parentId: '2025r07a-pm01-s1', level: 2, label: 'a', prompt: null, answerForm: 'blank', charLimit: null, choices: null },
-    { id: '2025r07a-pm01-s2', parentId: null, level: 1, label: '設問2', prompt: '下線①の対策の目的を 30 字以内で述べよ。', answerForm: 'text', charLimit: 30, choices: null },
+    { id: '2025r07a-pm01-s1', parentId: null, level: 1, label: '設問1', prompt: '本文中の a に入れる適切な字句を答えよ。', answerForm: null, charLimit: null, choices: null, choose: null },
+    { id: '2025r07a-pm01-s1-a', parentId: '2025r07a-pm01-s1', level: 2, label: 'a', prompt: null, answerForm: 'blank', charLimit: null, choices: null, choose: null },
+    { id: '2025r07a-pm01-s2', parentId: null, level: 1, label: '設問2', prompt: '下線①の対策の目的を 30 字以内で述べよ。', answerForm: 'text', charLimit: 30, choices: null, choose: null },
   ],
   openAttemptId: null,
 }
@@ -323,4 +323,74 @@ export async function toAttemptsOf(s: Screen, fieldName: string, caseTitle: stri
     await s.press(caseTitle)
     await s.press(ATTEMPTS)
   }
+}
+
+export type Notation = { md: string; strong: string; bullets: string[]; numbered: string[]; cells: string[] }
+
+export function notationOf(tag: string): Notation {
+  const strong = `${tag}の要点`
+  const bullets = [`${tag}の箇条その一`, `${tag}の箇条その二`]
+  const numbered = [`${tag}の手順その一`, `${tag}の手順その二`]
+  const cells = [`${tag}の列`, `${tag}の値`, `${tag}の行`, `${tag}の数`]
+  const md = [
+    `先に **${strong}** を押さえる。`,
+    bullets.map((b) => `- ${b}`).join('\n'),
+    numbered.map((n, i) => `${i + 1}. ${n}`).join('\n'),
+    `| ${cells[0]} | ${cells[1]} |\n| --- | --- |\n| ${cells[2]} | ${cells[3]} |`,
+  ].join('\n\n')
+  return { md, strong, bullets, numbered, cells }
+}
+
+const EMPHASIS = 'strong, b, em, mark'
+
+export function emphasized(host: HTMLElement, word: string): boolean {
+  const holders = [...host.querySelectorAll<HTMLElement>('*')].filter((el) => squash(el.textContent).includes(word))
+  return holders.some((el) => {
+    if (el.closest(EMPHASIS)) return true
+    const weight = (el.ownerDocument.defaultView?.getComputedStyle(el).fontWeight ?? '').trim()
+    return weight === 'bold' || Number(weight) >= 600
+  })
+}
+
+export function expectEmphasized(host: HTMLElement, word: string, where: string) {
+  const raw = host.textContent ?? ''
+  expect(squash(raw), `${where}: 「${word}」が画面に無い`).toContain(word)
+  expect(raw, `${where}: 強調の記号 ** が文字のまま出ている`).not.toContain(`**${word}**`)
+  expect(raw, `${where}: 強調の記号 ** が文字のまま出ている`).not.toContain('**')
+  expect(emphasized(host, word), `${where}: 「${word}」が強調として示されていない`).toBe(true)
+}
+
+export function expectNotationRendered(host: HTMLElement, n: Notation, where: string) {
+  expectEmphasized(host, n.strong, where)
+  const text = squash(host.textContent)
+  for (const b of n.bullets) {
+    expect(text, `${where}: 箇条「${b}」が画面に無い`).toContain(b)
+    expect(text, `${where}: 箇条の記号 - が文字のまま出ている`).not.toContain(`- ${b}`)
+  }
+  n.numbered.forEach((x, i) => {
+    expect(text, `${where}: 番号の項目「${x}」が画面に無い`).toContain(x)
+    expect(text, `${where}: 番号の記号 ${i + 1}. が文字のまま出ている`).not.toContain(`${i + 1}. ${x}`)
+  })
+  for (const c of n.cells) expect(text, `${where}: 表のセル「${c}」が画面に無い`).toContain(c)
+  expect(text, `${where}: 表の記号 | が文字のまま出ている`).not.toContain(`| ${n.cells[0]}`)
+  expect(text, `${where}: 表の区切り行が文字のまま出ている`).not.toMatch(/\|\s*-{3,}\s*\|/)
+}
+
+const MONOSPACE = 'code, kbd, samp, tt'
+
+export function monospaced(host: HTMLElement, word: string): boolean {
+  return [...host.querySelectorAll<HTMLElement>('*')].some((el) => {
+    if (squash(el.textContent) !== word) return false
+    if (el.matches(MONOSPACE) || el.closest(MONOSPACE)) return true
+    const family = el.ownerDocument.defaultView?.getComputedStyle(el).fontFamily ?? ''
+    return /monospace/i.test(family) || /monospace/i.test(el.style.fontFamily)
+  })
+}
+
+export function expectInlineCode(host: HTMLElement, word: string, where: string) {
+  const raw = host.textContent ?? ''
+  expect(squash(raw), `${where}: 行内のコード「${word}」が画面に無い`).toContain(word)
+  expect(raw, `${where}: 逆引用符が文字のまま出ている`).not.toContain(`\`${word}\``)
+  expect(raw, `${where}: 逆引用符が文字のまま出ている`).not.toContain('`')
+  expect(monospaced(host, word), `${where}: 行内のコード「${word}」が等幅の語として示されていない`).toBe(true)
 }

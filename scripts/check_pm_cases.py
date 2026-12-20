@@ -31,11 +31,12 @@ FIGURE_ID = re.compile(r"^(fig|tbl)[0-9]+(_[0-9]+)?$")
 FIGURE_LABEL = re.compile(r"^[図表][0-9]+$")
 CHOICE_KEY = re.compile(r"^[ア-ン]$")
 ANSWER_FORMS = ("choice", "blank", "text", "number")
+CHOOSE_RULES = ("one", "many")
 BOX_KEYS = {"x0", "y0", "x1", "y1"}
 FIGURE_KEYS = {"id", "label", "page", "box", "table_md", "description"}
 
 BLANK_IN_BODY = re.compile(r"［\s*([a-z]+|[ア-ン])\s*］")
-FIGURE_IN_BODY = re.compile(r"[図表][0-9]+")
+FIGURE_IN_BODY = re.compile(r"([図表])[ \u3000]*([0-9]+)")
 HEADING_IN_BODY = re.compile(r"^〔([^〕\n]+)〕", re.M)
 BLANK_OF_LEAF = re.compile(r"-([a-z]+|[ア-ン])$")
 NUMBERS = range(1, 12)
@@ -81,6 +82,7 @@ def item_shape(i) -> bool:
             and ("answer_form" not in i or i["answer_form"] in ANSWER_FORMS)
             and (children is not None or "answer_form" in i)
             and ("char_limit" not in i or i["char_limit"] is None or _count(i["char_limit"], 1))
+            and ("choose" not in i or i["choose"] in CHOOSE_RULES)
             and (choices is None or (isinstance(choices, dict)
                                      and all(CHOICE_KEY.match(k) and _text(v) for k, v in choices.items()))))
 
@@ -232,12 +234,18 @@ def blank_stops(c: dict) -> list[dict]:
 def figure_stops(c: dict) -> list[dict]:
     labels = {f["label"] for f in c["figures"]}
     return [finding("figureMissing", c["id"], f"事例 {c['id']} の本文が指す {ref} が事例の図表に無い")
-            for ref in sorted(set(FIGURE_IN_BODY.findall(c["body"])) - labels)]
+            for ref in sorted({kind + num for kind, num in FIGURE_IN_BODY.findall(c["body"])} - labels)]
 
 
 def char_limit_stops(c: dict) -> list[dict]:
     return [finding("charLimitUnread", leaf["id"], f"答えの形が記述の設問の葉 {leaf['id']} が字数の指定の欄（char_limit）を持たない")
             for leaf in leaves_of(c["items"]) if leaf.get("answer_form") == "text" and "char_limit" not in leaf]
+
+
+def choose_stops(c: dict) -> list[dict]:
+    return [finding("chooseMismatch", leaf["id"], f"2 つ以上を選べる設問の葉 {leaf['id']} の答えの形が選択でないか、解答群（choices）を持たない")
+            for leaf in leaves_of(c["items"])
+            if leaf.get("choose") == "many" and (leaf.get("answer_form") != "choice" or not leaf.get("choices"))]
 
 
 def answer_stops(d: Path, exam: str, cases: list[dict]) -> list[dict]:
@@ -289,7 +297,7 @@ def cases_gate(d: Path, pm: dict, exam: str | None = None) -> tuple[dict, list[d
     read, stops = read_cases(d, files)
     rounds: dict[str, list[dict]] = {}
     for rel, c in read:
-        stops += source_stops(rel, c) + field_stops(c, pm) + blank_stops(c) + figure_stops(c) + char_limit_stops(c)
+        stops += source_stops(rel, c) + field_stops(c, pm) + blank_stops(c) + figure_stops(c) + char_limit_stops(c) + choose_stops(c)
         rounds.setdefault(c["id"][:8], []).append(c)
     for r, cases in sorted(rounds.items()):
         stops += answer_stops(d, r, cases)

@@ -1,0 +1,2079 @@
+[
+ {
+  "topic_id": 41,
+  "term": "ウォークスルー法",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "ウォークスルー法はデータが発生してから入力・処理・出力・活用されるまでを順にたどり、各段の統制が働いているかを確かめる",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "発生→入力→処理→出力→活用の 5 段を下る階段に並べ、段の間に「入力チェック」「承認」「突合」など、つなぎ目で確かめる統制を next_label に置く。",
+    "after": "### どんな技法か",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "段のつなぎ目を順にたどるという技法の芯が、段と段の間の矢印で図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "追跡には書面上でたどる方法と現場で実物を追う方法の両方があり、確かめられる範囲が違う",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を「書面上の追跡」「実地の追跡」、列を「たどる物」「確かめられること」にした 2×2 で、設計どおりか・運用どおりかの違いを並べる。",
+    "after": "### 書面上の追跡と実地の追跡",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つのやり方を同じ観点で比べると、どちらも含まれることと違いが表だけで読める。",
+    "benefit": 2
+   },
+   {
+    "point": "ドキュメントレビュー法・突合・照合法とは、流れをたどるか、特定の書類を見るかで分かれる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を 3 つの技法、列を「見る対象」「やり方」にした 3×2 で、流れをたどるのはウォークスルー法だけであることを並べる。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 技法を同じ観点で並べると、見分けの軸（流れか書類か）が格子で比べられる。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 49,
+  "term": "配分問題",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "目的関数も制約も一次式なので、最大値は実行可能領域の端点（制約線の交点を含む）で起こる",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "2 本の制約線と軸で囲まれた領域を描き、端点ごとの目的の値を注記して交点が最大になる様子を示す（既存の図）。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の chart が端点と目的の値を例題の値で並べ、端点だけを比べればよいことが図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "制約は「資源の使用量 ≦ 保有量」の不等式、目的関数は単価×生産量の合計で立てる",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 計算の解き方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "式の立て方は本文の番号付きの手順と式で足り、図にすると既存の図と要点が重なる。",
+    "benefit": 1
+   },
+   {
+    "point": "シンプレックス法は解法の名前、輸送問題は最小化の問題で、配分問題とは別物",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 語の違いはそれぞれ 1 点だけで、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 58,
+  "term": "ディープラーニング",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "ニューラルネットワークは入力層・中間層・出力層を重み付きの和でつなぎ、誤差を後ろから伝えて重みを調整する。中間層を深く重ねたものがディープラーニング",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "入力層→中間層 1→中間層 2…→出力層を横に並べ、前向きの線に「重みを掛けて足す」、出力から戻る破線に「誤差を後ろへ伝え重みを直す」と書き、中間層の束に「ここを深く重ねる」と添える。",
+    "after": "### ニューラルネットワークの構造",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "層の並び、前向きの計算、誤差の逆向きの伝わりが、矢印のラベルで図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "層が深いほど前の層の単純な特徴を組み合わせ、輪郭→部品→物体全体へと段階的に抽象化する",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "上る階段で「画素」「輪郭のような細かい形」「部品」「物体全体」を並べ、段の間に「組み合わせる」中身を書く。",
+    "after": "### 層を深くすると何ができるか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "段が上がるほど抽象的になる流れが、階段の向きと段の名前で図だけで読める。",
+    "benefit": 2
+   },
+   {
+    "point": "ディープラーニングはニューラルネットワークの一種で、ニューラルネットワークは機械学習の一手法という包含関係にある",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "venn",
+    "idea": "nested で外から機械学習・ニューラルネットワーク・ディープラーニングを入れ子に置き、各領域に一言（脳を模したモデル全般／中間層を多層に）を添える。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "入れ子の関係は円の包含で一目に見え、文章より取り違えにくい。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 69,
+  "term": "LIFO",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "スタックは頂上だけを触り、プッシュで積みポップで取り出すので、最後に入れたものが最初に出る",
+    "content_type": "概念",
+    "function": "表現的",
+    "draw": true,
+    "type": "layers",
+    "idea": "A・B・C を入れた順に下から積んだ層を描き、一番上の C に「頂上：プッシュもポップもここだけ」、一番下の A に「最初に入れた・最後に出る」と添える。",
+    "after": "explanation",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "積み上がりそのものが LIFO の形なので、層の図で後入れ先出しが図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "最初に出す要素で場合分けすると、スタックに残る要素が後の出し方を縛り、3 要素なら 5 通りになる",
+    "content_type": "手順",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "最初に出す要素を行、スタックの中・残りを出せる順・通り数を列にした 3×3（既存の図）。",
+    "after": "### 数え上げの手順",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の matrix が場合分けと残る要素を並べ、通り数の合計まで表だけで追える。",
+    "benefit": 3
+   },
+   {
+    "point": "再帰呼出しの退避と復元は、後から呼ばれたものほど先に戻るので LIFO が当てはまる",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### LIFO が使われる場面",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "1 図目の積み上がりと同じ形の言い換えで、本文の 1 文で足りる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 72,
+  "term": "ハッシュ表探索法",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "ハッシュ表探索法は位置を計算で決めるので、件数が増えても探索の手数が変わらない（線形は n、2 分は log n に比例）",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "横軸を件数、縦軸を 1 件の探索の比較回数にして、線形探索（比例）・2 分探索（緩やかに増える）・ハッシュ（水平）の 3 本の線を並べる。",
+    "after": "### 位置を計算で決めるから速い",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文が「水平の直線」と言う関係そのものを、3 本の線の傾きの違いで図だけで比べられる。",
+    "benefit": 3
+   },
+   {
+    "point": "h(x)＝x mod n で余りが等しい（差が n の倍数の）キーは同じ位置に来て衝突する",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "n＝10 の表の位置 3・7 を箱にし、キー 3・13・23 から「10 で割った余り 3」の線を位置 3 へ、キー 7 から位置 7 へ引いて、位置 3 に「差が 10 の倍数＝シノニム」と添える。",
+    "after": "### 衝突が起きる条件",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "複数のキーが 1 つの位置へ集まる様子と、集まる条件が線のラベルで図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "衝突したキーを、チェイン法は同じ位置から連結リストでつなぎ、オープンアドレス法は別の空き位置を探して入れる",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "上段にチェイン法（位置 3 → キー 13 → キー 23 と線でつなぐ）、下段にオープンアドレス法（位置 3 が埋まっている → 1 つ後ろの位置 4 へ）を並べ、線に「つなぐ」「ずらして探す」と書く。",
+    "after": "### 衝突への対処と表の大きさ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 方式のキーの置き場の違いは場所の話なので、並べた経路で図だけで比べられる。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 74,
+  "term": "流れ図",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "端子・処理・判断・ループ端の記号と、ループ端の指定が変数名・初期値・増分・終値の順であること",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 記号の読み方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "記号の名前と指定の順は本文の 1 文で言え、図の型で記号の形そのものは描けない。",
+    "benefit": 1
+   },
+   {
+    "point": "横向きの二重線は並列処理の同期で、上で複数の流れに分かれ、下でそろうまで待って合流する",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "上の二重線（分岐）から処理 A・処理 B へ線を分け、両方から下の二重線（合流）へ線を引き、線に「どちらが先でもよい」「両方そろうまで待つ」と書く。",
+    "after": "### 並列処理の同期（二重線）",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "分かれて待ち合わせる流れは経路そのもので、線のラベルで図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "後判定のループでは判断に来た時点で変数がすでに次の値に進んでおり、M まで掛けて抜けるときの n は M＋1 になる",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "M＝3 で 1 周ずつ追い、判断に来た時点の n を線のラベルに並べる（既存の図）。",
+    "after": "### 記号の読み方",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の blocks が判断時の n の 1 つのずれを線のラベルで運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "ユークリッドの互除法の流れ図は、小さい方を引き続ける（余りを渡す）と最大公約数が残る",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 具体的な値を入れて追う",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "値を追う練習の 1 例で、本文の 1〜2 文で足りる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 83,
+  "term": "VLIW",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "VLIW はコンパイラが同時に実行できる動作を 1 本の長い命令の欄に詰め、プロセッサは各欄をそのまま演算器へ渡す",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "コンパイラ →「依存の無い動作を選んで詰める」→ 長い命令（欄 1・欄 2・欄 3、空いた欄は空のまま）→「欄ごとにそのまま渡す」→ 演算器 1・2・3 の流れを並べる。",
+    "after": "### コンパイラに並列化を任せる",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "誰が詰めて誰が受け取るか、空の欄が流れることが、箱と線で図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "VLIW とスーパースカラは、並列実行の判断をする時点と主体（コンパイル時のコンパイラか、実行時のハードウェアか）で分かれる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を VLIW・スーパースカラ、列を「判断する時点」「判断する主体」「ハードウェア」にした 2×3 で並べる。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "見分けの軸が 2 つの観点の組なので、格子で比べると図だけで切り分けられる。",
+    "benefit": 3
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 85,
+  "term": "命令パイプライン",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "命令パイプラインは別々の命令の異なる段を同じクロックで同時に進める",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "命令を行、クロックを列にして各セルに段の名前を置き、列を縦に読むと 3 命令が別の段にいることを示す（既存の図）。",
+    "after": "### 5段パイプラインの各段",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の matrix が帯のずれと同時進行を格子で運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "RISC の 5 段は命令フェッチ→デコードとレジスタ読出し→実行とアドレス生成→メモリアクセス→書込みの順で、前の段の結果が次の段の入力になる",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "5 段を下る階段に並べ、段の間に「命令」「オペランド」「実効アドレス」「読み書きした値」と渡す物を書く。",
+    "after": "### 5段パイプラインの各段",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "順序が依存関係から決まることが、段の間で渡す物で図だけで言える。既存の図は最初の 3 段だけで順序は運ばない。",
+    "benefit": 2
+   },
+   {
+    "point": "所要サイクル数は、最初の 1 命令に段数ぶん掛かり、以降は 1 サイクルに 1 命令ずつ完了するので、命令数＋段数−1 になる",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "timeline",
+    "idea": "目盛りをサイクル 0〜8 にし、5 段・4 命令の各命令を 1 サイクルずつずらした期間（各 5 サイクル）として並べ、最後の命令の終わりに 8＝4＋5−1 と添える。",
+    "after": "### 所要サイクル数の計算",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "期間の帯が 1 つずつずれて重なる形から、式の内訳（最初の段数ぶん＋残りの命令数）が図だけで読める。",
+    "benefit": 2
+   },
+   {
+    "point": "分岐による制御ハザード、前の結果を使うデータハザードで待ちが入り、サイクル数が理論値より増える",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### パイプラインが乱れるとき",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 種のハザードの原因はそれぞれ 1 文で言え、本文で足りる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 98,
+  "term": "スループット",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "1 件が複数の資源を順に使うとき、全体の件数は最も遅い資源（ボトルネック）の件数で決まる",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "サーバ・回線それぞれの毎秒の件数を箱に書き、小さい方が全体の上限になる流れ（既存の図。教材の例題の値）。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の blocks が資源ごとの件数と「遅い側が上限」の線で、足さずに小さい方を採ることを図だけで運ぶ。",
+    "benefit": 3
+   },
+   {
+    "point": "工程をずらして重ねると、最も長い工程の時間ごとに 1 件ずつ完成する",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### ボトルネックが全体を決める",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "1 図目と同じ「最も遅いものが決める」の言い換えで、本文の 1 文と例の計算で足りる。",
+    "benefit": 1
+   },
+   {
+    "point": "MIPS は毎秒百万命令、バイトは 8 倍してビット、ミリ秒は秒にそろえてから割る",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 単位をそろえる",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "換算の値は 1 つずつ本文で言え、図にする要点が無い。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 124,
+  "term": "SoC（System on a Chip）",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "SoC は CPU・GPU・メモリ制御・無線・画像処理などシステム一式を 1 個の LSI に作り込んだもの",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": true,
+    "type": "parts",
+    "idea": "whole を「1 個の LSI チップ」にして、CPU・GPU・メモリ制御・無線・画像処理を区画に割り、注記に各部位の一言を書く。",
+    "after": "### 1チップに載せる狙い",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "1 つのチップの中に一式が収まっていることが、分解図の区画で図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "SoC・SiP・MCU は、システム一式が 1 チップに集積されているかで分かれる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を SoC・SiP・MCU、列を「チップの数」「入っているもの」にした 3×2 で並べ、SoC の行の「1 チップ」を強調する。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "判定の軸（チップが 1 個か）を同じ観点で 3 者に当てると、表だけで切り分けられる。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 152,
+  "term": "参照制約",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "参照先の削除・更新時の動作を ON DELETE／ON UPDATE に CASCADE・RESTRICT・SET NULL などで指定する",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 宣言の書き方と動作の指定",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文の表が指定ごとの動作をすでに並べており、表は文章のままにする。",
+    "benefit": 1
+   },
+   {
+    "point": "参照制約が止めるのは、参照する側への追加・外部キーの更新と、参照される側の削除・主キーの更新の 2 つだけ",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を「参照する側（外部キーを持つ表）」「参照される側（主キーを持つ表）」、列を「行を増やす」「行を消す」「キーの値を変える」にした 2×3 で、止まる操作と止まらない操作を並べる。",
+    "after": "### 拒否される操作は2つだけ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "向きの取り違えが要点で、表と操作の組み合わせを格子で並べると止まるセルが図だけで読める。",
+    "benefit": 3
+   },
+   {
+    "point": "一意性制約は重複を、検査制約は同じ行の値の条件を見る",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの制約の違いはそれぞれ 1 点で、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 215,
+  "term": "モジュール結合度",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "結合度は弱い順にデータ・スタンプ・制御・外部・共通・内容の 6 段階",
+    "content_type": "事実",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 6段階の結合度（弱い→強い）",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文の表が 6 段の順と受渡しの形をすでに並べており、表は文章のままにする。",
+    "benefit": 1
+   },
+   {
+    "point": "受渡しの手段（引数か大域データか）と渡すもの（単一の項目かデータの集まりか）の組で、データ・スタンプ・外部・共通の 4 つが決まり、引数の方が必ず弱い",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を「引数で渡す」「大域データで共有」、列を「単一の項目」「データの集まり」にした 2×2 にデータ結合・スタンプ結合・外部結合・共通結合を置き、行の向きで弱い・強いを添える。",
+    "after": "### 6段階の結合度（弱い→強い）",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文が「1〜2 段目と 4〜5 段目は手段だけが違う組」と言う 2 軸の関係が、2×2 の格子で図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "制御結合は機能を切り替える引数を渡し、内容結合は相手の内部へ直接手を出す",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい境目",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "境目は 1 点の違いで、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 249,
+  "term": "サービスレベル管理",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "サービスレベル管理は、サービスと目標を決め、顧客と SLA で合意し、実績を監視し、定めた間隔でレビュー・報告して改善へつなぐ活動を回し続ける",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "cycle",
+    "idea": "「サービスと目標を決める」「顧客と SLA で合意」「実績を測って監視」「定めた間隔でレビューし報告」「改善する」の段を輪に並べ、段の間に「SLA」「実績」「未達の傾向」などを書き、中央に「SLA」を置く。",
+    "after": "### SLA を軸に回す活動",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "合意して終わりでなく回り続けることが、輪の形で図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "サービスレベル管理・容量・能力管理・サービス継続管理は、管理するもの（約束した水準・それを支える資源・中断時の復旧）で分かれる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を 3 つの管理、列を「管理するもの」「平常時か中断時か」にした 3×2 で並べる。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 者を同じ観点で並べると、管理の対象の違いが表だけで比べられる。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 255,
+  "term": "データ管理",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "データの内容の判断（修正・出力停止）は業務部門が行い、情報システム部門はその判断を受けて処理し、結果を返す",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "sequence",
+    "idea": "業務部門と情報システム部門を登場人物にし、入力誤りを見つけたら差し戻す→業務部門が修正を判断→処理する→処理結果リストを返す→帳票を授受管理表に記録して手渡す、の往き来を並べる。",
+    "after": "### 判断するのはデータのオーナー",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "誰が判断し誰が処理するかの往き来は、やり取りの矢印の向きで図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "入力原票や EDI の受信ファイルは照合と再入力に備えて一定期間保管する",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 入出力それぞれの管理ポイント",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "決まりが 1 つで、本文の 1 文で言える。",
+    "benefit": 1
+   },
+   {
+    "point": "DA はデータそのもの（意味・標準化・論理設計）を、DBA はデータベースの実体（物理設計・容量・性能・復旧）を受け持つ",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を DA・DBA、列を「受け持つもの」「設計工程の作業」「運用の作業」にした 2×3 で並べる。",
+    "after": "### データ管理者（DA）とデータベース管理者（DBA）",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの役割を同じ観点で並べると、意味か実体かの切り分けが表だけで言える。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 268,
+  "term": "プログラムマネジメント",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "プログラムマネジメントは関連する複数のプロジェクトを束ねて連携させ、事業目標に届かせる層で、投資先を選ぶポートフォリオと個々を進めるプロジェクトの間に立つ",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "ポートフォリオ→プログラム→3 つのプロジェクトの箱を線でつなぎ、線に「選んで資源を配分」「連携・統合」、プロジェクト間に渡す成果を書く（既存の図）。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の blocks が 3 層の役目と、束ねて成果を渡し合う関係を線のラベルで運んでいる。",
+    "benefit": 3
+   },
+   {
+    "point": "プロジェクトの目標は成果物の完成、プログラムの目標は事業目標の達成",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### プロジェクトとの視点の違い",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "目標の違いは 1 点で本文の 1 文で言え、既存の図の箱の一言にも出ている。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 278,
+  "term": "ファウンドリ",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "半導体は設計に特化するファブレスと製造に特化するファウンドリに水平分業し、ファウンドリは多数の顧客の製造を集約して設備投資を回収する",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "複数のファブレス企業の箱から「設計データ」の線をファウンドリへ集め、ファウンドリから各社へ「製造した半導体」の線を返し、ファウンドリに「工場を持ち製造だけ請け負う」と添える。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "何が誰から誰へ流れるかと、多数の注文が 1 つの工場に集まることが線で図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "ファブレス・ファウンドリ・垂直統合型（IDM）は、設計・製造・自社ブランドのどれを自社で持つかで分かれる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行をファブレス・ファウンドリ・IDM、列を「設計」「製造（工場）」「自社ブランドの製品」にした 3×3 で、持つ・持たないを並べる。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 つの形態を同じ観点で並べると、裏返しの関係が格子で図だけで読める。",
+    "benefit": 3
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 299,
+  "term": "デジタルツイン",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "デジタルツインは、現実の対象からセンサーで集めたデータを仮想空間のモデルに反映し続け、モデル上で試した結果を現実の運用に戻す",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "cycle",
+    "idea": "「現実の設備」「センサーで収集」「仮想空間のモデル（双子）」「モデル上で試す（故障予測・設計変更）」の段を輪に並べ、段の間に「稼働データ」「最新の状態」「試した結果」「運用の改善」を書く。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "現実と仮想の間を回るループと、モデルを持つことが芯であることが輪で図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "デジタルツインは CPS のサイバー側に置かれる中核のモデルで、モデルを持たない遠隔操作とは分かれる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### CPS との関係",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "1 図目の輪の仮想側がそのまま CPS のサイバー側で、別の図にすると要点が重なる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 332,
+  "term": "特許権",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "発明は「自然法則を利用」「技術的思想」「創作」「高度なもの」の 4 つの語がそろったもので、それぞれが当てはまらない物を外す",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "parts",
+    "idea": "whole を「特許法上の発明」にして、4 つの語を部位に割り、注記に「計算方法やゲームのルールは外れる」「技能は外れる」「発見は外れる」「実用新案との違い」を書く。",
+    "after": "### 定義の読み方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "定義が 4 つの部品でできていて、どれが欠けると何が外れるかが分解図の注記で図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "特許権・実用新案権・意匠権・商標権・著作権の保護対象と登録の要否",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 権利ごとの保護対象",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文の表がすでに並べており、表は文章のままにする。",
+    "benefit": 1
+   },
+   {
+    "point": "効力は日本国内の業としての実施に限られ、先使用権には及ばない",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 効力が及ぶ範囲",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "範囲の決まりは箇条書きの 1 文ずつで言え、図にする構成が無い。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 343,
+  "term": "ライトスルー",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "ライトスルーは書込みのたびにキャッシュと主記憶の両方へ同時に書き、ライトバックはキャッシュだけに書いて追い出すときに主記憶へ書き戻す",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "上段にライトスルー（CPU→キャッシュと CPU→主記憶へ「毎回同時に書く」）、下段にライトバック（CPU→キャッシュ「ここだけに書く」→主記憶「追い出すときに書き戻す」、破線）を並べる。",
+    "after": "### 2方式のしくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "書込みの経路と時点の違いが線とラベルで図だけで比べられ、本文の表（観点の比較）と役割が分かれる。",
+    "benefit": 3
+   },
+   {
+    "point": "ライトバックは書き換えたブロックだけダーティビットで印を付け、追い出し時に書き戻す",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 追い出し時の動きの違い",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "1 図目の下段の破線が追い出し時の書戻しを運び、印の有無は本文の 1 文で足りる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 377,
+  "term": "RFI",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "調達は RFI（情報の提供を依頼）→ RFP（提案書の提出を依頼）→ 評価・選定 → 契約の順に、調達者と供給者候補の間で進む",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "sequence",
+    "idea": "調達者と供給者候補のやり取りを、依頼と提出の往き来の順に並べる（既存の図）。",
+    "after": "### 調達の流れの中での位置づけ",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の sequence が相手との往き来と順序を運び、RFI が RFP の前に来ることが図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "RFI は情報、RFP は提案書、RFQ は見積りの提出を依頼する文書",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "explanation",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "何を依頼するかの 1 語の違いで、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 390,
+  "term": "基数",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "基数 r の k 桁で表せるのは r の k 乗通りで、区別したい個数以上になる最小の k が必要な桁数",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "教材の例題の値で、横軸を桁数 1・2・3、縦軸を表せる通り数にした棒（26・676・17,576）と、必要な人数 13,824 の水平線を並べ、線を初めて超える桁を示す。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "桁が 1 つ増えるごとに通り数が基数倍に跳ねることと、必要数を超える最小の桁が図だけで読める。",
+    "benefit": 2
+   },
+   {
+    "point": "10 進数を r 進数にするには r で割った余りを下位の桁から並べる",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 基数変換のやり方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "割って余りを並べる 2 手で終わり、本文の例で足りる。",
+    "benefit": 1
+   },
+   {
+    "point": "同じ数の 10 進 D 桁と 2 進 B 桁は D≒B×log 2（約 0.3 倍）",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 桁数とパターン数の関係",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "式 1 本と値 1 つで、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 427,
+  "term": "製造物責任法",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "製造物責任法の対象は製造・加工された動産で、ソフトウェアを組み込んだ機器は対象、ソフトウェアやデータ単体と役務・操作の誤りは対象外",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を「ソフトウェアを組み込んだ機器」「ソフトウェア・データ単体」「役務・操作の誤り」、列を「形のある動産か」「対象か」にした 3×2 で並べる。",
+    "after": "### 対象になるか・ならないかの判断",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "線引きを同じ観点で 3 つに当てると、動産か無体物かの一点で決まることが表だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "通常の不法行為では被害者が過失を立証するが、製造物責任法では欠陥・損害・因果関係を示せば過失を立証しなくてよい",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を「通常の不法行為」「製造物責任法」、列を「被害者が示すもの」「過失の立証」にした 2×2 で並べ、製造物責任法の「不要」を強調する。",
+    "after": "### しくみ（無過失責任）",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの仕組みを同じ観点で比べると、無過失責任の意味が格子で図だけで言える。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 440,
+  "term": "リエントラント",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "再入可能プログラムは手続部分を書き換えずに共用し、変化するデータを呼び出したタスクごとの領域に置くので、同時に呼ばれても互いを壊さない",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "タスク A・タスク B の箱から、中央の「手続部分（書き換えない・1 つを共用）」へ「同時に実行」の線を引き、それぞれから「データ領域 A」「データ領域 B」へ「自分の作業用変数だけ」の線を引く。",
+    "after": "### なぜ同時に呼び出せるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "共用する物と分ける物の置き場が箱と線で図だけで言え、成立の条件が読める。",
+    "benefit": 3
+   },
+   {
+    "point": "再入可能・再帰可能・再使用可能・再配置可能のできることと鍵になる作り",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 4つの性質",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文の表がすでに並べており、表は文章のままにする。",
+    "benefit": 1
+   },
+   {
+    "point": "再帰可能なら再入可能、再入可能なら再使用可能という包含関係がある（再配置可能は別の軸）",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "venn",
+    "idea": "nested で外から再使用可能・再入可能・再帰可能を入れ子に置き、各領域に一言（再ロードせず繰り返せる／同時に呼べる／自分を呼べる）を書く。再配置可能は別の軸なので図に入れず本文に残す。",
+    "after": "### 性質どうしの関係",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "「なら」の連鎖と逆が成り立たないことが入れ子の円で一目に言え、文章より取り違えにくい。",
+    "benefit": 3
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 471,
+  "term": "RFID",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "パッシブタグは電池を持たず、リーダの電波から電力を得て IC を動かし、記録した ID を返す",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "sequence",
+    "idea": "リーダとパッシブタグを登場人物にし、リーダ→タグ「電波を出す」、タグ自身「電波から電力を得て IC を動かす」、タグ→リーダ「ID を返す」を並べ、注記に「電力がわずかなので近距離」と添える。",
+    "after": "### しくみ — 電波から電力をもらう",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "電力の出どころと応答の順が、やり取りの矢印で図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "パッシブ・セミアクティブ・アクティブは、電池の有無と自ら電波を出すかで、距離・費用・電池の管理が分かれる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を 3 方式、列を「電池」「動き方」「距離と費用」にした 3×3 で並べる。",
+    "after": "### パッシブとアクティブ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 方式を同じ観点で並べると、電池と距離の引き換えが格子で比べられる。",
+    "benefit": 2
+   },
+   {
+    "point": "RFID は視線が通らなくても複数のタグをまとめて読めるので、在庫・入退室・荷物の追跡に使われる",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 使われ方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "用途の列挙で、本文の 1〜2 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 520,
+  "term": "音声のデータ量",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "アナログの音は標本化（一定間隔で高さを読む）→量子化（段階の数値に丸める）→符号化（ビット列にする）の 3 段でディジタルになる",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "3 段を下る階段に並べ、段の間に「読み取った高さ（毎秒の回数＝サンプリング周波数）」「段階の数値（量子化ビット数）」を書く。",
+    "after": "### 標本化と量子化",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの数（周波数とビット数）がどの段で決まるかが、段の間のラベルで図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "データ量は秒数に比例し、サンプリング周波数×量子化ビット数÷8 が傾きを決め、圧縮するとさらに小さくなる",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "時間を横軸、データ量を縦軸に、条件の違う 3 本の線を並べる（既存の図。教材の例題の値）。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の chart が比例と傾きの違いを線で運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "PCM・ADPCM・標本化定理・量子化誤差の意味",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 周辺の用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "用語ごとの 1 文の説明で足り、図にする構成が無い。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 562,
+  "term": "DRAM",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "DRAM はコンデンサの電荷で 1 ビットを持つが電荷が漏れるので、一定時間ごとに読み出して書き戻すリフレッシュを繰り返す",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "cycle",
+    "idea": "「書込み：コンデンサに電荷を蓄える」「時間とともに電荷が漏れる」「リフレッシュ：読み出して書き戻す」の 3 段を輪に並べ、段の間に「保持中」「消える前に」「元の電荷」を書く。",
+    "after": "### 記憶のしくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "リフレッシュが要る理由と繰り返しが、輪の段で図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "DRAM と SRAM のセル構造・リフレッシュ・速度・単価・用途",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 比べるときの観点",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文の表がすでに並べており、表は文章のままにする。",
+    "benefit": 1
+   },
+   {
+    "point": "DRAM も SRAM も揮発性で、電源を切っても残るのはフラッシュメモリなどの不揮発性メモリ",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 揮発性と不揮発性の線引き",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "線引きは 1 点で、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 577,
+  "term": "SLCP-JCF（共通フレーム）",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "共通フレームはライフサイクルを企画→要件定義→開発→運用→保守のプロセスに分け、前のプロセスの成果を次へ渡す",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "5 つのプロセスを下る階段に並べ、各段に「何のために作るか」「誰の何を満たすか」などの一言、段の間に「システム化計画」「合意した要件」「稼働するシステム」「改修の要望」を書く。",
+    "after": "### プロセスごとの代表的な作業",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "並びと各プロセスの位置づけ、前後で渡すものが階段で図だけで言え、本文の表（代表的な作業）を補う。",
+    "benefit": 2
+   },
+   {
+    "point": "企画プロセスの中はシステム化構想の立案→システム化計画の立案の 2 段",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 構想の立案と計画の立案",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 段だけで、本文の番号付きの 2 項で足りる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 621,
+  "term": "B-tree インデックス",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "B+木は根から値の大小で枝を選んで範囲の下端の葉を見つけ、値の順につながった葉を横にたどって範囲内の値を集める",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "根と 3 つの葉、葉どうしの横のつながりを並べ、枝に値の範囲、横の線に「横にたどる」を書く（既存の図）。",
+    "after": "### 葉が値の順に並ぶ構造",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の blocks が下りてから横にたどる経路を線のラベルで運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "1 件を探すときに読むノードの数は木の高さで、件数 X の対数に比例するので、件数が桁違いに増えても数段しか増えない",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "横軸を件数（10 倍ずつ）、縦軸を読むノードの数にして、B+木（緩やかに 1 段ずつ増える）と線形探索（件数に比例）の 2 本を並べる。",
+    "after": "### ノードの分割と探索回数",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "log X と X の伸び方の違いは量の関係で、2 本の線で図だけで比べられる。",
+    "benefit": 2
+   },
+   {
+    "point": "B-tree インデックスは範囲・不等号・前方一致・並べ替えに、ハッシュインデックスは等値検索に効く",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を B-tree・ハッシュ、列を「等値検索」「範囲・不等号」「並べ替え」にした 2×3 で、使える・使えないと理由（値が順に並ぶ／散らす）を並べる。",
+    "after": "### ハッシュインデックスとの違い",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "条件の形ごとに選ぶ索引が格子で図だけで読める。",
+    "benefit": 2
+   },
+   {
+    "point": "否定条件はほぼ全行が該当するので索引が効かず全件走査になる",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 索引が効く条件",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "理由は 1 点で、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 668,
+  "term": "構成管理",
+  "question_count": 4,
+  "points": [
+   {
+    "point": "構成管理は CI とその関係を CMDB に記録するので、ある機器が止まったときにどのサービスが影響を受けるかを追える",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "CMDB の中の CI（サーバ・ソフトウェア・ネットワーク機器・サービス・SLA）を箱にし、「上で動く」「経由する」などの関係を線で結び、止まったサーバから影響を受けるサービスへの線を強調する。",
+    "after": "### 何を管理するプロセスか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "CI どうしの関係を記録する意味が、たどれる線で図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "構成管理は正確な構成情報を変更管理・リリース及び展開管理・インシデント管理・資産管理へ渡すことで効果を出す",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "中央に「構成管理（CMDB を正確に保つ）」を置き、周りの 4 つのプロセスの箱へ「影響評価の構成情報」「配付先の情報」「依存関係」「財務の価値」と線のラベルで渡すものを書く。",
+    "after": "### 隣接プロセスとの線引き",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "成果が他のプロセスを支える形で現れることが、渡す線のラベルで図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "サービスマネジメントの構成管理は本番環境の実態と CI 間の関係を、開発の構成管理は成果物の版とベースラインを対象にする",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を「サービスマネジメント」「ソフトウェア開発」、列を「対象」「追うもの」「前提の規格」にした 2×3 で並べる。",
+    "after": "### 開発の構成管理との違い",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "同じ名前の 2 つの活動を同じ観点で比べると、文脈の見分けが表だけで言える。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 3,
+  "term": "オブジェクトストレージ",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "オブジェクトストレージは階層をたどらず、固有の識別子で直接オブジェクト（データ＋メタデータ）に届く",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "上段にファイル方式（階層を 1 段ずつ下りる）、下段にオブジェクト方式（識別子で直接届く）を並べる（既存の図）。",
+    "after": "### 3つのアクセス方式の違い",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の blocks が経路の段数の違いで、識別子で直接指すことを図だけで運ぶ。",
+    "benefit": 3
+   },
+   {
+    "point": "書いた後あまり変えない非構造化データの大量保存に向き、一部の頻繁な書換えには向かない",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 向き・不向き",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "向き不向きは理由とともに本文の 1〜2 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 15,
+  "term": "アムダールの法則",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "並列化できない部分は台数を増やしても縮まないので、高速化率は 1/(1−r) の上限に近づいて頭打ちになる",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "台数を横軸、高速化率を縦軸に、r の違う 2 本と上限の水平線を並べる（既存の図）。",
+    "after": "### なぜ上限ができるのか",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の chart が頭打ちと上限を線で運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "オーバーヘッド a の式では上限が 1/a、3 倍の台数は分母どうしを等式にして求める",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 計算の解き方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "式の変形の手順で、本文の番号付きの手順で足りる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 21,
+  "term": "信頼性ブロック図",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "混在した構成は、内側の並列部を 1 つの稼働率にまとめてから外側の直列と掛ける",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "並列部を先にまとめ、右の装置と直列に掛ける順を箱と線で示す（既存の図）。",
+    "after": "### 直列と並列の式",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の blocks が並びの構造と計算の順を線のラベルで運んでいる。",
+    "benefit": 3
+   },
+   {
+    "point": "2 台並列は単体より上、直列を挟むと単体より下になり、構成ごとの大小が決まる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "つなぎ方を行、式と 2 つの稼働率での値を列にした 3×3（既存の図）。",
+    "after": "### 構成どうしの大小",
+    "existing_figure_id": 2,
+    "existing_action": "keep",
+    "reason": "既存の matrix が単体より上か下かを行ごとに比べさせ、表だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "1 台＋2 台並列の直列は全域で対角線より下、2 台直列の 2 系統並列は a≒0.62 で対角線と交わる",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "単体の稼働率を横軸に 2 つの構成と対角線を並べる（既存の図）。",
+    "after": "### グラフの形の読み方",
+    "existing_figure_id": 3,
+    "existing_action": "keep",
+    "reason": "既存の chart が対角線との上下と交点を線で運び、図だけで言える。",
+    "benefit": 3
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 24,
+  "term": "処理時間順方式",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "処理時間順方式は 1 つ終わった時点で待っているジョブのうち最短を選ぶので、長いジョブが追い越され続ける",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "実行した順にジョブを並べ、線に終わった時点で待っているジョブと選んだ理由を書く（既存の図。教材の例題の値）。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の blocks の線のラベルが選ぶ理由を運び、時間軸にすると理由が落ちるので型は変えない。",
+    "benefit": 3
+   },
+   {
+    "point": "処理時間順・到着順・ラウンドロビンは、選ぶ基準と横取りの有無でスタベーションの起きやすさが分かれる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を 3 方式、列を「次に選ぶ基準」「実行中の横取り」「スタベーション」にした 3×3 で並べる。",
+    "after": "### 混同しやすい方式",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 方式を同じ観点で並べると、なぜこの方式だけ飢えが起きるかが格子で比べられる。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 26,
+  "term": "ビュー表",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "ビューは SELECT の定義だけを持つ仮想の表で、データは実表にあり、ビューの 1 行が実表の 1 行に対応するときだけ更新できる",
+    "content_type": "概念",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "実表（データを格納、円柱）から「列の抜き出し・行の絞り込み」の線で更新できるビュー、「集約・GROUP BY」の線で更新できないビューへ導き、前者に「1 行が 1 行に対応」、後者に「元の行が決まらない」と添える。",
+    "after": "### 実表と導出表",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "データの在りかと、行の対応が切れると更新できないことが線で図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "定義に使うもの（列の抜き出し・WHERE・集約・GROUP BY・DISTINCT・結合）ごとの更新の可否",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 更新できるビュー・できないビュー",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文の表がすでに並べており、表は文章のままにする。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 29,
+  "term": "ビット誤り率",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "誤りを含むパケット数は、パケット長をビットに直し、誤り率を小数に直してから、1 パケットの誤る確率×パケット数で求める",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "教材の例題の値で「1,500 バイト→12,000 ビット」「0.0001％→0.000001」「1 パケットが誤る確率 0.012」「×10,000 個」の 4 段を下る階段に並べ、段の間に「×8」「÷100」「掛ける」を書く。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "桁が狂う 2 つの換算がどこに入るかが、段の間の矢印のラベルで図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "1 パケットの誤りの期待値はビット数×誤り率で、小さければ 1 ビット以上誤る確率とほぼ等しい",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 期待値の考え方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "近似の理由は 1〜2 文で言え、図にする構成が無い。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 30,
+  "term": "ICMP（Internet Control Message Protocol）",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "ICMP は配送の途中で起きた失敗を、途中の機器から送信元ホストへ制御メッセージで知らせる",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "sequence",
+    "idea": "送信元ホスト・ルータ・宛先を登場人物にし、送信元→ルータ「IP パケット」、ルータ自身「宛先に届けられない」、ルータ→送信元「ICMP 到達不能」を並べ、注記に「通知先は送信元」と添える。",
+    "after": "### 何を通知するのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "通知の向きが要点で、やり取りの矢印で図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "traceroute は TTL を 1 ずつ増やして送り、時間超過を返してきた機器を並べて経路を割り出す",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "sequence",
+    "idea": "送信元・ルータ 1・ルータ 2 を登場人物にし、TTL＝1 で送る→ルータ 1 が時間超過を返す→TTL＝2 で送る→ルータ 2 が時間超過を返す、の往き来を並べる。",
+    "after": "### 主なメッセージと使うコマンド",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "TTL を増やすたびに 1 つ先の機器が答える仕組みが、往き来の順で図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "ICMP は IP と同じ層の補助のプロトコルで、ポート番号を持たない",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "explanation",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "事実 1 つで、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 44,
+  "term": "監査調書の作成と保管",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "監査調書は、実施した手続・得た監査証拠・発見した事実・所見をつなげて残し、監査の結論に至った過程を後から追えるようにする",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "「監査手続を実施」「監査証拠を得る」「事実を発見」「所見を書く」「結論と報告書」の段を上る階段に並べ、段の間に「入手した資料」「確かめた事実」「事実の評価」「合理的な根拠」を書く。",
+    "after": "### 監査調書の役割",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "結論の根拠が手続から順に積み上がる過程が、段とその間の渡すものとして図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "監査調書は作成が必須で、チームで共有して査閲を受け、機密を守りつつ一定期間保管する",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 作成と保管の決まり",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "決まりの列挙で、本文の箇条書きで足りる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 45,
+  "term": "CRM ソリューション",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "CRM は営業・コールセンター・Web・店舗の接点ごとにばらばらな顧客情報を一つに集め、一人ひとりに合わせた対応につなげる",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "4 つの接点の箱から「購買履歴」「問合せ履歴」などの線を中央の「顧客情報を統合」の箱へ集め、そこから顧客へ「一人ひとりに合わせた提案」の線を引く。",
+    "after": "### CRM が何をまとめるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "接点から集めて一人ひとりへ返す流れが線のラベルで図だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "狙いは既存顧客との関係を保ち生涯価値を高めることで、解約率などで測る",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 何を高めるための道具か",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "狙いと測り方は本文の 1〜2 文で言える。",
+    "benefit": 1
+   },
+   {
+    "point": "SFA は営業活動の管理に絞った仕組みで、購入後の対応まで含む CRM の営業寄りの一部にあたる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "venn",
+    "idea": "nested で外を CRM（購入後の問合せ・保守まで含む顧客との関係全体）、内を SFA（商談・案件・訪問の管理）にして、各領域に一言を書く。",
+    "after": "### CRM と SFA の関係",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "一部にあたるという包含が円の入れ子で一目に言える。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 46,
+  "term": "フィージビリティスタディ",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "技術面・法制度面・資源面・採算面の観点で「本当にやれるか」を確かめる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 何を調べるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "観点の列挙で、本文の箇条書きで足りる。",
+    "benefit": 1
+   },
+   {
+    "point": "フィージビリティスタディは投資を決める前に行い、見込みが立てば構築へ進み、立たなければ計画を取り下げる",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「企画」→「フィージビリティスタディ（投資前評価）」→ 分かれて「見込みあり → 資金を投じて構築」「見込みなし → 計画を取り下げる」へ線を引き、線に条件を書く。",
+    "after": "### いつ行うのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "時期（投資の前）と分かれ道が経路で図だけで言える。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 50,
+  "term": "労働者派遣契約",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "労働者派遣では雇用の相手（派遣元）と指揮命令の相手（派遣先）が分かれ、請負・出向とはこの組み合わせが違う",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "契約の形を行、雇用関係と指揮命令関係を列にした 3×2（既存の図）。",
+    "after": "### 三者の関係を整理する",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の matrix が 2 つの関係の分かれ方を格子で運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "派遣先は事前面接などの特定行為ができず、受入れは原則 3 年まで",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 派遣先の決まり",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "決まりの列挙で、本文の箇条書きで足りる。",
+    "benefit": 1
+   },
+   {
+    "point": "派遣元は雇う側として教育訓練・保険・就業条件の明示を、派遣先は使う側として派遣先責任者・管理台帳・苦情対応を受け持つ",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行を派遣元・派遣先、列を「立場」「台帳と責任者」「労働者への措置」にした 2×3 で並べる。",
+    "after": "### 派遣元と派遣先で分かれる義務",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "取り違えやすい義務を雇う側・使う側の 2 行に分けて並べると、表だけで振り分けられる。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 56,
+  "term": "近似解法",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "2 分法は中点の符号を見て解のある側の半分を残すことを繰り返し、区間幅は 1 回ごとに半分になる",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "「区間 0〜1（両端で符号が違う）」「中点 0.5 の符号を見る」「解のある側の半分を残す（幅 0.5）」「もう一度中点を取る（幅 0.25）」を下る階段に並べ、段の間に「中点を取る」「符号が変わる側を残す」などを書く。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "半分を残す操作の繰り返しと幅の縮み方が段で図だけで言える。既存の図は回数の数え方を受け持つ。",
+    "benefit": 2
+   },
+   {
+    "point": "2 の n 乗が 初期の幅÷許容誤差 を初めて超える n が繰返しの回数",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "n を横軸に 2 の n 乗と 1000 の水平線を並べる（既存の図。教材の例題の値）。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の chart が線を初めて超える点で回数を運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "(1＋α) の n 乗 ≒ 1＋nα が使えるのは α の絶対値が 1 に比べて非常に小さいとき",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 式を簡単にする近似",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "条件 1 つで、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 73,
+  "term": "再帰",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "再帰は引数を基底に近づけながら呼び出しを下り、終了条件の値から戻り値を掛け戻して答えを作る",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "sequence",
+    "idea": "fact(3)〜fact(0) を登場人物に、呼ぶ矢印と返す矢印を並べる（既存の図）。",
+    "after": "### 階乗の定義を組み立てる",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の sequence が下りと戻りの往き来を運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "引数が 2 つある再帰の定義は、基底を見つけて内側から値を確定させる",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 定義から値を求める",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "手順は本文の番号付きの 3 項で足りる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 75,
+  "term": "線形探索法",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "2 段の線形探索は、ブロックの最後尾だけを探す段（平均 n/(2m) 回）と、ブロックの中を探す段（平均 m/2 回）の和になる",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "ブロックの並びと、見つかったブロックの中を探す段を箱と線で示す（既存の図）。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の blocks が段ごとの対象と回数を運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "必ずあるとき平均 (n＋1)/2 回、無い確率 a を含めると (n＋1)(1−a)/2＋n×a 回",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "explanation",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "式で言い切れ、本文の式と手順で足りる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 79,
+  "term": "SVG（Scalable Vector Graphics）",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "SVG は図形の定義を持つベクター形式なので拡大しても滑らかで、画素の並びを持つラスター形式は拡大すると粗くなる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行をベクター（SVG）・ラスター（PNG・JPEG・TIFF）、列を「持っているもの」「拡大すると」「向くもの」にした 2×3 で並べる。",
+    "after": "### ベクターとラスターの違い",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの形式を同じ観点で比べると、拡大で差が出る理由が表だけで言える。",
+    "benefit": 2
+   },
+   {
+    "point": "中身が XML のテキストなので、プログラムで書き換えたり HTML に埋め込んだりできる",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### XML で書けることの利点",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "利点は本文の 1〜2 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 82,
+  "term": "FLOPS",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "総コア数を先に確定させれば、総演算性能は 1 コアの性能を掛け、ノード数は 1 ノードのコア数で割るだけで出る",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "現状→更新後の総コア数→総演算性能とノード数へ分かれる流れを箱と線で示す（既存の図。教材の例題の値）。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の blocks が総コア数から 2 方向へ分かれる計算を運び、分かれ道があるので steps にしない。",
+    "benefit": 3
+   },
+   {
+    "point": "1 TFLOPS＝1,000 GFLOPS",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 性能とコア構成の関係",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "値 1 つで、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 92,
+  "term": "画素へのメモリ割当て",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "画素は左上から x 方向へ割り当て、右端の次は 1 行下の左端に続くので、先頭アドレスは (y×横の画素数＋x)×1 画素のバイト数",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "画素の並びと番地、右端から次の行への折り返しを箱と線で示す（既存の図）。",
+    "after": "### アドレスの求め方",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の blocks が並べ方と式の内訳を運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "直線上の画素は傾きから y を先に求めてから式に当てはめる",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 計算の解き方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "手順は本文の番号付きの 3 項で足りる。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 95,
+  "term": "フォールトアボイダンス",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "フォールトアボイダンスは故障を起こさせない側、フォールトトレランスは起きる前提で機能を保つ側で、向きが正反対",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "2 つの考え方を列、故障の前提・手段・起きた後の振る舞いを行にした 3×2（既存の図）。",
+    "after": "### 故障を防ぐか、起きても耐えるか",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の matrix が向きの違いを行ごとに比べさせ、表だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "フェールセーフは安全な状態へ固定、フェールソフトは縮退して動かし続け、フールプルーフは人の誤操作でも異常にしない",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行をフェールセーフ・フェールソフト・フールプルーフ、列を「備える相手（故障か誤操作か）」「起きたときの振る舞い」にした 3×2 で並べる。",
+    "after": "### 故障を防ぐか、起きても耐えるか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "トレランス側の 3 語を同じ観点で並べると、振る舞いの決め方の違いが表だけで比べられる。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 100,
+  "term": "スラッシング",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "実メモリが足りないと、読み込んだページがすぐ追い出され、また必要になって読み込む往復が止まらなくなる",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "cycle",
+    "idea": "「ページフォールト：必要なページが無い」「補助記憶から読み込む」「空きが無いので別のページを追い出す」「追い出したページがすぐまた要る」の段を輪に並べ、段の間に起きることを書き、中央に「実メモリの不足」を置く。",
+    "after": "### なぜ急激に落ちるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "悪循環の構造は輪で一目に言え、既存の chart（量の落ち方）と役割が分かれる。",
+    "benefit": 3
+   },
+   {
+    "point": "多重度がある点を越えると CPU の時間がページの入替えに取られ、処理能力が崖のように落ちる",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "多重度を横軸に、本来の処理と入替えの 2 本が入れ替わる様子を並べる（既存の図）。",
+    "after": "### なぜ急激に落ちるのか",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の chart が急な落ち方を線で運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "ページフォールトは 1 回の割込み、スラッシングは置換えが繰り返される状態",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "違いは 1 点で、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 102,
+  "term": "セマフォ",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "セマフォは資源の空き数を持ち、獲得で 1 減らし解放で 1 増やし、0 のときは待たせるので、上限 1 なら同時に 1 タスクだけが使える",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "sequence",
+    "idea": "タスク A・セマフォ・タスク B の獲得・待ち・解放のやり取りを並べる（既存の図）。",
+    "after": "### 使える数を数えるしくみ",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の sequence が値の動きと待たされる順を運び、図だけで言える。",
+    "benefit": 3
+   },
+   {
+    "point": "2 つのセマフォを違う順で獲得すると、互いの解放を待ち合って進めなくなる（デッドロック）",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "タスク A・タスク B・セマフォ S1・S2 を箱にし、A→S1「獲得済み」、A→S2「待つ」、B→S2「獲得済み」、B→S1「待つ」の線で待ち合いの輪を作り、「獲得の順をそろえれば輪ができない」と添える。",
+    "after": "### デッドロックに注意する",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "待ち合いが輪になる構造は線で一目に言え、文章より原因がつかみやすい。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 107,
+  "term": "多重（マルチ）プログラミング",
+  "question_count": 3,
+  "points": [
+   {
+    "point": "多重度 n の枠に到着順で入れ、各処理は到着と枠の空きの遅い方から始まり、全体の所要時間は最後の終了−最初の到着",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "timeline",
+    "idea": "目盛りを 0〜9 秒にし、4 件の処理を期間の帯（0〜4・1〜5・4〜8・5〜9）で並べ、到着の時刻を点（2 秒・3 秒の到着は枠が空くまで待つ）で示す。教材の例題の値。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": 1,
+    "existing_action": "retype",
+    "reason": "既存の blocks は時刻を箱の文字で読ませており、期間の帯を時間軸に並べる timeline の方が、重なりと待ちと 9 秒が図だけで明らかに読める。",
+    "benefit": 3
+   },
+   {
+    "point": "優先度の高いタスクの CPU の空きに低いタスクの CPU 処理を詰め、両方が入出力をしている時間が CPU の遊休時間になる",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "timeline",
+    "idea": "目盛りをミリ秒にし、高いタスクの CPU の期間（0〜3・6〜9・12〜14）と、その空きに詰めた低いタスクの CPU の期間を並べ、どちらも CPU を使わない区間を点の注記で示す。教材の例題の値。",
+    "after": "### CPU の遊休時間を数える",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "空き区間に詰める操作は時間の上の重なりの話で、期間の帯で図だけで追える。",
+    "benefit": 2
+   },
+   {
+    "point": "多重度を上げても 1 件あたりの処理時間そのものは縮まない",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 多重度が決めるもの",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "1 点の注意で、本文の 1 文で言える。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ }
+]

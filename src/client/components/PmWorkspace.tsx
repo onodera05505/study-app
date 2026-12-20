@@ -76,6 +76,11 @@ export function PmWorkspace({
     )
   }
 
+  function onScore(itemId: string, score: PmScoreDraft) {
+    setScores((cur) => ({ ...cur, [itemId]: score }))
+    setSavedNote('')
+  }
+
   function run(send: () => Promise<PmAttempt>, after: (a: PmAttempt) => void) {
     if (busy) return
     setBusy(true)
@@ -116,7 +121,10 @@ export function PmWorkspace({
 
   function record() {
     if (!scorePayload) return
-    run(() => recordPmSelfScores(attempt.id, scorePayload), () => {})
+    run(
+      () => recordPmSelfScores(attempt.id, scorePayload),
+      (a) => setSavedNote(`自己採点を記録しました（${formatPmTime(a.scoredAt ?? nowSec())}）`),
+    )
   }
 
   return (
@@ -129,7 +137,7 @@ export function PmWorkspace({
         onAnswer={answering ? onAnswer : undefined}
         reveal={attempt.reveal}
         scores={answering ? undefined : scores}
-        onScore={answering ? undefined : (itemId, s) => setScores((cur) => ({ ...cur, [itemId]: s }))}
+        onScore={answering ? undefined : onScore}
       />
 
       {attempt.reveal && <PmCaseReview review={attempt.reveal.caseReview} />}

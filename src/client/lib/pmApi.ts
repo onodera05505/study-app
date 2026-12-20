@@ -30,6 +30,8 @@ export type PmFieldGuide = {
 
 export type PmAnswerForm = 'choice' | 'blank' | 'text' | 'number'
 
+export type PmChoose = 'one' | 'many'
+
 export type PmItem = {
   id: string
   parentId: string | null
@@ -39,6 +41,7 @@ export type PmItem = {
   answerForm: PmAnswerForm | null
   charLimit: number | null
   choices: Record<string, string> | null
+  choose: PmChoose | null
 }
 
 export type PmCaseFigure = {
@@ -170,6 +173,18 @@ export function isNotFound(e: unknown): boolean {
 
 export function leavesOf(items: PmItem[]): PmItem[] {
   return items.filter((i) => i.answerForm !== null)
+}
+
+export const PM_CHOICE_SEPARATOR = '，'
+
+export function joinPmChoices(choices: Record<string, string>, picked: ReadonlySet<string>): string {
+  return Object.keys(choices)
+    .filter((mark) => picked.has(mark))
+    .join(PM_CHOICE_SEPARATOR)
+}
+
+export function splitPmChoices(text: string): string[] {
+  return text ? text.split(PM_CHOICE_SEPARATOR) : []
 }
 
 export function countChars(text: string): number {

@@ -16,6 +16,7 @@ export type PmItemRow = {
   answerForm: string | null
   charLimit: number | null
   choicesJson: string | null
+  choose: string
 }
 
 export type PmPoint = { id: string; text: string }
@@ -23,7 +24,7 @@ export type PmPoint = { id: string; text: string }
 export async function caseItems(db: Db, caseId: string, current = false): Promise<PmItemRow[]> {
   const rows = await db.all<PmItemRow>(sql`
     SELECT id, parent_id AS parentId, level, label, position, prompt,
-           answer_form AS answerForm, char_limit AS charLimit, choices_json AS choicesJson
+           answer_form AS answerForm, char_limit AS charLimit, choices_json AS choicesJson, choose
       FROM pm_items
      WHERE case_id = ${caseId} ${current ? sql`AND retired = 0` : sql``}
   `)

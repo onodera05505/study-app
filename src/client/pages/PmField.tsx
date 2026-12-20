@@ -68,7 +68,7 @@ export function PmField() {
         {data.guide ? (
           <>
             <p className="unit-overview">{data.guide.overview}</p>
-            <Markdown source={data.guide.body} />
+            <Markdown source={data.guide.body} code />
           </>
         ) : (
           <p className="muted">この午後の分野の解き方の教材はまだありません。</p>

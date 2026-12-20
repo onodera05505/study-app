@@ -84,35 +84,33 @@ function parse(src: string): Block[] {
   return blocks
 }
 
-const INLINE = /\*\*(.+?)\*\*|\[\[([^\[\]\n]+)\]\]/g
+const INLINE = String.raw`\*\*(.+?)\*\*|\[\[([^\[\]\n]+)\]\]`
+const INLINE_WITH_CODE = '`([^`\\n]+)`|' + INLINE
 
-function inline(text: string): ReactNode {
+function inline(text: string, code = false): ReactNode {
+  const pattern = new RegExp(code ? INLINE_WITH_CODE : INLINE, 'g')
+  const offset = code ? 1 : 0
   const out: ReactNode[] = []
   let last = 0
-  INLINE.lastIndex = 0
   let mo: RegExpExecArray | null
-  while ((mo = INLINE.exec(text)) !== null) {
+  while ((mo = pattern.exec(text)) !== null) {
     if (mo.index > last) {
       out.push(<Fragment key={out.length}>{text.slice(last, mo.index)}</Fragment>)
     }
-    if (mo[1] !== undefined) {
-      const resume = INLINE.lastIndex
-      const innerText = mo[1]
-      const inner = inline(innerText)
-      INLINE.lastIndex = resume
-      out.push(<b key={out.length}>{inner}</b>)
-    } else out.push(<TermPop key={out.length} term={mo[2]} />)
+    if (code && mo[1] !== undefined) out.push(<code key={out.length}>{mo[1]}</code>)
+    else if (mo[1 + offset] !== undefined) out.push(<b key={out.length}>{inline(mo[1 + offset], code)}</b>)
+    else out.push(<TermPop key={out.length} term={mo[2 + offset]} />)
     last = mo.index + mo[0].length
   }
   if (last < text.length) out.push(<Fragment key={out.length}>{text.slice(last)}</Fragment>)
   return out
 }
 
-export function Inline({ text }: { text: string }) {
-  return <>{inline(text)}</>
+export function Inline({ text, code }: { text: string; code?: boolean }) {
+  return <>{inline(text, code)}</>
 }
 
-function Table({ head, rows }: { head: string[] | null; rows: string[][] }) {
+function Table({ head, rows, code }: { head: string[] | null; rows: string[][]; code: boolean }) {
   return (
     <div className="table-wrap">
       <table className="md-table">
@@ -121,7 +119,7 @@ function Table({ head, rows }: { head: string[] | null; rows: string[][] }) {
             <tr>
               {head.map((c, i) =>
                 c ? (
-                  <th key={i}>{inline(c)}</th>
+                  <th key={i}>{inline(c, code)}</th>
                 ) : (
                   <td key={i} aria-hidden="true" />
                 ),
@@ -133,7 +131,7 @@ function Table({ head, rows }: { head: string[] | null; rows: string[][] }) {
           {rows.map((row, i) => (
             <tr key={i}>
               {row.map((c, j) => (
-                <td key={j}>{inline(c)}</td>
+                <td key={j}>{inline(c, code)}</td>
               ))}
             </tr>
           ))}
@@ -163,16 +161,16 @@ function MdFigure({ src, caption }: { src: string; caption: string }) {
   )
 }
 
-export function Markdown({ source, className }: { source: string; className?: string }) {
+export function Markdown({ source, className, code = false }: { source: string; className?: string; code?: boolean }) {
   const blocks = parse(source)
   return (
     <div className={`md ${className ?? ''}`}>
       {blocks.map((b, i) => {
-        if (b.kind === 'heading') return <h3 key={i}>{inline(b.text)}</h3>
-        if (b.kind === 'paragraph') return <p key={i}>{inline(b.text)}</p>
-        if (b.kind === 'table') return <Table key={i} head={b.head} rows={b.rows} />
+        if (b.kind === 'heading') return <h3 key={i}>{inline(b.text, code)}</h3>
+        if (b.kind === 'paragraph') return <p key={i}>{inline(b.text, code)}</p>
+        if (b.kind === 'table') return <Table key={i} head={b.head} rows={b.rows} code={code} />
         if (b.kind === 'image') return <MdFigure key={i} src={b.src} caption={b.caption} />
-        const items = b.items.map((item, j) => <li key={j}>{inline(item)}</li>)
+        const items = b.items.map((item, j) => <li key={j}>{inline(item, code)}</li>)
         return b.kind === 'ul' ? <ul key={i}>{items}</ul> : <ol key={i}>{items}</ol>
       })}
     </div>

@@ -1024,9 +1024,6 @@ def check_ordering(c: Client, r: Report, got: dict, exam: str):
         r.error("並びの検査: /topics が空で確かめられない")
         return
 
-    def rises(xs):
-        return [i for i in range(1, len(xs)) if xs[i] > xs[i - 1]]
-
     def falls(xs):
         return [i for i in range(1, len(xs)) if xs[i] < xs[i - 1]]
 
@@ -1065,12 +1062,15 @@ def check_ordering(c: Client, r: Report, got: dict, exam: str):
     if not nxt:
         r.warn("GET /me の nextTopics が空（おすすめの並びを確かめられない）")
     else:
-        if any(t["questionCount"] <= 0 for t in nxt):
-            r.error("おすすめ（/me の nextTopics）に出題が無い論点が入っている")
-        if not roadmap:
-            bad = rises([t["questionCount"] for t in nxt])
-            if bad:
-                r.error(f"おすすめの並びが出題頻度の降順でない（{bad[:3]} 件目で増える）")
+        ids = [t["id"] for t in nxt]
+        want = [t["id"] for t in topics if t["status"] != 3][:len(ids)]
+        if ids != want:
+            i = next((k for k in range(min(len(ids), len(want))) if ids[k] != want[k]), len(want))
+            r.error(
+                "おすすめ（/me の nextTopics）が、/topics の並び（学ぶ順）から理解の論点を除いた先頭でない"
+                f"（{i} 件目が {ids[i] if i < len(ids) else '無し'}、"
+                f"期待は {want[i] if i < len(want) else '無し'}）"
+            )
     r.notes.append(
         f"並び: /topics {len(topics)} 件が{summary}・おすすめ {len(nxt)} 件を確認"
     )
@@ -1179,8 +1179,8 @@ def check_structure_order(c: Client, r: Report, got: dict, listing: dict) -> str
 def check_topic_detail_extras(c: Client, r: Report, got: dict, exam: str):
     """論点の詳細に添わる「次に学ぶ論点」と「学ぶ順の前後の単位」。
 
-    次に学ぶ論点は、いま開いている論点自身でも「理解」にした論点でもなく、候補の先頭
-    （資格版は出題頻度が最も高い候補 / ロードマップ型は学ぶ順の先頭）であること。
+    次に学ぶ論点は、いま開いている論点自身でも「理解」にした論点でもなく、
+    /topics の並び（学ぶ順）での候補の先頭であること。
     前後の単位はロードマップ型だけに添わり、学ぶ順の隣で、端では該当側が null。
     資格版は neighbors そのものが null（sort_order の列を参照しない）。"""
     sys.path.insert(0, str(Path(__file__).parent)); from targets import target as _target
@@ -1199,7 +1199,7 @@ def check_topic_detail_extras(c: Client, r: Report, got: dict, exam: str):
     r.shape("GET /topics/:id の nextTopic", detail.get("nextTopic"), NEXT_TOPIC)
     cands = [
         t for t in topics
-        if t["id"] != me_id and t["status"] != 3 and t["questionCount"] > 0
+        if t["id"] != me_id and t["status"] != 3
     ]
     nxt = detail.get("nextTopic")
     if nxt is None:
@@ -1223,20 +1223,11 @@ def check_topic_detail_extras(c: Client, r: Report, got: dict, exam: str):
                     f"nextTopic の出題回数が /topics と違う"
                     f"（{nxt.get('questionCount')} / {row['questionCount']}）"
                 )
-            if cands:
-                if roadmap:
-                    if row["id"] != cands[0]["id"]:
-                        r.error(
-                            f"nextTopic が学ぶ順の先頭の候補でない"
-                            f"（{row['id']} / 学ぶ順の先頭は {cands[0]['id']} {cands[0]['term']}）"
-                        )
-                else:
-                    top = max(t["questionCount"] for t in cands)
-                    if row["questionCount"] != top:
-                        r.error(
-                            f"nextTopic の出題回数が {row['questionCount']}"
-                            f"（頻出でまだ理解していない先頭は {top} 回）"
-                        )
+            if cands and row["id"] != cands[0]["id"]:
+                r.error(
+                    f"nextTopic が学ぶ順の先頭の候補でない"
+                    f"（{row['id']} / 学ぶ順の先頭は {cands[0]['id']} {cands[0]['term']}）"
+                )
 
     if not roadmap:
         if detail.get("neighbors") is not None:

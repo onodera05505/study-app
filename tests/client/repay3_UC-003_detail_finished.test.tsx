@@ -86,7 +86,7 @@ afterEach(async () => {
 
 describe('次に学ぶの候補が無い論点の画面（UC-003）', () => {
   // @covers REQ-269#detail-tells-finished
-  it('候補が無いときは、頻出の論点をひととおり学び終えたことを示す', async () => {
+  it('候補が無いときは、論点をひととおり学び終えたことを示す', async () => {
     stubApi()
     await act(async () => {
       root.render(

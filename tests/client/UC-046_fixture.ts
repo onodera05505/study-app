@@ -28,9 +28,9 @@ export const CASE = {
   body: '〔現状のシステム〕\n\nA 社は、会員向けの Web サイトを運営しており、Web サーバの前段に ［ a ］ を置いている（図1）。',
   figures: [{ id: 'fig1', label: '図1', image: '/figures/ap/pm/2025r07a-pm01-fig1.png', tableMd: null, description: '利用者の端末から Web サーバと DB サーバへの経路を示す構成図' }],
   items: [
-    { id: `${CASE_ID}-s1`, parentId: null, level: 1, label: '設問1', prompt: '本文中の a に入れる適切な字句を答えよ。', answerForm: null, charLimit: null, choices: null },
-    { id: S1A, parentId: `${CASE_ID}-s1`, level: 2, label: 'a', prompt: null, answerForm: 'blank', charLimit: null, choices: null },
-    { id: S2, parentId: null, level: 1, label: '設問2', prompt: '下線①の対策の目的を 30 字以内で述べよ。', answerForm: 'text', charLimit: 30, choices: null },
+    { id: `${CASE_ID}-s1`, parentId: null, level: 1, label: '設問1', prompt: '本文中の a に入れる適切な字句を答えよ。', answerForm: null, charLimit: null, choices: null, choose: null },
+    { id: S1A, parentId: `${CASE_ID}-s1`, level: 2, label: 'a', prompt: null, answerForm: 'blank', charLimit: null, choices: null, choose: null },
+    { id: S2, parentId: null, level: 1, label: '設問2', prompt: '下線①の対策の目的を 30 字以内で述べよ。', answerForm: 'text', charLimit: 30, choices: null, choose: null },
   ],
 }
 

@@ -32,8 +32,9 @@ CHOICE_KEY = re.compile(r"^[ア-ン]$")
 NUMBER_KEY = re.compile(r"^[0-9]+$")
 BLANK_KEY = re.compile(r"^([a-z]+|[ア-ン])$")
 ANSWER_FORMS = ("choice", "blank", "text", "number")
+CHOOSE_RULES = ("one", "many")
 CASE_FIELDS = ("number", "field", "title", "body", "figures", "modified", "notes")
-ITEM_FIELDS = ("label", "prompt", "answer_form", "char_limit", "choices")
+ITEM_FIELDS = ("label", "prompt", "answer_form", "char_limit", "choices", "choose")
 
 
 class Unreadable(ValueError):
@@ -101,6 +102,8 @@ def check_item_fields(node: dict, where: str) -> None:
         ch = node["choices"]
         need(isinstance(ch, dict) and all(CHOICE_KEY.match(k) and is_text(v) for k, v in ch.items()),
              f"{where} の choices が記号（ア〜ン）を鍵にした空でない文でない")
+    if "choose" in node:
+        need(node["choose"] in CHOOSE_RULES, f"{where} の choose が {'・'.join(CHOOSE_RULES)} のどれでもない")
     leaf = "children" not in node
     if leaf:
         need("answer_form" in node, f"{where} は設問の葉なのに answer_form が無い")

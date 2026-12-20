@@ -5,7 +5,7 @@
 x-uc: UC-049
 x-status: fixed
 x-spec: ./UC.md
-x-updated: 2026-12-20
+x-updated: 2026-12-21
 
 schemas:
   Finding:
@@ -51,7 +51,7 @@ operations:
               - { $ref: "#/schemas/Finding" }
               - properties:
                   kind:
-                    enum: [unreadableFile, answerMismatch, blankMismatch, figureMissing, charLimitUnread, fieldMismatch, sourceMismatch]
+                    enum: [unreadableFile, answerMismatch, blankMismatch, figureMissing, charLimitUnread, chooseMismatch, fieldMismatch, sourceMismatch]
         warnings:
           type: array
           description: 通したうえで挙げる警告。where は回の ID、reason は無い問番号を挙げる

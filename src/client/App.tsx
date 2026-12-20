@@ -261,6 +261,7 @@ export function App() {
                 <NavLink to="/topics">学習</NavLink>
                 <NavLink to="/practice">練習テスト</NavLink>
                 <NavLink to="/exams">{exam.words.mock}</NavLink>
+                {hasPmSection() && <NavLink to="/pm">午後</NavLink>}
                 <NavLink to="/history">履歴</NavLink>
                 <NavLink to="/feedback">フィードバック</NavLink>
               </>
