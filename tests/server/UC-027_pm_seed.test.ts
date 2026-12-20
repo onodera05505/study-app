@@ -126,6 +126,32 @@ describe('UC-027 午後の区分を持つ学びの投入に、午後の事例と
     }
   })
 
+  // @covers REQ-711#choose-carried
+  it('設問の葉の選ぶ数の決まりが投入に入り、事例のファイルで 2 つ以上を選べる葉は many で、欄の無い選択の葉は one で入る', () => {
+    s1()
+    const many = `${CASE_2}-s2`
+    const out = `${ws.data}/seed_pm_choose.sql`
+    try {
+      editPm(`pm/cases/${EXAM}_pm02.json`, (c) => {
+        const leaf = nodesOf(c.items).find((i: PmItem) => i.id === many)
+        expect(leaf?.answer_form, '仕込み: 問2 の設問2 が選択の設問の葉でない').toBe('choice')
+        if (leaf) Object.assign(leaf, { choose: 'many' })
+      })
+      editPm(ANSWERS, (a) => {
+        a.answers[many].text = 'ア，ウ'
+      })
+      const built = buildSeed(ws, ['--out', out])
+      ok(built, '2 つ以上を選べる葉を持つ投入の組み立て')
+      const db = seededDbFile(ws, 'choose', ws.readText(out))
+      expect(one(db, 'SELECT choose FROM pm_items WHERE id = ?', many)?.choose, '2 つ以上を選べる葉が many で入らない').toBe('many')
+      const others = casesOf().flatMap((c) => leavesOf(c.items)).filter((l) => l.answer_form === 'choice' && l.id !== many && !('choose' in l))
+      expect(others.length, '仕込み: 欄の無い選択の葉が無い').toBeGreaterThan(0)
+      for (const l of others) expect(one(db, 'SELECT choose FROM pm_items WHERE id = ?', l.id)?.choose, `欄の無い選択の葉 ${l.id} が one で入らない`).toBe('one')
+    } finally {
+      layPm(ws)
+    }
+  })
+
   // @covers REQ-711#answers-of-cases-only
   it('解答例のファイルが事例のファイルの無い問番号（問 4）の解答例を持っても、その解答例は投入に入らない', () => {
     const out = `${ws.data}/seed_pm_unimported_answers.sql`
@@ -403,6 +429,27 @@ describe('UC-027 流す前の投入の検査は、午後の問題を示して失
     const sql = s1().split(citation).join(wrong)
     expect(sql, '仕込み: 出典を書き換えられない').not.toBe(s1())
     expectProblem(checkTampered('citation', sql), [CASE_1], '事例の出典')
+  })
+
+  // @covers REQ-714#pm-exam-label-missing
+  it('年度ラベルが登録されていない回の事例を含む投入（出典に年度ラベルの代わりに回の ID が出る投入）は、その回を問題として示して終了 1 で終える', () => {
+    const citation = one(s1DbFile(), 'SELECT citation FROM pm_cases WHERE id = ?', CASE_1).citation as string
+    const labelsRel = `${ws.data}/exam_labels.json`
+    const labels = ws.readJson(labelsRel) as Record<string, string>
+    const label = labels[EXAM]
+    expect(label && citation.includes(label), `仕込み: 出典に回 ${EXAM} の年度ラベルが無い: ${citation}`).toBe(true)
+    const lines = s1().split('\n').map((l) => (/pm_cases/.test(l) ? l.split(label).join(EXAM) : l))
+    const sql = lines.join('\n')
+    expect(sql, '仕込み: 出典の年度ラベルを回の ID に置き換えられない').not.toBe(s1())
+    const { [EXAM]: _dropped, ...rest } = labels
+    try {
+      ws.writeJson(labelsRel, rest)
+      const r = checkTampered('exam_label', sql)
+      expect(r.status, `年度ラベルの無い回で終了 1 で終わらない:\n${r.out.slice(0, 4000)}`).toBe(1)
+      expect(new RegExp(`${EXAM}(?!-)`).test(r.out), `回 ${EXAM} を問題として示していない:\n${r.out.slice(0, 4000)}`).toBe(true)
+    } finally {
+      ws.writeJson(labelsRel, labels)
+    }
   })
 
   // @covers REQ-714#pm-figure-missing

@@ -1,0 +1,1 @@
+ALTER TABLE `pm_items` ADD `choose` text DEFAULT 'one' NOT NULL;

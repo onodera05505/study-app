@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BackLink } from '../components/BackLink'
 import { PmBody, PmCitation } from '../components/PmCaseBody'
@@ -8,7 +8,29 @@ import { isNotFound, readPmCase, startPmAttempt, type PmAttempt, type PmCase as 
 
 type View = 'body' | 'items'
 
-export function PmCaseTabs({ view, onView }: { view: View; onView: (v: View) => void }) {
+function useBelowHeader() {
+  const ref = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const el = ref.current!
+    const header = document.querySelector<HTMLElement>('.header')
+    const place = () => {
+      el.style.setProperty('--pm-top', `${Math.max(0, Math.round(header?.getBoundingClientRect().bottom ?? 0))}px`)
+      el.style.setProperty('--pm-header-h', `${header?.offsetHeight ?? 0}px`)
+    }
+    place()
+    window.addEventListener('scroll', place, { passive: true })
+    window.addEventListener('resize', place)
+    header?.addEventListener('transitionend', place)
+    return () => {
+      window.removeEventListener('scroll', place)
+      window.removeEventListener('resize', place)
+      header?.removeEventListener('transitionend', place)
+    }
+  }, [])
+  return ref
+}
+
+function PmCaseTabs({ view, onView }: { view: View; onView: (v: View) => void }) {
   return (
     <div className="tabs pm-tabs" role="group" aria-label="本文と設問の切り替え">
       <button type="button" className={`btn ${view === 'body' ? 'active' : ''}`} aria-pressed={view === 'body'} onClick={() => onView('body')}>
@@ -17,6 +39,30 @@ export function PmCaseTabs({ view, onView }: { view: View; onView: (v: View) => 
       <button type="button" className={`btn ${view === 'items' ? 'active' : ''}`} aria-pressed={view === 'items'} onClick={() => onView('items')}>
         設問
       </button>
+    </div>
+  )
+}
+
+export function PmSplit({ body, items }: { body: ReactNode; items: ReactNode }) {
+  const ref = useBelowHeader()
+  const [view, setView] = useState<View>('body')
+  const bodyRef = useRef<HTMLDivElement | null>(null)
+  const itemsRef = useRef<HTMLDivElement | null>(null)
+
+  function jump(v: View) {
+    setView(v)
+    ;(v === 'body' ? bodyRef : itemsRef).current?.scrollIntoView?.({ block: 'start' })
+  }
+
+  return (
+    <div ref={ref} className="pm-split">
+      <PmCaseTabs view={view} onView={jump} />
+      <div ref={bodyRef} className="pm-pane pm-pane-body">
+        {body}
+      </div>
+      <div ref={itemsRef} className="pm-pane pm-pane-items">
+        {items}
+      </div>
     </div>
   )
 }
@@ -36,7 +82,6 @@ export function PmCase() {
   const [kase, setKase] = useState<PmCaseData | null>(null)
   const [error, setError] = useState('')
   const [notFound, setNotFound] = useState(false)
-  const [view, setView] = useState<View>('body')
   const [attempt, setAttempt] = useState<PmAttempt | null>(null)
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState('')
@@ -95,37 +140,34 @@ export function PmCase() {
       <p className="pm-case-links">
         <Link to={`/pm/cases/${encodeURIComponent(kase.id)}/attempts`}>過去の取り組み</Link>
       </p>
-      <PmCaseTabs view={view} onView={setView} />
-
-      <div hidden={view !== 'body'}>
-        <PmBody body={kase.body} figures={kase.figures} />
-      </div>
-
-      <div hidden={view !== 'items'}>
-        {attempt ? (
-          <PmWorkspace key={attempt.id} kase={kase} attempt={attempt} onAttempt={setAttempt} />
-        ) : (
-          <>
-            <PmItems items={kase.items} answers={{}} citation={kase.citation} showAnswers={false} />
-            {startError && (
-              <p className="error" role="alert">
-                {startError}
-              </p>
-            )}
-            <div className="btn-row pm-actions">
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={starting}
-                onClick={start}
-                data-testid="startPmAttempt"
-              >
-                {kase.openAttemptId ? '続きから答える' : '答え始める'}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+      <PmSplit
+        body={<PmBody body={kase.body} figures={kase.figures} />}
+        items={
+          attempt ? (
+            <PmWorkspace key={attempt.id} kase={kase} attempt={attempt} onAttempt={setAttempt} />
+          ) : (
+            <>
+              <PmItems items={kase.items} answers={{}} citation={kase.citation} showAnswers={false} />
+              {startError && (
+                <p className="error" role="alert">
+                  {startError}
+                </p>
+              )}
+              <div className="btn-row pm-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={starting}
+                  onClick={start}
+                  data-testid="startPmAttempt"
+                >
+                  {kase.openAttemptId ? '続きから答える' : '答え始める'}
+                </button>
+              </div>
+            </>
+          )
+        }
+      />
     </>
   )
 }

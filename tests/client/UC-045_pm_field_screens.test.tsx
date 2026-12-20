@@ -7,6 +7,8 @@ import {
   NETWORK_CASE,
   PM_FIELDS,
   RETRY,
+  expectNotationRendered,
+  notationOf,
   openApp,
   pmRoutes,
   stubFetch,
@@ -109,5 +111,20 @@ describe('UC-045 午後の入口と分野の画面', () => {
     await screen.press(RETRY)
     await screen.untilText(GUIDE_SECURITY.guide.overview)
     expect(calls.filter((c) => c.path === '/api/pm/fields/security').length, '読み直しても分野を取得し直していない').toBeGreaterThan(beforeField)
+  })
+
+  // @covers REQ-717#guide-notation-rendered
+  it('解き方の教材の本文の見出し・強調・箇条・番号・表は、記号が文字のまま出ずに描かれて示される', async () => {
+    const n = notationOf('教材')
+    const heading = '教材の読み方の見出し'
+    const guide = { ...GUIDE_SECURITY, guide: { ...GUIDE_SECURITY.guide, body: `### ${heading}\n\n${n.md}` } }
+    stubFetch(pmRoutes((p) => (p === '/api/pm/fields/security' ? { body: guide } : undefined)), 'ap')
+    screen = await openApp('ap', '/')
+    await toField(screen, GUIDE_SECURITY.field.name)
+    await screen.untilText(n.strong)
+    expect(screen.text(), '教材の見出しが画面に無い').toContain(heading)
+    expect(screen.text(), '見出しの記号 ### が文字のまま出ている').not.toContain(`### ${heading}`)
+    expect(screen.text(), '見出しの記号 # が文字のまま出ている').not.toMatch(new RegExp(`#\\s*${heading}`))
+    expectNotationRendered(screen.host, n, '解き方の教材')
   })
 })

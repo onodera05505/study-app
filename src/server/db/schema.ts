@@ -331,6 +331,7 @@ export const pmItems = sqliteTable(
     answerForm: text('answer_form'),
     charLimit: integer('char_limit'),
     choicesJson: text('choices_json'),
+    choose: text('choose').notNull().default('one'),
     answerExample: text('answer_example'),
     answerAltsJson: text('answer_alts_json'),
     answerNote: text('answer_note'),

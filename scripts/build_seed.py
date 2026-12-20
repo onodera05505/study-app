@@ -172,6 +172,7 @@ def pm_item_rows(case_id: str, items: list[dict], answers: dict) -> list[dict]:
                 "id": n["id"], "case_id": case_id, "parent_id": parent, "level": level, "label": n["label"],
                 "position": len(rows) + 1, "prompt": n.get("prompt"), "answer_form": n.get("answer_form"),
                 "char_limit": n.get("char_limit"), "choices_json": _json(n["choices"]) if n.get("choices") else None,
+                "choose": n.get("choose", "one"),
                 "answer_example": answer["text"] if answer else None,
                 "answer_alts_json": _json(answer["alternatives"]) if answer else None,
                 "answer_note": answer.get("note") if answer else None, "retired": False,

@@ -33,8 +33,13 @@ export function PmCitation({ citation, modified }: { citation: string; modified:
   )
 }
 
+const LABEL_PARTS = /^(.*?)([0-9０-９]*)$/
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 function mentions(text: string, label: string): boolean {
-  return new RegExp(`${label}(?![0-9０-９])`).test(text)
+  const [, head, digits] = LABEL_PARTS.exec(label)!
+  return new RegExp(`${escapeRegExp(head)}[ \u3000]*${digits}(?![0-9０-９])`).test(text)
 }
 
 function placeFigures(
@@ -119,28 +124,46 @@ export function PmBody({ body, figures }: { body: string; figures: PmCaseFigure[
   )
 }
 
-function PmFigureView({ figure }: { figure: PmCaseFigure }) {
+function PmFigureImage({ figure, image }: { figure: PmCaseFigure; image: string }) {
   const [zoomed, setZoomed] = useState(false)
   return (
-    <figure className={`pm-figure ${zoomed ? 'zoomed' : ''}`} id={`pm-fig-${figure.id}`}>
+    <div className={`md-figure pm-figure-image ${zoomed ? 'zoomed' : ''}`}>
+      <button
+        type="button"
+        className="figure-zoom"
+        onClick={() => setZoomed((v) => !v)}
+        aria-label={zoomed ? `${figure.label}を画面幅に合わせる` : `${figure.label}を原寸で表示する`}
+      >
+        <img src={image} alt={figure.description} loading="lazy" />
+      </button>
+      <p className="figure-hint" aria-hidden="true">
+        {zoomed ? 'タップで画面幅に戻す（横にスクロールできます）' : 'タップで拡大'}
+      </p>
+    </div>
+  )
+}
+
+function PmFigureView({ figure }: { figure: PmCaseFigure }) {
+  return (
+    <figure className="pm-figure" id={`pm-fig-${figure.id}`}>
       <figcaption className="pm-figure-label">{figure.label}</figcaption>
-      {figure.image && (
-        <div className={`md-figure ${zoomed ? 'zoomed' : ''}`}>
-          <button
-            type="button"
-            className="figure-zoom"
-            onClick={() => setZoomed((v) => !v)}
-            aria-label={zoomed ? `${figure.label}を画面幅に合わせる` : `${figure.label}を原寸で表示する`}
-          >
-            <img src={figure.image} alt={figure.description} loading="lazy" />
-          </button>
-          <p className="figure-hint" aria-hidden="true">
-            {zoomed ? 'タップで画面幅に戻す（横にスクロールできます）' : 'タップで拡大'}
-          </p>
-        </div>
+      {figure.tableMd ? (
+        <>
+          <Markdown source={figure.tableMd} className="pm-table" />
+          {figure.image && (
+            <details className="pm-figure-more">
+              <summary>原本の画像を開く</summary>
+              <PmFigureImage figure={figure} image={figure.image} />
+            </details>
+          )}
+        </>
+      ) : (
+        figure.image && <PmFigureImage figure={figure} image={figure.image} />
       )}
-      {figure.tableMd && <Markdown source={figure.tableMd} className="pm-table" />}
-      <p className="pm-figure-desc">{figure.description}</p>
+      <details className="pm-figure-more pm-figure-desc">
+        <summary>{figure.label}の説明を読む</summary>
+        <p>{figure.description}</p>
+      </details>
     </figure>
   )
 }

@@ -1,0 +1,1949 @@
+[
+ {
+  "topic_id": 202,
+  "term": "セキュアブート（UEFI：Unified Extensible Firmware Interface）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "UEFI が登録済みの検証鍵で、起動に関わるプログラムの署名を 1 つずつ確かめ、署名が無効な物は実行しません。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「UEFI（検証鍵を持つ）」から「ブートローダ」「OS カーネル・ドライバ」へ署名が有効なら進む線と、「改ざんされたプログラム（署名が一致しない）」から「実行を拒否」へ向かう線を並べ、線に「署名が有効→実行」「署名が無効→拒否」と書く。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "署名を確かめる関所が起動の段ごとにあり、無効なら止まるという動きは、経路の分かれで見せると一目で言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "OS が起動しきるまでの時間帯はマルウェア対策ソフトがまだ動いておらず、そこをセキュアブートが守ります。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "timeline",
+    "idea": "電源投入から「UEFI」「ブートローダ」「OS 起動」「対策ソフト起動」を目盛りにし、「セキュアブートが守る期間」と「マルウェア対策ソフトが守る期間」の 2 つの帯を前後に並べ、前の帯を強調する。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "守る時間帯の切れ目が要点で、時間軸に 2 つの帯を並べると、対策ソフトの手前の穴を誰が埋めるかが図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "TPM は鍵や起動時の測定値を安全に保管するチップで、セキュアブートと組み合わせて使います。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 組み合わせて使う技術",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 者の役割の違いが 1 段落で言え、比べる観点が立つほどの違いがありません。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 203,
+  "term": "セキュリティクリアランス",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "秘密情報を扱う職務に就く前に、本人の経歴や対外関係を調べて適性を評価し、合格した人に資格を与え、資格の水準で扱える情報の機密度が決まります。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "「調査（経歴・犯罪歴・経済状況・対外関係）」「評価（任せてよい人物か）」「資格の付与（水準つき）」「水準に合う機密度の情報を扱う」を下る段に並べ、段の間に「調べた結果」「合格」「水準」と書く。主役が人であることを person の絵記号で示す。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "評価の対象が人で、配属の前に段を踏む制度だと段階図で見せると、情報や場所への対策と取り違えません。",
+    "benefit": 2
+   },
+   {
+    "point": "名前の似たクリアデスクは机の上を片付ける場所の管理で、人に与える資格とは無関係です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 「クリアランス」と「クリアデスク」",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 者の 1 点だけの違いで、本文の 1 文で足ります。",
+    "benefit": 1
+   },
+   {
+    "point": "日本でも 2024 年の法律で経済安保情報を扱う人の適性評価の制度ができました。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "事実が 1 つで、図にする中身がありません。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 205,
+  "term": "ランサムウェア対策（データのバックアップ，3-2-1 ルール，WORM（Write Once Read Many）機能，イミュータブルバックアップ）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "感染した PC から書き込めるバックアップ先は一緒に暗号化されるので、WORM やオフラインのように PC から書き換えられない場所にバックアップを置きます。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「感染した PC」から「共有フォルダのバックアップ（暗号化される）」へ「書き込める→暗号化」の線、「WORM ストレージ（上書き・削除を拒否）」へ「書込みを拒否」の線、「オフラインのバックアップ（つながっていない）」へは線が届かない形を並べ、WORM を強調する。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "判断の一点「感染した PC から書き換えられるか」を、届く線と拒まれる線の違いで見せると図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "RAID5 やレプリケーションは壊れることへの備えで、暗号化は正常な書込みとして複製先にもそのまま反映されます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「冗長化・複製（RAID5・レプリケーション）」「書換え不可の保管（WORM・オフライン）」、列に「ディスクの故障」「ランサムウェアの暗号化」を取り、各セルに守れるか・なぜかを書き、冗長化×暗号化のセルを強調する。",
+    "after": "### 可用性の対策とは別物",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 種類の対策を 2 種類の脅威で比べる格子にすると、効く組合せと効かない組合せが表をたどるだけで分かります。",
+    "benefit": 2
+   },
+   {
+    "point": "3-2-1 ルールは、3 つのコピーを 2 種類の媒体に持ち、1 つを遠隔地に置く決まりです。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 3-2-1 ルール",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "数と置き場所の決まりが 1 文で言え、図にしても値を並べるだけになります。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 207,
+  "term": "OS コマンドインジェクション対策",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "シェルを経由すると入力中の「;」などがコマンドの区切りとして解釈されて不正なコマンドが実行されますが、シェルを介さずプログラムと引数を直接指定すれば、区切り記号はただの文字列のままです。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "同じ「区切り記号つきの入力」から、上の経路は「シェル（記号を区切りとして解釈）」を通って「本来のコマンド」と「仕込まれたコマンド」の 2 つに分かれて実行され、下の経路は「プログラムを直接呼ぶ（引数として渡す）」を通って「引数 1 つの文字列として処理」に届く形を並べ、線に何として渡るかを書く。下の経路を強調する。",
+    "after": "### 対策の考え方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "根本対策がなぜ効くかは、シェルの有無で入力の解釈が分かれる経路の違いにあり、2 本の経路を並べると図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "許可リストの検査やエスケープは抜けが生じやすい緩和策で、補助の位置づけです。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 対策の考え方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "根本対策と補助の順位が 1 文で言えます。",
+    "benefit": 1
+   },
+   {
+    "point": "入力が渡る先と、何として解釈されるかで、OS コマンドインジェクション・SQL インジェクション・ディレクトリトラバーサルが分かれます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に 3 つの攻撃、列に「入力が渡る先（シェル・データベース・ファイルパス）」「何として解釈されるか（コマンド・SQL 文の断片・公開範囲外を指す相対パス）」を取る 3×2 の格子にする。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 つの攻撃を同じ 2 観点で比べる形で、格子にすると行をたどるだけで区別が言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 211,
+  "term": "パスワードクラック対策（ソルト，ストレッチングほか）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "ソルトは利用者ごとに違う文字列を付けてからハッシュ化するので、同じパスワードでもハッシュ値が変わり、事前計算した表が使えず 1 人分ずつ解き直すことになります。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "利用者 A と B が同じパスワードを持ち、それぞれ別のソルトを付けてハッシュ関数を通ると別のハッシュ値になる 2 本の経路を並べ、「レインボーテーブル（事前計算の表）」からの照合の線が両方で外れる形にする。線に「パスワード＋ソルト」「ハッシュ化」と書く。",
+    "after": "### しくみ — 何から守る対策か",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "同じ入力が違う出力になることがソルトの芯で、2 人分の経路を並べると図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "ストレッチングはハッシュ化を数千〜数万回繰り返す対策で、1 回だけの正規のログインには一瞬の遅れで済み、何億回も試す攻撃者には計算量が何千倍にも効きます。",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「正規のログイン（1 回）」「攻撃者の総当たり（何億回）」、列に「ストレッチングなし」「ストレッチングあり（数千〜数万回）」を取り、セルに掛かる時間の感じ（一瞬・一瞬の遅れ・現実的な時間で解ける・割に合わない）を書き、攻撃者×ありを強調する。",
+    "after": "### しくみ — 何から守る対策か",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "同じ繰り返しが試行の回数によって効き方が変わる非対称が要点で、2×2 の格子で比べると図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "ソルトとストレッチングが効くのは攻撃者の手元での解読で、ログイン画面への総当たりにはアカウントロックなどの別の対策が要ります。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「オフラインの総当たり（漏れたハッシュ値を手元で照合）」「オンラインの総当たり（ログイン画面へ次々に入力）」、列に「解読が行われる場所」「効く対策」を取る 2×2 の格子にする。",
+    "after": "### オンラインの攻撃への対策との違い",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "どこで解読されるかで対策が分かれる対応は、格子で比べると行をたどるだけで言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 212,
+  "term": "使用性（usability）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "使用性は JIS X 25010 の品質特性の 1 つで、利用者から見た使いやすさ（習得・操作・誤操作の防止・アクセシビリティ）を扱います。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 品質特性の中での位置づけ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "特性の名前を並べるだけの一覧になり、本文の 1 文で位置づけが言えます。",
+    "benefit": 1
+   },
+   {
+    "point": "「1 時間以内」のような同じ形の目標でも、その時間が習得に費やされるなら使用性、復旧に費やされるなら信頼性の目標です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「初めての利用者が 1 時間以内に基本の操作を覚える」「障害から 1 時間以内に復旧する」の 2 つの目標、列に「時間が費やされるもの」「品質特性」を取り、使用性のセルを強調する。",
+    "after": "### 目標値を数値にする",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "形が同じ 2 つの目標を同じ観点で比べると、時間の使い道で特性が分かれることが格子だけで言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 213,
+  "term": "デザインレビュー",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "欠陥は作り込んだ工程から離れるほど修正費用が膨らむので、設計の誤りは設計工程のうちに見つけて取り除きます。",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「設計工程の中で見つける」「テスト工程で見つける」、列に「やり直す物（設計書だけ／設計書・プログラム・テスト）」「修正の費用（小さい／大きい）」を取り、設計工程の中の行を強調する。",
+    "after": "### なぜ設計段階で見つけるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "見つける時期で直す物の数が変わることが要点で、2 つの時期を同じ観点で比べると図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "ウォークスルー・インスペクション・ピアレビューは主催と進め方が違うレビューの形式です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### レビューの代表的な形式",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文に表があり、表は文章のままにします。",
+    "benefit": 1
+   },
+   {
+    "point": "合否を判定する検査や監査と違い、作り手の側が欠陥を取り除くために行います。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### レビューの代表的な形式",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 者の 1 点だけの違いで、本文の 1 文で足ります。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 214,
+  "term": "マイクロサービスアーキテクチャ",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "業務機能ごとに分けたサービスがそれぞれ自分のデータを持ち、API だけでやり取りするので、1 つのサービスを変えても他に響かず単独でデプロイできます。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「注文サービス」「在庫サービス」「決済サービス」の箱をそれぞれ自分の DB（cylinder）と組にし、サービスの間を「API で依頼と結果」の線だけで結ぶ。在庫サービスを強調し「この 1 つだけ直して再デプロイ」と一言を入れる。",
+    "after": "### 分割して疎結合にする",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "API だけでつながり中身が閉じている構成は、箱と線で見せると影響が広がらない理由まで図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "独立させる代わりに、技術の足並み・データの整合性・通信の効率といった全体をそろえる仕事が重くなります。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "列に「モノリシック」「マイクロサービス」、行に「変更とデプロイ」「データの整合性」「処理の呼出し」を取る 3×2 の格子で、得るもの（変更が閉じる）と払うもの（整合性の手間・ネットワーク越しの呼出し）を並べる。",
+    "after": "### 独立させることの代償",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "得るものと払うものを同じ観点で 2 方式に並べると、引換えの関係が格子をたどるだけで言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 218,
+  "term": "エラー埋込法",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "埋込みエラーと真のエラーは同じ割合で見つかると仮定し、総数の分かる埋込みエラーの発見率を当てはめて真のエラーの総数を逆算します。",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "棒グラフで、横軸に「埋込みエラー」「真のエラー」、系列に「総数」と「発見数」を取り、本文の例の値（48 個中 36 個、推定 56 個中 42 個）を並べ、両方に「発見率 75%」の注記を付けて同じ割合であることを見せる。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 種類のエラーの発見率がそろうという仮定は量の関係で、棒を並べると比が同じことが図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "計算は、埋込みの発見率を出し、真のエラーの総数を出し、そこから発見済みを引いて残存数を出す順で、総数と残存数のどちらを問われたかで止める段が変わります。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "本文の例の値で「発見率 36÷48＝0.75」「総数 42÷0.75＝56 個」「残存 56−42＝14 個」の 3 段を下る段に並べ、段の間に「同じ率を真のエラーに当てる」「発見済みを引く」と書く。総数の段に「総数を問われたらここで止める」と一言を添えて強調する。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "解く順と止める段が要点で、段階図にすると総数と残存数の取り違えが図だけで防げます。",
+    "benefit": 3
+   },
+   {
+    "point": "極端に見つけやすい誤りを埋め込むと仮定が崩れ、推定は当てになりません。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "条件が 1 つで、本文の 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 219,
+  "term": "信頼度成長モデル",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "ゴンペルツ曲線は累積の誤り検出数が両端で寝て中盤で立ち上がる S 字で、終盤が水平に近づくことが収束の判定根拠です。",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "既存の図 1（S 字と上に凸の曲線を並べた折れ線、左端と右端の注記つき）。",
+    "after": "explanation",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の図が S 字の形と収束の読み方を図だけで言える形で持っており、型も量の変化に合っています。",
+    "benefit": 3
+   },
+   {
+    "point": "終盤だけを見ると上に凸の曲線も寝て見えるので、左端まで確かめて S 字と取り違えないようにします。",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 収束を読み取るときの落とし穴",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "既存の図 1 が上に凸の曲線を並べて受け持っており、別の図は要りません。",
+    "benefit": 1
+   },
+   {
+    "point": "序盤は環境の立ち上げで少なく、中盤に発見が伸び、終盤に残りが減って増えなくなることが S 字の理由です。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### S字になる理由",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "曲線の各部の理由は既存の図 1 の形に本文が添える説明で、別の図にする中身がありません。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 221,
+  "term": "ブルーグリーンデプロイメント",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "本番系と待機系の 2 環境を持ち、待機系を更新して確かめたらロードバランサーの向き先を切り替え、不具合なら向き先を戻すだけで切り戻せます。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「利用者」→「ロードバランサー」から、「ブルー（現行版・今の本番）」へ「今のアクセス」の実線、「グリーン（新版・更新して確認済み）」へ「切替え後のアクセス」の破線を引き、グリーンからブルーへ戻す動きを「不具合なら向き先を戻す」で示す。ロードバランサーを強調する。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "切替えと切り戻しが向き先の付け替えだけで済むことは、2 環境と線の向きで見せると図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "切り替える単位が、ブルーグリーンは環境まるごと、ローリングアップデートはサーバ 1 台ずつ、カナリアリリースは利用者の割合です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に 3 つの手法、列に「切り替える単位」「引換え（資源が二重・全台に時間が掛かる・一部で様子を見てから広げる）」を取る 3×2 の格子にし、ブルーグリーンの行を強調する。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 手法を同じ観点で比べる形で、格子にすると切り替える単位の違いが行をたどるだけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "データベースを共有するなら、新旧どちらの版からも読み書きできるスキーマにしておく必要があります。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "条件が 1 つで、本文の 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 223,
+  "term": "PWA（Progressive Web Apps：プログレッシブウェブアプリ）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "サービスワーカーがページからの通信要求を横取りし、蓄えておいた資源を代わりに返すので、通信できなくても起動できます。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「ページ」→「サービスワーカー（ブラウザの背後で動く）」から、「サーバ」へ「通信できるとき：要求を中継」、「キャッシュ（蓄えた資源）」へ「圏外のとき：代わりに返す」の 2 本の線を分け、サービスワーカーを強調する。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "オフライン起動の核心は通信の横取りという経路の付け替えで、箱と線で見せると図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "オフライン起動・バックグラウンド同期・ホーム画面への追加・プッシュ通知がネイティブアプリに近づく点です。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### ネイティブアプリに近づく点",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "できることの一覧で、本文の箇条書きのままが読みやすいです。",
+    "benefit": 1
+   },
+   {
+    "point": "通信を横取りできる強い仕組みなので、HTTPS でないと動きません。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### ネイティブアプリに近づく点",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "条件が 1 つで、本文の 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 224,
+  "term": "XP（エクストリームプログラミング）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "ペアプログラミング・テスト駆動開発・リファクタリング・継続的インテグレーション・小規模リリースが代表的なプラクティスです。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 代表的なプラクティス",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "名前と一言の一覧で、本文の箇条書きのままが読みやすいです。",
+    "benefit": 1
+   },
+   {
+    "point": "プラクティスは人とチームがどう働くかを定めた行動の約束で、XP の価値観を日々の作業に落とし込んだものです。",
+    "content_type": "概念",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### プラクティスとは何を定めたものか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "定義が本文の 1 文で言え、価値観との対応も例 2 つで足ります。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 225,
+  "term": "アジャイルソフトウェア開発宣言",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "宣言は「形式・文書・契約・計画」よりも「個人と対話・動くソフトウェア・顧客との協調・変化への対応」により価値をおく 4 組の対比です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 4組の対比",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "4 組の対比は本文の箇条書きで左右がそろって読め、格子の大きさ（2〜3）にも収まりません。",
+    "benefit": 1
+   },
+   {
+    "point": "宣言は左側を否定しておらず、左にも価値があると認めています。",
+    "content_type": "概念",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### なぜこの対比なのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "注意が 1 つで、本文の 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 226,
+  "term": "インセプションデッキ",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "用意された 10 個ほどの設問に関係者全員で答えて共有し、状況が変われば作り直すことで、目的とスコープの認識をそろえます。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "進め方が「設問に全員で答えて共有する」の 1 文で言え、段にするほどの手順がありません。",
+    "benefit": 1
+   },
+   {
+    "point": "代表的な設問は、なぜここにいるのか・エレベーターピッチ・やらないことリスト・ご近所さん・トレードオフスライダです。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 何を問う設問なのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "設問の一覧で、本文の箇条書きのままが読みやすいです。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 227,
+  "term": "カオスエンジニアリング",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "正常時の指標を先に決め、障害を注入して指標を比べ、弱点を直し、自動化して繰り返します。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "cycle",
+    "idea": "「定常状態の仮説（正常時の指標を決める）」「実世界の障害を注入（停止・遅延）」「指標を比べる（崩れたら中断）」「弱点を直す」の 4 段を輪にし、段の間に「比べる基準」「注入後の指標」「見つかった弱点」「直した構成で次の実験」と書き、中央に「自動化して継続」。最初の段を強調する。",
+    "after": "### 五つの原則",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "指標を先に決める理由と、実験が自動で回り続けることは、輪の最初の段と戻りの矢印で図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "実験は本番環境で行い、影響範囲は一部のサーバや利用者に局所化します。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "venn",
+    "idea": "入れ子で、外側を「本番環境（実際のトラフィックと構成）」、内側を「実験の対象（一部のサーバ・一部の利用者）」にし、外側だけの領域に「残りの利用者／影響を受けない」、内側に「障害を注入する／指標が崩れたら止める」と書き、内側を強調する。",
+    "after": "### なぜ本番環境なのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "「本番でやる」と「影響を広げない」が組で成り立つことは、範囲の入れ子で見せると図だけで言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 228,
+  "term": "スプリントレビュー",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "スプリントは計画・毎日の進捗共有・終わりのスプリントレビュー・ふりかえりを同じ順で繰り返し、レビューは終わりに成果物をステークホルダに見せる場です。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "cycle",
+    "idea": "「スプリントプランニング（計画を立てる）」「デイリースクラム（毎日の進捗共有）」「スプリントレビュー（成果物を見せる）」「ふりかえり（進め方を見直す）」の 4 段を輪にし、段の間に「スプリントの計画」「できたインクリメント」「受けたフィードバック」「次のスプリントへ」と書き、レビューを強調する。",
+    "after": "### スプリントの中での位置",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "イベントが決まった順で回り、レビューがどこに入るかは、輪の上の位置で図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "レビューはプロダクトを外のステークホルダに見せる場、ふりかえりは進め方をチームの中で見直す場です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「スプリントレビュー」「ふりかえり」、列に「相手」「扱う対象」「次に生かす先（プロダクトバックログ・仕事の進め方）」を取る 2×3 の格子にする。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "同じスプリント末の 2 つのイベントを同じ観点で比べると、外向きと内向きの違いが格子だけで言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 229,
+  "term": "バリューストリームマップ",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "要求からリリースまでの工程を横に並べ、工程ごとの所要時間と工程の間の待ち時間を書き込んで、価値を生む時間と待ちの時間の比からボトルネックを探します。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "timeline",
+    "idea": "日数の目盛り（例）の軸に、「要求の整理」「開発」「テスト」「リリース」の作業の期間と、その間の「待ち（レビュー待ち・環境待ち）」の期間を交互に帯で並べ、一番長い待ちの帯を強調する。値は例と明記する。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "作業と待ちの長さを時間の帯で並べると、待ちの方が長いことやボトルネックの位置が図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "バーンダウンチャートは残作業量の推移を追う図で、工程ごとの時間は読み取れません。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「バリューストリームマップ」「バーンダウンチャート」、列に「並べるもの」「目的」を取る 2×2 の格子にする。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "似た 2 つの図を同じ観点で比べると、役割の違いが格子だけで言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 230,
+  "term": "プロセスアセスメント",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "JIS X 33002 はアセスメントを行う側に評価の手順と評価者の要件を課し、アセスメントはプロセスを測って診断するところまでで、改善は別の活動です。",
+    "content_type": "概念",
+    "function": "関係的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「JIS X 33002（実施の要求事項）」から「アセスメントを行う側」へ「評価の手順・評価者の要件」の線、そこから「組織のプロセス」へ「測定・診断」の線、「診断結果」から「プロセス改善（別の活動）」と「取引先の能力の判定」へ「使い道」の線を引き、アセスメントを行う側を強調する。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "規格が要求を課す相手と、診断が改善の前段であることは、誰から誰へ何が渡るかの線で図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "CMMI は成熟度を段階で評価する物差しのモデルで、JIS X 33002 は評価の実施の要求事項です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 者の 1 点だけの違いで、本文の 1 文で足ります。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 231,
+  "term": "ペルソナ",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "ペルソナは名前・年齢・職種・利用場面・IT の習熟度まで決めた仮想の人物で、チーム全員が同じ具体像で機能を判断できるようにします。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": true,
+    "type": "parts",
+    "idea": "whole を「ペルソナ（仮想の人物）」として person の絵記号を添え、部位に「名前と年齢（例 30 代）」「職種（例 営業職）」「利用場面（例 外出先からスマートフォン）」「IT の習熟度」「行動の特性」を並べる。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "抽象的な「ユーザー」と違い属性まで作り込むことは、人物像の中身を部位で見せると図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "利用者の役割が複数あれば役割ごとに作り、1 人に全属性を詰め込みません。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "決まりが 1 つで、本文の 1 文で言えます。",
+    "benefit": 1
+   },
+   {
+    "point": "ユーザーストーリーでは「〈ペルソナ〉として、〜したい」の主語になります。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### アジャイル開発での使われ方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "文の型が 1 つで、本文の 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 232,
+  "term": "著作者人格権",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "委託契約で著作権（財産権）を委託元へ移転しても、譲渡できない著作者人格権は委託先に残るので、「行使しない」と約束させます。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「委託先（著作者）」の中に「著作権（財産権）」と「著作者人格権（同一性保持権を含む）」の箱を置き、財産権から「委託元」へ「契約で移転」の線、人格権は委託先に残したまま委託元へ「行使しないと約束」の線を引き、人格権を強調する。",
+    "after": "### しくみ（なぜ「行使しない」と書くのか）",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "移る権利と残る権利の分かれが要点で、線の行き先の違いで見せると不行使条項が要る理由まで図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "財産権は譲渡できるので移転させ、人格権は譲渡できないので不行使を約束させます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文に 2 行の対比があり、上の図が同じ違いを受け持ちます。",
+    "benefit": 1
+   },
+   {
+    "point": "職務著作では法人が著作者になり人格権も法人に属するので不行使条項は要りませんが、委託開発では著作権は委託先に発生します。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「職務著作（従業員が職務で作成）」「委託開発」、列に「著作者（権利が発生する先）」「不行使条項」を取る 2×2 の格子にする。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの開発の形を同じ観点で比べると、どちらで条項が要るかが格子だけで言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 234,
+  "term": "WBS",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "WBS はプロジェクトのスコープを成果物へ、成果物を作業へと段階的に分解し、見積りと管理ができる大きさで止めます。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "「プロジェクトのスコープ（文章のままの範囲）」「成果物（範囲を得るための物）」「作業（成果物を作る仕事）」「ワークパッケージ（見積り・割当て・管理の単位）」を下る段に並べ、段の間に「成果物に分ける」「作業に分ける」「管理できる大きさで止める」と書き、最後の段を強調する。",
+    "after": "### WBS はスコープを作業に変換する道具",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "名前だけの樹形図ではなく、スコープが見積りできる単位へ変わっていく段として見せると、WBS の働きが図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "対象群は何を決めるプロセスかで分かれ、WBS の作成は「何をやるか」を決めるスコープに入り、活動期間の見積りは時間、予算の作成はコストに入ります。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「スコープ」「時間」「コスト」、列に「決める問い（何を・いつ・いくら）」「代表のプロセス」を取る 3×2 の格子にし、スコープの行（WBS の作成）を強調する。",
+    "after": "### 対象群の線引き",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 つの対象群を同じ 2 観点で比べる形で、格子にすると問いの形からプロセスの所属が行をたどるだけで言えます。",
+    "benefit": 3
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 237,
+  "term": "ワークパッケージ",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "ワークパッケージは WBS を分解した最下位の単位で、位置は「プロジェクトスコープ → WBS の上位 → ワークパッケージ → アクティビティ」の順です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "steps",
+    "idea": "「プロジェクトスコープ（やるべき範囲）」「WBS の上位（成果物と大きな作業）」「ワークパッケージ（見積り・割当て・監視の単位）」「アクティビティ（実行できる大きさの活動）」を下る段に並べ、段の間に「要素分解する」「管理できる大きさで止める」「スケジュール側で展開する」と書き、ワークパッケージを強調する。",
+    "after": "### WBS の階層とワークパッケージの位置",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "どの段の話かを取り違えないことが要点で、頂点から末端までを段で見せるとワークパッケージの位置が図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "分解が粗すぎると見積りが不正確になり、細かすぎると管理の手間が膨らむので、管理できる粒度で止めます。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### WBS の階層とワークパッケージの位置",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "引換えが 1 文で言え、量の関係を示す値もありません。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 238,
+  "term": "コロケーション",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "コロケーションはメンバーを同じ作業場所に集める配置で、すぐ相談できる代わりに場所の費用が掛かり遠隔の要員を使えず、離れて協働するバーチャルチームと使い分けます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「コロケーション」「バーチャルチーム」、列に「働く場所」「得られるもの」「引換え」を取る 2×3 の格子にする。",
+    "after": "### 同じ場所に集める効果",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "正反対の 2 形態を同じ観点で比べると、使い分けの理由が格子だけで言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 239,
+  "term": "タックマンモデル（成立期，動乱期，安定期，遂行期，解散期）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "チームは成立期・動乱期・安定期・遂行期・解散期の順に進み、衝突を経て規範ができてから最も高い成果を出します。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "5 段を下る段に並べ、各段に名前と英語名と一言（様子見・主張がぶつかる・規範と役割ができる・自律して最高の成果・目的を達して解散）を書き、段の間に「遠慮が取れて本音が出る」「衝突から共通の規範ができる」「役割が固まり自律する」「目的を達成する」と書く。動乱期を強調する。",
+    "after": "### 5つの段階",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "段階名と特徴の対応と順序が問われ、段階図で順に並べると説明文から段階名が図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "動乱期は成長の通過点で、順序を飛ばして遂行期に届くことはありません。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 段階が進むしくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "上の段階図の強調と段の間の矢印が受け持ち、別の図は要りません。",
+    "benefit": 1
+   },
+   {
+    "point": "マネージャは段階に応じて指示中心から支援・委譲へと関わり方を変えます。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 段階が進むしくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "変化の向きが 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 241,
+  "term": "ファストトラッキング",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "ファストトラッキングは、先行作業が完全に終わる前に後続作業を始めて期間を縮める技法で、成果物が固まらないまま進むぶん手戻りのリスクが増えます。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "timeline",
+    "idea": "週の目盛り（例）の軸に、「設計」の期間、「開発（従来：設計の後に始める）」の期間、「開発（ファストトラッキング：設計の途中から始める）」の期間を段を分けて並べ、後者を強調し、着手の点に「設計が固まる前に着手／手戻りのリスク」を添える。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "前倒しで重なる分だけ全体が縮むことは、時間軸上の帯の重なりで見せると図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "クラッシングは資源を追加して縮める技法でコストが増え、ファストトラッキングは順序を変えて縮める技法です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「ファストトラッキング」「クラッシング」、列に「何を変えるか（順序・資源）」「コスト」「増えるリスク」を取る 2×3 の格子にする。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの短縮技法を同じ観点で比べると、分かれ目が格子だけで言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 244,
+  "term": "リスク管理",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "JIS Q 21500 のリスクのプロセスは特定・評価・対応・管理の順で、管理は決めた対応が実行され効果を上げているかを見張ります。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "「リスクの特定（潜在的な事象を洗い出す）」「リスクの評価（測って優先順位を付ける）」「リスクへの対応（対策を決める）」「リスクの管理（実行と効果を見張る）」を下る段に並べ、段の間に「洗い出したリスク」「優先順位」「決めた対策」と書き、管理の段を強調する。",
+    "after": "### JIS Q 21500 のリスク関連プロセス",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "4 つの名前と目的文の対応と順序が問われ、段で並べると目的の記述から名前が図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "日常語の「リスク管理」は洗い出しから対策まで全体を指しますが、規格のプロセス名としての「リスクの管理」は対応した後の監視に限られます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "venn",
+    "idea": "入れ子で、外側を「日常語のリスク管理（全体）」、内側を「規格のリスクの管理」にし、外側だけの領域に「特定・評価・対応／規格では別のプロセス名」、内側に「対応後の監視／実行と効果を見張る」と書き、内側を強調する。",
+    "after": "### 見分けるコツ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "言葉の広さの違いは範囲の入れ子そのもので、図だけで狭い方の範囲が言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 245,
+  "term": "テスト密度",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "テスト密度と欠陥密度を組み合わせ、実績がどの領域に落ちたかで取るべき活動を決めます。",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "既存の図 1（テスト密度×欠陥密度の 3×2 の格子、検出漏れの領域を強調）。",
+    "after": "### 領域ごとの判断",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の図が 2 軸の判断を格子で閉じて持っており、型も比べる中身に合っています。",
+    "benefit": 3
+   },
+   {
+    "point": "テスト密度が基準に達して初めて欠陥密度を読み、低すぎる欠陥密度は検出漏れを疑います。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 2軸で品質を評価するしくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "既存の図 1 の列の分け方と強調が受け持ち、別の図は要りません。",
+    "benefit": 1
+   },
+   {
+    "point": "テスト密度＝テストケース数÷規模（KLOC）、欠陥密度＝検出欠陥数÷規模（KLOC）です。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "explanation",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "式が 1 つずつで、本文の 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 246,
+  "term": "サービス可用性",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "可用性の分母は暦どおりの 24 時間×30 日ではなく、SLA で合意した提供時間帯×提供日数です。",
+    "content_type": "概念",
+    "function": "表現的",
+    "draw": true,
+    "type": "timeline",
+    "idea": "1 日の時刻（0 時〜24 時）を目盛りにし、「提供時間帯 7 時〜22 時（分母に数える）」の期間を強調し、「提供時間外 0 時〜7 時」「提供時間外 22 時〜24 時（止まっても数えない）」の期間を並べる。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "分母に数える時間と数えない時間の区切りは、1 日の時間軸に帯で示すと図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "計算は提供予定時間を出し、実績の停止時間と目標で許される停止時間を出して、その差を取ります。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "本文の例の値で「提供予定時間 15 時間×20 日＝300 時間」「実績の停止 300×0.7%＝2.1 時間」「許される停止 300×0.5%＝1.5 時間」「差 2.1−1.5＝0.6 時間」の 4 段を下る段に並べ、段の間に「分母」「実績の停止」「許容の停止」と書き、最初の段（分母）を強調する。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "どの順に何を出すかが要点で、例題の値で段を見せると分母から差までが図だけで言えます。",
+    "benefit": 3
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 248,
+  "term": "RTO（目標復旧時間）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "中断の発生を起点に、RPO はどの時点のデータまで戻すかを過去へ遡って、RTO は何時間以内に復旧させるかを未来へ測り、RLO は時間ではなくどの範囲まで戻すかの水準です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "timeline",
+    "idea": "時間の目盛り（中断の前後の時間）の軸に、点「中断の発生」、中断から過去への期間「RPO／この時点のデータまで戻す」、中断から未来への期間「RTO／この時間以内に復旧させる」を並べ、復旧の点に「RLO／どの範囲・水準まで戻すか」を添え、RTO を強調する。",
+    "after": "### 3つの指標のしくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 指標の区別は中断を挟んだ向きの違いで、時間軸に置くと時間か時点か水準かが図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "取決めの文を時間・時点・水準に分解してから、どの指標の組合せかを判定します。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 記述例の読み分け",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文の読み分けの例が箇条書きで足り、上の時間軸の図が区別を受け持ちます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 252,
+  "term": "CSF（Critical Success Factors：重要成功要因）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "CSF が成功を左右する要因として方向を決め、KGI が最終の目標を定め、KPI が途中の進み具合を測ります。",
+    "content_type": "概念",
+    "function": "関係的",
+    "draw": true,
+    "type": "steps",
+    "idea": "本文の例で「CSF（成功の要因：障害から迅速に復旧する）」「KGI（最終の目標：年間の平均復旧時間 2 時間以内）」「KPI（途中の指標：月次の平均復旧時間）」の 3 段を下る段に並べ、段の間に「要因に対応する目標を置く」「途中経過を測る指標に落とす」と書き、CSF を強調する。",
+    "after": "### CSF・KGI・KPI の関係",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "要因から目標、目標から指標へ落とす順序が要点で、段で見せると記述がどれを指すかが図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "要因なら CSF、達成度を測る指標なら KGI・KPI で、単位や目標値を伴う記述は指標側です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "explanation",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "見分けの基準が 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 253,
+  "term": "是正処置",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "修正は不適合そのものを直し、是正処置は不適合の原因を除いて再発を起こりにくくし、継続的改善は不適合の有無にかかわらず繰り返し高めます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「修正」「是正処置」「継続的改善」、列に「手を打つ相手（症状・原因・SMS とサービス全体）」「効き目（再発は防げない・再発を起こりにくくする・繰り返し高める）」を取る 3×2 の格子にし、是正処置の行を強調する。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 つの活動を同じ観点で比べると、原因に踏み込むかと繰り返すかの違いが格子だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "入力ミスのデータを直すのが修正、チェック手順を足してミスを起きにくくするのが是正処置です。",
+    "content_type": "概念",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 直すのは症状ではなく原因",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "例が 1 つで、本文の 1 文で言え、上の格子が区別を受け持ちます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 257,
+  "term": "GHGプロトコル",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "スコープ 1 は自社が所有・管理する排出源からの直接排出、スコープ 2 は購入した電力の発電に伴う排出、スコープ 3 はそれ以外の間接排出です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 三つのスコープの分け方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文に表があり、表は文章のままにします。",
+    "benefit": 1
+   },
+   {
+    "point": "排出源を自社が所有・管理しているか、自社が買った電力の発電か、の順に見ればスコープが決まります。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「問 1（排出源を自社が所有・管理しているか）」から「はい」で「スコープ 1（直接排出：自家発電・社有車）」、「いいえ」で「問 2（自社が買った電力の発電か）」へ進み、「はい」で「スコープ 2（電力の間接排出）」、「いいえ」で「スコープ 3（委託先などの間接排出）」へ線を引く。問 2 を強調する。",
+    "after": "### 判断の手順",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの問いで 3 つに振り分ける手順は、分かれ道の線で見せると図だけで判定の順が言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 258,
+  "term": "液浸冷却",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "液体冷却には、筐体ごと絶縁性の液体に漬けて液のまま回す単相冷却・気化熱で奪う二相冷却と、金属板の中に冷媒を通して漬けないコールドプレート方式があり、漬けない方式だけ水を使えます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「液浸（単相冷却）」「液浸（二相冷却）」「コールドプレート方式」、列に「機器を液に漬けるか」「熱の奪い方」「冷媒に水を使えるか」を取る 3×3 の格子にし、液浸の 2 行の水の列を強調する。",
+    "after": "### 液浸冷却のしくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 方式を同じ観点で比べると、漬けるかどうかと冷媒の制約の関係が格子だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "液体は空気より熱を運ぶ力が高いので、発熱の大きい GPU サーバでも冷却の消費電力を抑えられます。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 液浸冷却のしくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "理由が 1 つで、本文の 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 262,
+  "term": "監査の独立性と客観性の保持",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "独立性には、身分上・利害関係上のつながりが無い外観上の独立性と、客観性を保つ態度を堅持する精神上の独立性の 2 面があります。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「外観上の独立性」「精神上の独立性」、列に「中身」「確保の仕方（組織の作り・監査人の姿勢）」「損なう例（自分が構築したシステムを監査する・被監査部門に配慮して結論を曲げる）」を取る 2×3 の格子にする。",
+    "after": "### 独立性の二つの面",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの面を同じ観点で比べると、組織で守るか姿勢で守るかの違いが格子だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "客観性は、他の標準的な監査人が同じ手続を行えば同じ結果に至る状態で、監査証拠に基づいて判断します。",
+    "content_type": "概念",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 客観性が保持されているとはどういう状態か",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "定義が 1 文で言えます。",
+    "benefit": 1
+   },
+   {
+    "point": "正当な注意は注意深さ、正当な懐疑心は証拠を批判的に評価する姿勢で、独立性とは別の要件です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "1 点ずつの違いで、本文の箇条書きで足ります。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 265,
+  "term": "IT に係る業務処理統制",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "IT 統制は、個々の業務アプリの処理の中で働く業務処理統制と、それを支える基盤側の全般統制の 2 層で、全般統制が崩れると業務処理統制も信頼できなくなります。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "layers",
+    "idea": "上の層を「業務処理統制（業務アプリの処理の中で働く）」として注記に「入力チェック・エラーの再処理・マスタの管理」、下の層を「全般統制（システム全体の基盤を守る）」として注記に「開発・保守の管理・運用・基盤へのアクセス管理・委託の管理」を置き、上の層を強調する。",
+    "after": "### 全般統制と業務処理統制の分け方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "下が上を支える 2 層の関係は層の図そのもので、どの統制がどちらの層かが図だけで言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "権限を絞る統制はどちらにも出るので、1 つの業務アプリの中の入力・承認の権限なら業務処理統制、OS・ネットワーク・サーバ室への出入りなら全般統制と粒度で分けます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「業務処理統制」「全般統制」、列に「絞る相手」「例」を取る 2×2 の格子にし、同じ「アクセス」の話が粒度で分かれることを見せる。",
+    "after": "### 全般統制と業務処理統制の分け方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "同じ言葉が 2 層に現れる紛らわしさは、同じ観点で並べると格子だけで分けられます。",
+    "benefit": 2
+   },
+   {
+    "point": "入力データのチェック・エラーデータの修正と再処理・マスタデータの維持管理・業務アプリの中の権限と承認が代表例です。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 業務処理統制の代表例",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "例の一覧で、本文の箇条書きのままが読みやすいです。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 269,
+  "term": "参照モデル",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "EA は業務に近い側からビジネス・データ・アプリケーション・テクノロジの 4 階層で整理し、各階層の手本が BRM・DRM・SRM・TRM で、上の階層で決めたことを下の階層が具体化します。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "layers",
+    "idea": "上から「ビジネス（業務体系とシステム体系）」「データ（共有する情報の名称・定義・属性）」「アプリケーション（機能で分けたサービス部品）」「テクノロジ（部品を動かす基盤の標準）」の 4 層を積み、注記に BRM・DRM・SRM・TRM を置き、括弧で上 1 層を「最も業務に近い」、下 1 層を「最も実装に近い」と示し、ビジネスの層を強調する。",
+    "after": "### EA の 4 つの階層と参照モデル",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文の表では読み取りにくい「上ほど業務に近く下が上を具体化する」積み上がりが、層の図で一目で言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "頭文字が中身を指し、B は業務・D はデータ・S はサービス・T は技術です。",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 頭文字と言い換えの手がかり",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "対応が 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 270,
+  "term": "ECRSの原則（Eliminate（排除），Combine（結合），Rearrange（交換），Simplify（簡略化））",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "ECRS は排除・結合・交換・簡略化の順に検討し、前にあるものほど改善の効果が大きいので、まず排除を考え簡略化は最後にします。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "「E 排除（作業をやめる）」「C 結合（まとめる）」「R 交換（順序・場所・担当を入れ替える）」「S 簡略化（簡単にする）」を下る段に並べ、段の間に「やめられなければ」と書き、E の段を強調して「効果が最も大きい」と一言を添える。",
+    "after": "### 4 つの視点と検討する順序",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "検討の順と効果の大きさの向きが要点で、段の並びで図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "改善の前後で作業が消えたか・まとまったか・並び替わったか・楽になったかで、どの視点かを判定します。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "縦軸に「作業の数（減る・変わらない）」、横軸に「変わるもの（作業そのもの・作業の並べ方）」を取る 2×2 の格子に、E（作業が誰にも要らなくなる）・C（複数が 1 つにまとまる）・S（中身が簡単になる）・R（順序や担当が入れ替わる）を置き、紛らわしい R と S のセルを強調する。",
+    "after": "### 見分けるコツ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "4 つの視点を 2 つの観点で切ると、改善例がどれに当たるかを格子をたどって自分で判定できます。",
+    "benefit": 3
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 272,
+  "term": "BPR（Business Process Reengineering：ビジネスプロセスリエンジニアリング）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "BPR の金額面の効果は、空いた時間が生む利益と浮いた人件費を足し、外部委託費を引いて案ごとに比べます。",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "既存の図 1（案ごとの効果を並べた棒グラフ）。",
+    "after": "### 計算の解き方",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の図が本文の例題の値で案ごとの差を棒の高さで見せており、型も量の大小に合っています。",
+    "benefit": 3
+   },
+   {
+    "point": "BPR は今の手順を前提にせず、業務の目的まで遡って一から組み直します。",
+    "content_type": "概念",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 何を「抜本的」と呼ぶのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "定義が 1 文で言えます。",
+    "benefit": 1
+   },
+   {
+    "point": "人件費が効果になるのは業務から外れた人が他部門へ異動する場合だけです。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 判断のポイント",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "条件が 1 つで、本文の 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 276,
+  "term": "インスペクション",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "JIS X 0166 の 4 つの検証手法は、何を対象にどうやって証拠を得るかで分かれ、文書のまま確かめるのがインスペクションです。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「インスペクション」「テスト・デモンストレーション」「分析又はシミュレーション」、列に「対象（文書・動くもの・動かせないもの）」「証拠の得方（読み合わせて検査・動かして確かめる／示す・モデルや計算で示す）」を取る 3×2 の格子にし、インスペクションの行を強調する。",
+    "after": "### 検証手法を選ぶ観点（JIS X 0166）",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "4 手法を同じ 2 観点で比べると、動かさずに確かめるのがどれかが格子だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "レビュー技法としてのインスペクションは、モデレーターが主宰し役割とチェックリストを決めて欠陥を検出する最も形式的なレビューです。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### レビュー技法としてのインスペクション",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "役割の名前を並べるだけになり、本文の 1 段落で言えます。",
+    "benefit": 1
+   },
+   {
+    "point": "ウォークスルーは作成者が主導する非形式的なレビューで、テストは動かして入出力を確かめる手法です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "1 点ずつの違いで、本文の箇条書きで足ります。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 279,
+  "term": "定額契約",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "定額契約は総額を固定するのでコスト超過のリスクを受託者が負い、実費償還契約は実費を委託者が払うのでリスクを委託者が負います。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「定額契約」「実費償還契約」、列に「支払う額」「費用が膨らんだら誰が負うか」「向く作業（スコープが明確・不確か）」を取る 2×3 の格子にする。",
+    "after": "### コスト増のリスクを誰が負うか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの契約形態を同じ観点で比べると、リスクの負い手と使い分けが格子だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "契約が連なるときは、原因の所在を見て契約を 1 本ずつ分けて追加費用の負担者を決めます。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 追加費用の負担者を判断する手順",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "この手順は特定の過去問の状況とその答え（負担者）に結び付いており、図に描くと答えの名指しになるので本文に任せます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 282,
+  "term": "コ・クリエーション戦略",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "従来は企業が価値をつくり顧客は受け取るだけでしたが、コ・クリエーションでは顧客や企業ネットワークが価値づくりに加わり、顧客の経験までを差別化の対象にします。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行に「従来の戦略」「コ・クリエーション戦略」、列に「価値をつくる人」「差別化の対象」「まねされやすさ」を取る 2×3 の格子にし、コ・クリエーションの行を強調する。",
+    "after": "### 誰が価値をつくるのかという転換",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "転換の前後を同じ観点で比べると、誰が・何で差をつけるかの違いが格子だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "オープンイノベーションは主に企業や研究機関の技術を取り込む考え方、プロダクトアウトは企業側を起点にする発想です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "1 点ずつの違いで、本文の箇条書きで足ります。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 283,
+  "term": "ファイブフォース分析（既存競合者同士の敵対関係，新規参入の脅威，代替製品・代替サービスの脅威，買い手の交渉力，供給者の支配力）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "業界の収益性を、中央の既存競合者同士の敵対関係と、それを取り巻く新規参入・代替品・買い手・供給者の 4 つの力で測り、力が強いほど利益は薄くなります。",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "中央に「既存競合者同士の敵対関係（業界内の競争）」を置いて強調し、上に「新規参入者」、下に「代替製品・代替サービス」、左に「供給者」、右に「買い手」を置き、中央へ向かう線に「参入して競合が増える」「別の手段で需要を奪う」「調達コストを上げる」「値下げを迫る」と書く。",
+    "after": "### 5つの競争要因",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "5 つの力がどこから業界に掛かるかは配置と矢印のラベルで運べ、図だけで 5 要因と効き方が言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "PEST 分析はマクロ環境、ファイブフォース分析は業界、バリューチェーン分析は自社の中を見ます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "venn",
+    "idea": "入れ子で、外から「マクロ環境」「業界」「自社」の 3 範囲を重ね、各領域に「PEST 分析が見る（政治・経済・社会・技術）」「ファイブフォース分析が見る（5 つの競争要因）」「バリューチェーン分析が見る（主活動と支援活動）」と書き、業界の領域を強調する。",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "どこを見るかの違いは範囲の入れ子そのもので、図だけで 3 手法の対象が言えます。",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 284,
+  "term": "企業理念",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "経営理念を頂点に、それを達成する手段として経営戦略、さらに事業戦略が下に置かれ、上ほど抽象的・長期的です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "layers",
+    "idea": "pyramid の形で上から「経営理念（存在意義と価値観）」「経営戦略（どの事業領域で戦うか）」「事業戦略（事業ごとの戦い方）」の 3 層を積み、括弧で上側に「抽象的・長期・目標」、下側に「具体的・短期・手段」と添え、経営理念を強調する。",
+    "after": "### ピラミッドの構造",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 者の上下関係と、上が目標で下が手段という向きは、ピラミッドの層で一目で言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "三者の関係は抽象度・時間軸・目標と手段の 3 つの軸の向きで決まります。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 3つの軸（抽象度・時間軸・目標と手段）",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "上の層の図の括弧が向きを受け持ち、本文の 3 行で足ります。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 286,
+  "term": "UX（User Experience）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "UX は使う前の期待・使っている間の感情・使った後の満足まで含む体験の全体で、ある目的を達成する場面を測るユーザビリティより範囲が広い概念です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "timeline",
+    "idea": "「使う前」「使っている間」「使った後」を目標にした軸に、全体に掛かる期間「UX（期待から満足までの体験全体）」と、使っている間だけの期間「ユーザビリティ（目的を達成する場面）」を段を分けて並べ、点に「期待（こう使えたら）」「印象（また使いたいか）」を置き、UX を強調する。",
+    "after": "### ユーザビリティとの違い",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つを分けるのは対象の範囲の広さで、時間に沿った帯の長さで見せると図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "UX デザインは体験価値を高めることを目的に要件やデザインを検討する設計思想です。",
+    "content_type": "概念",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "定義が 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 287,
+  "term": "セグメンテーション",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "細分化の基準は地理的・人口統計的・心理的・行動的の 4 変数で、年齢や職業は人口統計的、人口密度は地理的変数です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 4つの変数",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文に表があり、表は文章のままにします。",
+    "benefit": 1
+   },
+   {
+    "point": "迷ったら、本人の属性データか・地図で決まるか・内面を聞くか・購買履歴に現れるか、と調べ方で分けます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 見分け方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "表の「何で分けるか」の列が受け持ち、本文の 1 段落で言えます。",
+    "benefit": 1
+   },
+   {
+    "point": "セグメンテーションは STP の最初の段で、その後にターゲティング・ポジショニングへ進みます。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 見分け方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 つの名前の順で、本文の 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 288,
+  "term": "パーミッションマーケティング",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "最初に購読の同意のような小さな許可を得て、顧客の反応に応じて詳しい情報・個別の提案へと同意の範囲を段階的に広げます。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "上る段で「小さな許可（メールマガジンの購読に同意）」「詳しい情報の提供（反応に応じて）」「個別の提案（関係が深まる）」の 3 段を並べ、段の間に「反応があれば次の許可を得る」「さらに同意を広げる」と書き、最初の段を強調する。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "同意が段階的に広がることが芯で、上る段で見せると一方的な広告との違いが図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "オプトインメール広告は、この考え方をメール広告に当てはめた代表的な実践手段です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### オプトインメール広告との関係",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "考え方と実装の関係が 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 290,
+  "term": "マスカスタマイゼーション",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "顧客を計測し、既定パターンの組合せで個別仕様を設計し、設計情報を工場へ送り、共通パーツの組合せで量産と同じ工程で作ります。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "「計測（3D スキャナーで顧客の体形）」「設計（既定パターンの組合せで個別仕様）」「送信（設計情報を工場へ）」「製造（共通パーツで量産の工程）」の 4 段を下る段に並べ、段の間に「計測データ」「個別の設計情報」「工場への指示」と書き、製造の段を強調する。",
+    "after": "### しくみ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "受注してから個別に作るのに工程は標準化されている流れは、段階図で見せると図だけで言えます。",
+    "benefit": 2
+   },
+   {
+    "point": "マスカスタマイゼーションは、個別の仕様と量産並みの効率の 2 条件がどちらもそろったときだけ言えます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "縦軸に「仕様（顧客ごとに個別・全員に同じ）」、横軸に「作り方（量産の効率・一品ずつ）」を取る 2×2 の格子に、「マスカスタマイゼーション」「オーダーメイド（個別だが効率は低い）」「大量生産（効率は高いが仕様は同じ）」「同じ物を少量ずつ」を置き、マスカスタマイゼーションのセルを強調する。",
+    "after": "### 成り立つための2条件",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 条件の AND は 2×2 の格子の 1 マスそのもので、どちらかが欠けた形との違いが図だけで言えます。",
+    "benefit": 3
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 293,
+  "term": "ビジネスモデルキャンバス",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "9 つのブロックは中央の価値提案を挟んで、左が価値を生む側、右が価値を届ける側、下がお金の出入りに並びます。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "既存の図 1（9 区画を格子の位置に置いた箱と矢印）。",
+    "after": "### 9つのブロック",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "既存の図が配置そのものを図だけで言える形で持っており、型を替えるほどの利点がありません。",
+    "benefit": 3
+   },
+   {
+    "point": "顧客が対価を払う価値そのものが VP、価値を生むために自社が抱える設備は KR です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 区画の埋め方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 者の 1 点だけの違いで、本文の 1 文で足ります。",
+    "benefit": 1
+   },
+   {
+    "point": "区画は価値 → 人 → お金の順に見ていくと関係が掴めます。",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 区画の埋め方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "順が 1 文で言え、既存の図の配置が受け持ちます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 296,
+  "term": "ダーウィンの海（Darwinian Sea）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "技術が利益を生むまでの研究・開発・事業化・産業化の 4 段の移行点に、魔の川・死の谷・ダーウィンの海の 3 つの障壁があり、ダーウィンの海は事業化から産業化への障壁です。",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "上る段で「研究（技術の種）」「開発（製品にする）」「事業化（市場に出す）」「産業化（産業として定着）」の 4 段を並べ、段の間に「魔の川：研究成果が製品のテーマに結び付くか」「死の谷：資金と人材を確保できるか」「ダーウィンの海：競合との淘汰を生き残るか」と書き、3 つ目の矢印の先の産業化を強調する。",
+    "after": "### 3つの障壁と段階の対応",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "障壁がどの移行点にあるかが問われ、段の間の矢印に名前を置くと 3 つの障壁が図だけで一意に言えます。",
+    "benefit": 3
+   },
+   {
+    "point": "キャズムはイノベータ理論の普及の溝で、製品が市場に広まる段階の話です。",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "出どころの違いが 1 文で言えます。",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ }
+]

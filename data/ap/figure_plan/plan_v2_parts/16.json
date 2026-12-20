@@ -1,0 +1,997 @@
+[
+ {
+  "topic_id": 753,
+  "term": "ペネトレーションプライシング",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "低価格で売ると販売量が増え、規模の経済と経験曲線効果で原価が下がり、後発が価格で追いつけなくなる",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「低価格で売り出す\\n1 個の利益は薄い」→「販売量が増える\\nシェアを先に取る」→「原価が下がる\\n固定費の分散と慣れ」→「後発は追いつけない\\n価格で勝てない」を並べ、線に「買い手が集まる」「量産が進む」「低い原価構造を先に持つ」を書く。原価が下がる箱を強調",
+    "after": "### 安く売ってなぜ得になるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "安く売っても得になる理由は因果の連鎖で、線のラベルで運ぶと本文の理屈が図だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "ペネトレーションは低価格でシェアを狙い、スキミングは高価格で開発費を早く回収する逆向きの戦略である",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "列＝ペネトレーション・スキミング、行＝売り出し価格・狙い・向く条件 の 3×2。ペネトレーションの「狙い（シェア）」を強調",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 戦略を同じ観点で並べると、価格と狙いが正反対であることと向く企業の違いが表だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "コストプラス法・バリュープライシング・キャプティブプライシングは、価格の高低ではなく何を基準に値を決めるかの軸の話である",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "軸が違うという 1 点で、本文の 1 文で言える",
+    "benefit": 1
+   },
+   {
+    "point": "初期は赤字を覚悟するので資金力と生産能力のある企業でなければ取れず、下げた価格は上げにくい",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 安く売ってなぜ得になるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "条件と代償の 2 つの事実で、本文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 754,
+  "term": "行動ターゲティング広告",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "行動ターゲティング・リスティング・コンテンツ連動は、広告を選ぶ手掛かりが今の状態か、たまった履歴かで分かれる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行＝行動ターゲティング・リスティング・コンテンツ連動、列＝手掛かり・紐づける相手・広告が出る場所 の 3×3。行動ターゲティングの「手掛かり（たまった履歴）」を強調",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "似た 3 手法を手掛かりの観点で並べると、行と列をたどって違いが表だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "配信事業者が利用者の検索・閲覧・購買の履歴を蓄積して利用者像を作り、利用者が別のサイトを訪れたときに関連の広告を差し込む",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「利用者\\n検索・閲覧・購買する」→「配信事業者\\n履歴から利用者像を作る」→「別の Web サイト\\n内容は広告と無関係」を並べ、線に「Cookie で行動の履歴」「利用者像に合う広告」と書き、利用者が別のサイトを訪れる線も引く。配信事業者を強調",
+    "after": "### 行動の履歴から興味を推定する",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "広告がサイトでなく利用者に紐づく経路は、線で見せると出す場所と内容が無関係でよい理由が図で言える",
+    "benefit": 2
+   },
+   {
+    "point": "個人の行動の追跡にはプライバシーの懸念があり、オプトアウトの提供が求められる",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 行動の履歴から興味を推定する",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "懸念と対応の 1 点で、本文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 755,
+  "term": "死の谷（Valley of Death）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "技術経営では基礎研究から市場で稼ぐまでを段階に分け、研究→開発の壁が魔の川、開発→事業化の谷が死の谷、事業化後の生存競争がダーウィンの海である",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "direction up で「基礎研究\\n技術の成果を得る」「製品開発\\n試作品ができる」「事業化\\n量産と販売を立ち上げる」「市場で定着\\n競合に勝ち残る」の 4 段を上る階段にし、段の間の矢印に「魔の川\\n需要に結び付ける」「死の谷\\n設備・販路・資金が要る」「ダーウィンの海\\n競合・代替品と戦う」を書く。事業化の段を強調",
+    "after": "### 技術が製品になるまでの3つの難所",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 つの難所はどの段階とどの段階の間かが要点で、段と矢印に名前を置くと死の谷の位置が図だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "死の谷を渡るのに要るのは技術ではなく量産設備・販路・資金といった事業化の資源である",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 技術が製品になるまでの3つの難所",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "段階図の矢印のラベルが受け持ち、別の図は要らない",
+    "benefit": 1
+   },
+   {
+    "point": "キャズムは売り始めた後に普及が初期の顧客層で止まる溝で、死の谷より後の段階にあたる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "死の谷より後という 1 点で、本文の 1 文で言える",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 756,
+  "term": "コンカレントエンジニアリング",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "直列型は図面の完成後に量産できないと分かって差し戻すが、コンカレントエンジニアリングは設計の途中から生産部門が参加して手戻りを前倒しで潰し、開発期間を縮める",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "既存の図 1（直列型とコンカレントを工程の進め方・量産できないと分かる時期・開発期間で比べる 3×2）をそのまま使う",
+    "after": "### 直列から並列へ",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "2 つの進め方を同じ観点で並べた表で、違いが図だけで言える。型を変えても理解は上がらない",
+    "benefit": 2
+   },
+   {
+    "point": "開発期間を短縮する手立ては経営資源の出どころと実現方法の 2 軸で分かれ、コンカレントエンジニアリングは組織内の組織的アプローチに入る",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "既存の図 2（経営資源 組織内／組織外 × 技術的／組織的 の 2×2。コンカレントのセルを強調）をそのまま使う",
+    "after": "### 2つの軸での位置づけ",
+    "existing_figure_id": 2,
+    "existing_action": "keep",
+    "reason": "2 軸の分類は matrix が手本どおりに運ぶ",
+    "benefit": 3
+   },
+   {
+    "point": "設計の初期段階に検討の労力を集中させる考え方をフロントローディングと呼ぶ",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 直列から並列へ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "名前 1 つで、本文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 757,
+  "term": "セル生産方式",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "ライン生産方式は作業場所ごとの分業で少品種大量に強く、セル生産方式は 1 人か数人が組立てから検査までを担い、品種の切り替えが速く多品種少量に向くが多能工の育成が前提になる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "列＝ライン生産・セル生産、行＝1 人の担当範囲・品種や量の変化への対応・前提と弱み の 3×2。セル生産の「品種や量の変化への対応」を強調",
+    "after": "### 1人が最後まで作る利点と条件",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 方式を同じ観点で並べると、担当範囲の広さが切り替えの速さと多能工の前提に結び付くことが表だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "かんばん方式は後工程から前工程へ必要な量と時期を伝え、中間在庫を減らす",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "決めるのが作る量と時期という 1 点で、本文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 758,
+  "term": "EDI",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "EDI の取決めは情報伝達規約・情報表現規約・業務運用規約・取引基本規約の 4 階層で、上の 2 つが技術的、下の 2 つが業務上の取決めである",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "layers",
+    "idea": "上から「情報伝達規約\\nどの通信手順・回線で送るか」（note 全銀手順）「情報表現規約\\nデータの形式と項目の並び」（note EDIFACT）「業務運用規約\\n送受信の時間帯・障害時の対応」「取引基本規約\\n取引を法的に成立させる契約」の 4 層を積み、左の括弧で 0〜1 を「技術的な\\n取決め」、2〜3 を「業務上の\\n取決め」とくくる",
+    "after": "### 4つのレベルの取決め",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "4 階層と技術／業務の区切りは、層と括弧で見せるとどの取決めがどちら側かが図だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "Web-EDI は導入を軽くしたが、得意先ごとに画面の仕様が違うと、複数の得意先を抱える中小企業が画面の数だけ操作を覚える多画面問題が起きる",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "中央に「受注側の中小企業\\n画面ごとに操作を覚える」を強調して置き、右に「得意先 A の Web 画面\\n独自の仕様」「得意先 B の Web 画面\\n別の仕様」「得意先 C の Web 画面\\nさらに別の仕様」を縦に並べ、線にそれぞれ「ブラウザで受発注」を書く",
+    "after": "### 専用線から Web へ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "多画面問題は 1 社が複数の画面に向き合う構造で、構成を見せると負担の生まれ方が図だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "EOS は発注に特化したしくみ、VAN は付加価値を付けた通信サービスで取決めそのものは含まない",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "それぞれ EDI との差が 1 点で、本文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 759,
+  "term": "エスクローサービス",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "エスクローでは落札者が事業者へ代金を払い、入金の通知で出品者が発送し、落札者の受取りの通知で事業者が手数料を引いて出品者へ送金する",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "sequence",
+    "idea": "登場人物を落札者・エスクロー事業者・出品者の 3 人にし、「代金を支払う（出品者には渡らない）」「入金を確認したと通知」「商品を発送」「受け取って問題がないと通知」「手数料を引いて送金」の 5 手順を並べる。最初の手順の note に「この時点で代金は事業者が預かる」",
+    "after": "### なぜ第三者が預かるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 者の間で代金と商品が動く順番が要点で、やり取りを並べると代金と商品の引換えが図だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "守る範囲は代金と商品の引換えまでで、品質や真贋、事業者自身の信用までは担保しない",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### なぜ第三者が預かるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "守る範囲の限定は本文の 1 文で言える",
+    "benefit": 1
+   },
+   {
+    "point": "決済代行は支払の実行を担い、評価制度は判断材料を出すだけで、どちらも個々の取引の履行は担保しない",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "履行を担保しないという 1 点で、本文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 760,
+  "term": "クラウドソーシング",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "発注者が仲介サイトに業務内容・報酬・納期を掲示し、応募してきた不特定多数の個人から受注者を選ぶのがクラウドソーシングで、委託先が特定の企業でない点が一般の外注との違いである",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「発注者\\n人手や技能を調達したい」→「仲介サイト\\n募集を掲示し報酬を預かる」（強調）を線「業務内容・報酬・納期」で結び、右に「個人 A\\n翻訳」「個人 B\\nデザイン」「小規模事業者 C\\n開発」を置いて仲介サイトへの線に「応募」を書く",
+    "after": "### 群衆に仕事を出すということ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "受注者が不特定多数から選ばれる構造は、経路を見せると一般の外注との違いが図だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "群衆に呼びかけて募るのが働き手ならクラウドソーシング、事業の資金ならクラウドファンディング、遊休資産の借り手ならシェアリングエコノミーである",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行＝クラウドソーシング・クラウドファンディング・シェアリングエコノミー、列＝募る相手・やり取りする物 の 3×2。クラウドソーシングの「募る相手（働き手）」を強調",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "名前の似た 3 つを何を募るかで並べると、最大の分かれ目が表だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "ここでのクラウドは群衆（crowd）で、クラウドコンピューティングの雲（cloud）とは別語である",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "explanation",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "綴りの違い 1 点で、本文で足りる",
+    "benefit": 1
+   },
+   {
+    "point": "成果物の品質が事前に読みにくく、秘密情報と著作権の扱いを契約で明示する必要がある",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 群衆に仕事を出すということ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "弱点の列挙で、本文の箇条で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 761,
+  "term": "SRI（Socially Responsible Investment：社会的責任投資）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "SRI は投資家が財務の評価に加えて社会的責任への取組みを評価して投資する行動で、CSR はその評価を受ける企業側の活動である",
+    "content_type": "概念",
+    "function": "関係的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "左に「企業\\nCSR の取組みをする」、右に「投資家\\n財務と非財務で評価する」（強調）を置き、企業→投資家の線に「ディスクロージャー\\n取組みの情報を開示」、投資家→企業の線に「SRI\\n責任を果たす企業へ資金」を書く",
+    "after": "### 財務諸表だけでは見えないもの",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "主語が投資家か企業かが最大の取り違えで、2 者と線の向きで見せると SRI と CSR の立ち位置が図だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "投資先の選び方にはネガティブスクリーニング・ポジティブスクリーニング・エンゲージメント・コミュニティ投資がある",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 投資先の選び方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "4 方式の名前と一言の一覧で、本文の箇条で足りる",
+    "benefit": 1
+   },
+   {
+    "point": "ESG 投資は環境・社会・企業統治の 3 観点で評価する、SRI をより体系立てた呼び方である",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "呼び名の言い換えで、本文の 1 文で言える",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 762,
+  "term": "ワークシェアリング",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "仕事の総量が減ったとき、人を減らして 1 人の仕事量を保つ代わりに、人を減らさず労働時間と賃金を全員で分け合うのがワークシェアリングである",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "列＝人員の削減・ワークシェアリング、行＝働く人の数・1 人の労働時間と賃金・前提 の 3×2。ワークシェアリングの「働く人の数（減らさない）」を強調",
+    "after": "### 仕事を分け合うという発想",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "企業がとれる 2 つの手段を同じ観点で並べると、雇用の量を守る代わりに賃金が下がることが表だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "ワークシェアリングには緊急避難型・中高年雇用維持型・雇用創出型・多様就業対応型の 4 つの型がある",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 4つの型",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "4 型の名前と一言の一覧で、本文の箇条で足りる",
+    "benefit": 1
+   },
+   {
+    "point": "ワークライフバランスは仕事と生活の調和が狙いで、ワークシェアリングは雇用の量を守る手立てである",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 仕事を分け合うという発想",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "狙いの違い 1 点で、本文の 1 文で言える",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 763,
+  "term": "ワークライフバランス",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "憲章の 3 つの社会の姿は、指標が何を数えているかで決まり、施策もそれぞれの姿に属する",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行＝就労による経済的自立・時間の確保・多様な働き方の選択、列＝数えているもの・指標の例・属する施策 の 3×3。多様な働き方の行の「属する施策（育児休業・テレワーク・フレックスタイム）」を強調",
+    "after": "### なぜ3つに分けるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文の表と箇条と次の節に散った指標と施策を 1 つの格子にまとめると、指標や施策からどの姿かを表だけでたどれる",
+    "benefit": 2
+   },
+   {
+    "point": "仕事と生活の調和が崩れる原因は収入不足・長時間労働・働き続けられないことの 3 つで、手当てがそれぞれ違うので 3 つに分ける",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### なぜ3つに分けるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 つに分ける理由は本文の文で言え、格子の行が受け持つ",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 764,
+  "term": "企業の社会的責任（CSR：Corporate Social Responsibility）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "CSR の土台は法令や社会規範を守るコンプライアンスで、その上に本業のやり方に組み込む環境・人権・公正な取引への配慮、さらに本業の外の寄付や文化支援が載る",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "layers",
+    "idea": "上から「社会貢献\\nフィランソロピー・メセナ」「本業のやり方\\n環境・人権・公正な取引への配慮」（強調）「コンプライアンス\\n法令と社会規範を守る」の 3 層を積み、右の note に「CSR の一部」「CSR の中心」「最低限の条件」を書く",
+    "after": "### コンプライアンスとの重なり",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "土台から広がる範囲は層で見せると、CSR がコンプライアンスより一段広く中心が本業にあることが図だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "CSR が責任を負う相手は株主だけでなく従業員・顧客・取引先・金融機関・行政・地域住民まで広がる",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### ステークホルダの広がり",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "相手の名前を並べる一覧になり、本文の文で足りる",
+    "benefit": 1
+   },
+   {
+    "point": "CSR は企業側の活動で、その取組みを評価して投資するのが投資家側の SRI である",
+    "content_type": "概念",
+    "function": "関係的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "主語の違いは SRI の論点の図が受け持ち、ここは本文の 1 文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 765,
+  "term": "BI（Business Intelligence）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "BI は業務システムに溜まったデータを DWH・データマートに蓄積し、OLAP やデータマイニングで分析し、ダッシュボードで提示して経営の判断に使う",
+    "content_type": "プロセス",
+    "function": "変換的",
+    "draw": true,
+    "type": "steps",
+    "idea": "direction down で「業務システム（ERP 等）\\n日々の処理でデータを生む」「DWH・データマート\\n時系列に統合して蓄積」「OLAP・データマイニング\\n切り口を変えて分析」「経営ダッシュボード\\n指標を 1 画面に提示」「経営の判断\\n次に何をするか決める」の 5 段にし、矢印に「取り出して整える」「多次元に集計したデータ」「分析の結果」「変化に早く気づく」を書く。分析の段を強調",
+    "after": "### 支える技術",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "蓄積・分析・提示の並びは段で見せると、各技術が BI のどこを担うかが図だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "ERP が日々の業務を回してデータを生み、BI はその溜まったデータを分析して次の判断に使うので立ち位置が逆である",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 溜まったデータを判断に変える",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "段階図の最初の段が受け持ち、別の図は要らない",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 766,
+  "term": "ガントチャート",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "ガントチャートは縦に作業、横に時間を取り、作業ごとの実施期間を横棒で示す",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": true,
+    "type": "timeline",
+    "idea": "軸を「週」（目盛り 1 週〜6 週）にし、期間の帯で「要件定義\\n1〜2 週」「設計\\n2〜4 週」「製造\\n3〜5 週」「テスト\\n5〜6 週」を並べ、時期の重なる帯が段を分けて横棒の並びになる形を見せる",
+    "after": "explanation",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "横棒で期間を見せる図そのものが要点で、見た目を写すと何が読めるかが図だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "ガントチャートは期間と進捗は読めるが作業どうしの依存関係は表せず、依存関係とクリティカルパスはアローダイアグラムで見る",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "列＝ガントチャート・アローダイアグラム、行＝表すもの・読めないこと・向く用途 の 3×2。ガントチャートの「読めないこと（依存関係）」を強調",
+    "after": "### 何が読めて何が読めないか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 つの図の使い分けを同じ観点で並べると、どちらで何を見るかが表だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "パレート図は棒を使う点が似るが、横軸は項目で示すのは着手の優先度である",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "横軸の違い 1 点で、本文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 767,
+  "term": "故障率曲線（バスタブ曲線）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "故障率は下降→水平→上昇の浴槽形を描き、初期故障期は試運転、偶発故障期は予備品、摩耗故障期は部品交換で備える",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "既存の図 1（故障率の折れ線に 3 期間の区切りと対策の注記）をそのまま使う",
+    "after": "### 3つの期間としくみ",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "量の変化の形と期間ごとの対策が折れ線と注記で図だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "偶発故障期は故障率が一定でいつ壊れるか予測できないので、故障を減らすのでなくすぐ復旧できるよう備える",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### なぜ偶発故障期の対策が「予備品」なのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "既存の図の注記が対策を受け持ち、理由は本文の文で言える",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 768,
+  "term": "機会損失",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "需要数が仕入数を上回った商品の不足分だけを機会損失として数え、売れ残りは数えない",
+    "content_type": "原理",
+    "function": "関係的",
+    "draw": true,
+    "type": "chart",
+    "idea": "既存の図 1（5 商品の需要数・仕入数・不足分の棒。不足分を強調し、余りに対象外の注記）をそのまま使う",
+    "after": "### 品切れの損と売れ残りの損は別物",
+    "existing_figure_id": 1,
+    "existing_action": "keep",
+    "reason": "例題の値で不足分だけを拾う様子が棒で図だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "機会損失は不足数に売価ではなく 1 個当たりの利益を掛けて足す",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 計算の解き方",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 段の手順は本文の番号付きの箇条で足り、拾う段は既存の図が受け持つ",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 769,
+  "term": "産業財産権",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "知的財産権の中に産業財産権が入り、特許庁に出願・登録して発生する 4 つの権利だけが産業財産権で、著作権や営業秘密は外れる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "venn",
+    "idea": "layout nested、sets を「知的財産権」⊃「産業財産権」にし、内側の領域に「特許・実用新案・意匠・商標\\n特許庁に登録して発生」（強調）、外側だけの領域に「著作権・営業秘密・回路配置利用権\\n登録なしか特許庁の外」を書く",
+    "after": "### 知的財産権の中での位置づけ",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "入るか外れるかの境目が特許庁の登録の一点で、入れ子で見せると範囲が図だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "4 つの権利はそれぞれ守るものと存続期間が違う",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 4つの権利がそれぞれ守るもの",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文に表があり、資格版は本文を削らないので図にすると表の繰り返しになる",
+    "benefit": 1
+   },
+   {
+    "point": "特許権と実用新案権は高度な技術的思想か物品の形状・構造の考案かで分かれる",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 4つの権利がそれぞれ守るもの",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 者の 1 点の違いで、本文の 1 文で言える",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 770,
+  "term": "不正指令電磁的記録に関する罪（ウイルス作成罪）",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "ウイルス作成罪は作成・保管の段階を、不正アクセス禁止法は他人のコンピュータへの侵入を、電子計算機損壊等業務妨害罪は業務妨害の結果を捉える",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行＝不正指令電磁的記録に関する罪・不正アクセス禁止法・電子計算機損壊等業務妨害罪、列＝捉える行為・被害が出ることが要るか の 3×2。ウイルス作成罪の「被害が出ることが要るか（要らない）」を強調",
+    "after": "### 混同しやすい用語",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 つの罪の取り違えは捉える段階の違いで、同じ観点で並べると表だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "処罰の対象は作成・提供・供用・取得・保管と広く、実際に感染させたかに関係なく成立する",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### どこまでが処罰の対象か",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "行為の名前の並びで、本文の文で足りる。被害が要らない点は比較の表が受け持つ",
+    "benefit": 1
+   },
+   {
+    "point": "正当な理由がある場合（対策ソフトの開発や研究）とバグのある不完全なプログラムは対象外である",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### どこまでが処罰の対象か",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "除外の 2 点で、本文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 771,
+  "term": "個人情報保護法",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "情報が個人情報かは、生存する個人の情報か、単体で識別できるか、別のデータと容易に照合して識別できるかを順にたどって決まる",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「ある情報\\n氏名・番号・映像など」→「生存する個人か\\n亡くなった人は外れる」→「単体で識別できるか\\n個人識別符号を含む」→「容易に照合できるか\\n対応表がすぐ引ける」と並べ、線に「はい」「いいえ」の条件を書いて「個人情報\\n法の取扱いのルールが掛かる」（強調）と「対象外\\nこの法律では守らない」へ分ける",
+    "after": "### 「生存する個人を識別できる」の意味",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "要件を条件の分かれ道で見せると、どこを満たせば個人情報になるかが図だけでたどれる",
+    "benefit": 2
+   },
+   {
+    "point": "要配慮個人情報は取得に本人の同意が要り、匿名加工情報は基準に従えば同意なく第三者に提供でき、仮名加工情報は内部の分析用で原則として第三者提供できない",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行＝要配慮個人情報・匿名加工情報・仮名加工情報、列＝どんな情報か・第三者への提供 の 3×2。匿名加工情報の「第三者への提供（同意なくできる）」を強調",
+    "after": "### 押さえておく区分",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 つの区分を第三者提供の観点で並べると、扱いの違いが表だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "個人情報データベース等を事業に用いる者は個人情報取扱事業者で、取扱件数による適用除外は撤廃された",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 押さえておく区分",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "名前と 1 つの事実で、本文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 772,
+  "term": "特定個人情報の適正な取扱いに関するガイドライン",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "安全管理措置は、実行するのが規程と体制なら組織的、人なら人的、場所と物なら物理的、システムの機能なら技術的の 4 つに分かれ、記録の保存は組織的に入る",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "parts",
+    "idea": "whole を「安全管理措置」にし、部位を「組織的\\n規程と体制・記録の保存」（強調）「人的\\n担当者の監督と教育」「物理的\\n区域・媒体・廃棄」「技術的\\nアクセス制御・認証・暗号化」の 4 つにする",
+    "after": "### 4つの分類はそれぞれ何で守るか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "4 分類を何で守るかの一言付きで分けて見せると、措置からどの分類かが図だけでたどれる",
+    "benefit": 2
+   },
+   {
+    "point": "特定個人情報は法律で定めた事務以外での収集・保管が禁じられ、本人の同意があっても目的外の利用や第三者提供ができない点で一般の個人情報より厳格である",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "列＝一般の個人情報・特定個人情報、行＝利用できる範囲・本人の同意での目的外利用・収集と保管 の 3×2。特定個人情報の「本人の同意での目的外利用（できない）」を強調",
+    "after": "### なぜマイナンバーだけ別のガイドラインがあるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "2 種を同じ観点で並べると、どこが厳格なのかが表だけで言える",
+    "benefit": 2
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 773,
+  "term": "ソーシャルメディアガイドライン",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "私的な投稿でも所属が推測されれば企業の見解と受け取られ、秘密情報の漏えいと信用の低下が同時に起きるので、私的利用も規程の対象にする",
+    "content_type": "原理",
+    "function": "解釈的",
+    "draw": true,
+    "type": "blocks",
+    "idea": "「社員の私的な投稿\\n勤務時間外・個人の口座」→「所属が推測される\\nプロフィールや内容から」→「企業の見解と受け取られる\\n発言が会社に結び付く」→「秘密の漏えいと信用の低下\\nレピュテーションリスク」（強調）を並べ、線に「公開される」「会社名と結び付く」「拡散して取り消せない」を書く",
+    "after": "### なぜ私的な投稿まで会社が定めるのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "私的な投稿が会社の損になる因果の連鎖は、線のラベルで見せると対象を広げる理由が図だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "規程には機密情報の扱い・所属の明示と免責・他者の権利の尊重・炎上時の対応が盛り込まれる",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 盛り込まれる内容",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "中身の一覧で、本文の箇条で足りる",
+    "benefit": 1
+   },
+   {
+    "point": "公開した投稿は削除しても残り続ける（デジタルタトゥー）ので、投稿前に立ち止まらせる",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 盛り込まれる内容",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "1 つの事実で、本文で足りる",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ },
+ {
+  "topic_id": 774,
+  "term": "リサイクル法",
+  "question_count": 1,
+  "points": [
+   {
+    "point": "家庭の使用済み PC は自治体の粗大ごみでなく、メーカの窓口に申し込んで伝票を受け取り、郵便局へ渡してメーカが回収・再資源化する",
+    "content_type": "手順",
+    "function": "変換的",
+    "draw": true,
+    "type": "sequence",
+    "idea": "登場人物を利用者・メーカ・郵便局の 3 人にし、「回収を申し込む」「送付用の伝票を送る」「梱包して渡す（集荷も可）」「PC をメーカへ届ける」「再資源化する（自分への処理）」を並べる。最初の手順の note に「自治体の粗大ごみには出さない」",
+    "after": "### なぜメーカが回収するのか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "申込みから回収までの手順と相手が要点で、やり取りを並べると作った側の手元へ戻る流れが図だけで言える",
+    "benefit": 2
+   },
+   {
+    "point": "PC リサイクルマーク付きは購入時に料金を払い済みで、マーク無しは廃棄時に払い、自作や倒産メーカの PC はパソコン 3R 推進協会が有償で回収する",
+    "content_type": "事実",
+    "function": "組織的",
+    "draw": true,
+    "type": "matrix",
+    "idea": "行＝マーク付きの PC・マーク無しの PC・自作や倒産メーカの PC、列＝回収する相手・料金を払う時期 の 3×2。マーク付きの「料金を払う時期（購入時）」を強調",
+    "after": "### 誰の PC が対象になるか",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "3 つの場合を回収の相手と払う時期で並べると、負担の時期だけが違うことが表だけで言える",
+    "benefit": 3
+   },
+   {
+    "point": "家電・小型家電・廃棄物処理法はそれぞれ対象と料金の負担が違う",
+    "content_type": "事実",
+    "function": "表現的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 対象が紛らわしい法律",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "本文に表があり、資格版は本文を削らないので図にすると表の繰り返しになる",
+    "benefit": 1
+   },
+   {
+    "point": "グリーン購入法は廃棄ではなく購入する側を縛る法律である",
+    "content_type": "概念",
+    "function": "組織的",
+    "draw": false,
+    "type": null,
+    "idea": "",
+    "after": "### 対象が紛らわしい法律",
+    "existing_figure_id": null,
+    "existing_action": null,
+    "reason": "縛る相手の違い 1 点で、本文の 1 文で言える",
+    "benefit": 1
+   }
+  ],
+  "orphan_figures": []
+ }
+]

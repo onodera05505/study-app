@@ -16,6 +16,9 @@ import {
   RETRY,
   REVIEW_INTENT,
   REVIEW_SOURCE,
+  expectEmphasized,
+  expectNotationRendered,
+  notationOf,
   openApp,
   pmRoutes,
   stubFetch,
@@ -152,5 +155,30 @@ describe('UC-047 取り組みの一覧と取り組みを見返す画面', () => 
     expect(exampleLeaf.textContent ?? '', '別解が採点の観点の中に出ている').not.toContain(POINT_2_CHECKED)
     expect(screen.text(), '出題趣旨の要約が出ていない').toContain(REVIEW_INTENT)
     expect(screen.text(), '出題趣旨の要約の出典が出ていない').toContain(REVIEW_SOURCE)
+  })
+
+  // @covers REQ-747#notation-rendered
+  it('見返す取り組みの午後の解説の考え方とありがちな誤り・採点の観点の記法は、記号が文字のまま出ずに描かれて示される', async () => {
+    const n = notationOf('見返し')
+    const pitfallWord = '見返しの誤り'
+    const pointWord = '見返しの観点'
+    const [first, second] = ATTEMPT_SCORED.reveal.items
+    const attempt = {
+      ...ATTEMPT_SCORED,
+      reveal: {
+        ...ATTEMPT_SCORED.reveal,
+        items: [
+          { ...first, points: [{ id: 'p1', text: `**${pointWord}**を答えている` }], explanation: { ...first.explanation!, reasoning: n.md, pitfalls: [`**${pitfallWord}**に気を付ける。`] } },
+          second,
+        ],
+      },
+    }
+    stubFetch(pmRoutes((p) => (p === `/api/pm/attempts/${ATTEMPT_SCORED.id}` ? { body: attempt } : undefined)), 'ap')
+    screen = await openApp('ap', '/')
+    await openScoredAttempt(screen)
+    await screen.untilText(n.strong)
+    expectNotationRendered(screen.host, n, '午後の解説の考え方')
+    expectEmphasized(screen.host, pitfallWord, 'ありがちな誤り')
+    expectEmphasized(screen.host, pointWord, '採点の観点')
   })
 })

@@ -202,6 +202,7 @@ pmRoutes.get('/cases/:id', async (c) => {
       answerForm: i.answerForm,
       charLimit: i.charLimit,
       choices: i.choicesJson === null ? null : (JSON.parse(i.choicesJson) as Record<string, string>),
+      choose: i.answerForm === 'choice' ? i.choose : null,
     })),
     openAttemptId: openId?.id ?? null,
   })

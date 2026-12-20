@@ -392,6 +392,11 @@ describe('UC-049 午後の事例と解答例を教材の門で確かめる（che
         c.body += '\n\n〔今後の構成〕\n見直し後の構成は図2のとおりとする。'
       })
       expectStop(checkPmCases(ws), 'figureMissing', (f) => mentionsId(f, CASE_1) && f.where.concat(f.reason).includes('図2'), '無い図2')
+      const spaced = gateWorkspace()
+      editCase(spaced, CASE_1_FILE, (c) => {
+        c.body += '\n\n〔今後の構成〕\n見直し後の構成は図 3のとおりとする。'
+      })
+      expectStop(checkPmCases(spaced), 'figureMissing', (f) => mentionsId(f, CASE_1) && /図[ 　]?3/.test(f.where.concat(f.reason)), '空白を挟んで指す無い図3')
     })
 
     // @covers REQ-704#table-label-missing
@@ -417,6 +422,19 @@ describe('UC-049 午後の事例と解答例を教材の門で確かめる（che
       const r = checkPmCases(ws)
       expectPassed(r, 'ページをまたぐ図2')
       noneOf(r, 'figureMissing', 'ページをまたぐ図2')
+    })
+
+    // @covers REQ-704#spaced-label-passes
+    it('本文が「図 2」「表　1」と呼び名と数字の間に半角か全角の空白を挟んで指し、事例の図表に図2・表1 がある事例は止めない', () => {
+      const ws = gateWorkspace()
+      editCase(ws, CASE_1_FILE, (c) => {
+        expect(c.figures.some((f: Json) => f.label === '表1'), '仕込み: 問1 に表1 が無い').toBe(true)
+        c.body += '\n\n〔今後の構成〕\n見直し後の構成は図 2のとおりとし、費用は表　1の案ごとに見積もる。'
+        c.figures.push({ id: 'fig2', label: '図2', page: 5, box: { x0: 0.1, y0: 0.5, x1: 0.9, y1: 0.95 }, description: '見直し後の構成の図' })
+      })
+      const r = checkPmCases(ws)
+      expectPassed(r, '空白を挟んで指す図2・表1')
+      noneOf(r, 'figureMissing', '空白を挟んで指す図2・表1')
     })
   })
 
@@ -456,6 +474,53 @@ describe('UC-049 午後の事例と解答例を教材の門で確かめる（che
       const r = checkPmCases(ws)
       expectPassed(r, '記述でない設問の葉')
       noneOf(r, 'charLimitUnread', '記述でない設問の葉')
+    })
+  })
+
+  describe('2 つ以上を選べる設問の葉が選択でないか解答群を持たなければ止める（REQ-756）', () => {
+    // @covers REQ-756#many-not-choice
+    it('choose が many で答えの形が記述の設問の葉は、chooseMismatch でその設問の葉を挙げて止める', () => {
+      const ws = gateWorkspace()
+      const leaf = `${CASE_1}-s2-1`
+      editCase(ws, CASE_1_FILE, (c) => {
+        const item = findItem(c.items, leaf)
+        expect(item.answer_form, '仕込み: 記述の設問の葉でない').toBe('text')
+        Object.assign(item, { choose: 'many' })
+      })
+      expectStop(checkPmCases(ws), 'chooseMismatch', (f) => mentionsId(f, leaf), '選択でない many の設問の葉')
+    })
+
+    // @covers REQ-756#many-without-choices
+    it('choose が many で答えの形が選択だが choices の欄の無い設問の葉は、chooseMismatch でその設問の葉を挙げて止める', () => {
+      const ws = gateWorkspace()
+      const leaf = `${CASE_1}-s1-a`
+      editCase(ws, CASE_1_FILE, (c) => {
+        const item = findItem(c.items, leaf)
+        expect(item.answer_form, '仕込み: 選択の設問の葉でない').toBe('choice')
+        Object.assign(item, { choose: 'many' })
+        delete item.choices
+      })
+      editAnswers(ws, (a) => {
+        a[leaf] = { text: 'ア，ウ', alternatives: [] }
+      })
+      expectStop(checkPmCases(ws), 'chooseMismatch', (f) => mentionsId(f, leaf), '解答群の無い many の設問の葉')
+    })
+
+    // @covers REQ-756#many-choice-passes
+    it('choose が many で答えの形が選択の、choices を持つ設問の葉は止めない', () => {
+      const ws = gateWorkspace()
+      const leaf = `${CASE_2}-s2`
+      editCase(ws, CASE_2_FILE, (c) => {
+        const item = findItem(c.items, leaf)
+        expect(Object.keys(item.choices ?? {}).length, '仕込み: 解答群を持つ選択の設問の葉でない').toBeGreaterThan(1)
+        Object.assign(item, { choose: 'many' })
+      })
+      editAnswers(ws, (a) => {
+        a[leaf] = { text: 'ア，ウ', alternatives: [] }
+      })
+      const r = checkPmCases(ws)
+      expectPassed(r, '解答群を持つ many の選択の設問の葉')
+      noneOf(r, 'chooseMismatch', '解答群を持つ many の選択の設問の葉')
     })
   })
 

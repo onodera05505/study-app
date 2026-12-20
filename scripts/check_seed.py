@@ -133,6 +133,9 @@ def pm_problems(sql: str, d: Path, pm_name: "str | None", public: Path) -> list[
     labels_path = d / "exam_labels.json"
     labels = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.is_file() else {}
     problems: list[str] = []
+    unlabeled = sorted({r["exam"] for r in _insert_rows(sql, "pm_cases") if r["exam"] not in labels})
+    if unlabeled:
+        problems.append(f"年度ラベルが {labels_path} に登録されていない回の午後の事例 {len(unlabeled)} 回: {unlabeled}")
     wrong = [(r["id"], r["citation"]) for r in _insert_rows(sql, "pm_cases")
              if r.get("citation") != f"{labels.get(r['exam'], r['exam'])} {pm_name} 問{r['number']}"]
     if wrong:
