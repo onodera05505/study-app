@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "623b43b5-b104-4493-b03d-821529e4e4da",
+  "id": "59fe33db-813a-42ea-a96b-4ef1d5a7401b",
   "prevId": "6e9f27ed-1fdc-43a6-9e31-dd8d392b08be",
   "tables": {
     "app_settings": {
@@ -830,6 +830,14 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
+        },
+        "retired": {
+          "name": "retired",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {
@@ -1104,6 +1112,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "retired": {
+          "name": "retired",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {

@@ -295,6 +295,7 @@ export const pmCases = sqliteTable(
     body: text('body').notNull(),
     citation: text('citation').notNull(),
     modified: integer('modified', { mode: 'boolean' }).notNull().default(false),
+    retired: integer('retired', { mode: 'boolean' }).notNull().default(false),
   },
   (t) => [index('idx_pm_cases_field').on(t.field, t.exam)],
 )
@@ -333,6 +334,7 @@ export const pmItems = sqliteTable(
     answerExample: text('answer_example'),
     answerAltsJson: text('answer_alts_json'),
     answerNote: text('answer_note'),
+    retired: integer('retired', { mode: 'boolean' }).notNull().default(false),
   },
   (t) => [
     foreignKey({ columns: [t.parentId], foreignColumns: [t.id] }),

@@ -51,6 +51,11 @@ export function putCase(w: PmWorld, c: CaseSpec): void {
   item.run(LEAF_2(c.id), c.id, null, 1, '設問2', 2, '目的を 30 字以内で述べよ。', 'text', 30, null, '不正なスクリプトの実行を防ぐため', '["スクリプトを動かさないため"]')
 }
 
+export function retireCase(w: PmWorld, caseId: string): void {
+  w.db.prepare('UPDATE pm_cases SET retired = 1 WHERE id = ?').run(caseId)
+  w.db.prepare('UPDATE pm_items SET retired = 1 WHERE case_id = ?').run(caseId)
+}
+
 export function putExplanation(w: PmWorld, itemId: string, points: { id: string; text: string }[], reasoning = '本文の〔現状〕を読む。'): void {
   w.db
     .prepare('INSERT INTO pm_explanations (item_id, where_to_read_json, reasoning, points_json, pitfalls_json) VALUES (?, ?, ?, ?, ?)')

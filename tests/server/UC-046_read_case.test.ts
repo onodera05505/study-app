@@ -18,6 +18,7 @@ import {
   openCase,
   pmWorld,
   putPmCase,
+  retireCase,
   stringsDeep,
   type CaseSpec,
   type Json,
@@ -130,6 +131,20 @@ describe('UC-046 事例を開く', () => {
     const r = await w.call('GET', '/api/pm/cases/2025r07a-pm09')
     expect(r.status).toBe(404)
     expect(r.code).toBe('NOT_FOUND')
+  })
+
+  // @covers REQ-726#removed-case-not-found
+  it('今の投入から無くなり印の立った事例を開くと、無い事例と同じく見つからないこととして断られ、答え始めても取り組みが作られない', async () => {
+    const w = await pmWorld()
+    await ok(w, 'GET', `/api/pm/cases/${MODIFIED_CASE.id}`)
+    retireCase(w.db, MODIFIED_CASE.id)
+    const opened = await w.call('GET', `/api/pm/cases/${MODIFIED_CASE.id}`)
+    expect(opened.status, '印の立った事例が開けた').toBe(404)
+    expect(opened.code).toBe('NOT_FOUND')
+    const started = await w.call('POST', `/api/pm/cases/${MODIFIED_CASE.id}/attempts`, {})
+    expect(started.status, '印の立った事例で答え始められた').toBe(404)
+    expect(started.code).toBe('NOT_FOUND')
+    expect(w.db.prepare('SELECT COUNT(*) AS n FROM pm_attempts').get(), '印の立った事例の取り組みが作られた').toEqual({ n: 0 })
   })
 
   // @covers REQ-743#frequency-excludes-pm-links

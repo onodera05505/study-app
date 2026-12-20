@@ -4,7 +4,8 @@
     python3 scripts/check_pm_explanations.py --data data/ap
 
 契約は docs/goals/GOAL-10-verify-content-before-delivery/UC-049-check-pm-cases-at-gate/contract.yaml の checkPmExplanations。
-ファイルの形の正本は docs/_shared/components.yaml の PmExplanations・PmGuide、論点の一覧は学びの置き場の topic_ids.json。
+ファイルの形の正本は docs/_shared/components.yaml の PmExplanations・PmGuide、論点の一覧は学びの置き場の topics.json。
+午後の解説のファイルの名前は <事例の ID>.json。
 出力と終了コードと断り方は事例の門（check_pm_cases.py）と同じ。門はどのファイルも書き換えない。
 """
 from __future__ import annotations
@@ -22,7 +23,7 @@ from check_pm_cases import (
 LIMITS = {"quoteLength": 30}
 EXPLANATIONS_DIR = "pm/explanations"
 GUIDES_DIR = "pm/guides"
-TOPIC_IDS = "topic_ids.json"
+TOPICS = "topics.json"
 EXPLANATION_KEYS = {"where_to_read", "reasoning", "points", "pitfalls", "topics"}
 POINT_ID = re.compile(r"^p[0-9]+$")
 
@@ -56,8 +57,9 @@ def guide_shape(g) -> bool:
             and _text(g["overview"]) and _text(g["body"]))
 
 
-def topic_ids_shape(t) -> bool:
-    return isinstance(t, dict) and all(_count(v, 1) for v in t.values())
+def topics_shape(t) -> bool:
+    return (isinstance(t, dict) and isinstance(t.get("topics"), list)
+            and all(isinstance(x, dict) and _count(x.get("id"), 1) for x in t["topics"]))
 
 
 def _files(d: Path, folder: str) -> list[str]:
@@ -65,13 +67,15 @@ def _files(d: Path, folder: str) -> list[str]:
 
 
 def explanation_stops(rel: str, x: dict, cases: dict[str, dict], topic_ids: set[int]) -> list[dict]:
+    out: list[dict] = []
+    if Path(rel).name != f"{x['case_id']}.json":
+        out.append(finding("sourceMismatch", rel, f"ファイルの名前が、中の事例の ID {x['case_id']} に .json を付けた {x['case_id']}.json と違う"))
     c = cases.get(x["case_id"])
     if c is None:
-        return [finding("targetMissing", x["case_id"], f"{rel} の事例 {x['case_id']} が午後の置き場に無い")]
+        return out + [finding("targetMissing", x["case_id"], f"{rel} の事例 {x['case_id']} が午後の置き場に無い")]
     leaves = {leaf["id"] for leaf in leaves_of(c["items"])}
     headings = headings_of(c["body"])
     labels = {f["label"] for f in c["figures"]}
-    out: list[dict] = []
     for key, e in sorted(x["items"].items()):
         if key not in leaves:
             out.append(finding("targetMissing", key, f"{rel} の鍵 {key} が事例 {c['id']} の設問の葉でない"))
@@ -83,7 +87,7 @@ def explanation_stops(rel: str, x: dict, cases: dict[str, dict], topic_ids: set[
                 out.append(finding("whereMissing", key, f"{rel} の読む所の {w['figure']} が事例 {c['id']} の図表に無い"))
         for t in e["topics"]:
             if t not in topic_ids:
-                out.append(finding("topicUnknown", key, f"{rel} の論点の ID {t} が論点の一覧（{TOPIC_IDS}）に無い"))
+                out.append(finding("topicUnknown", key, f"{rel} の論点の ID {t} が論点の一覧（{TOPICS}）に無い"))
     return out
 
 
@@ -122,9 +126,9 @@ def explanations_gate(d: Path) -> dict:
     """午後の解説と解き方の教材の門。契約 checkPmExplanations の response を返す。"""
     read, stops = read_cases(d, existing_case_files(d))
     cases = {c["id"]: c for _, c in read}
-    ids, found = read_pm_file(d, TOPIC_IDS, topic_ids_shape)
+    topics, found = read_pm_file(d, TOPICS, topics_shape)
     stops += found
-    topic_ids = set((ids or {}).values())
+    topic_ids = {t["id"] for t in (topics or {"topics": []})["topics"]}
     explanations = _files(d, EXPLANATIONS_DIR)
     for rel in explanations:
         x, found = read_pm_file(d, rel, explanations_shape)

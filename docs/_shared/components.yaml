@@ -294,7 +294,7 @@ schemas:
             reasoning: { type: string, minLength: 1, description: 考え方 }
             points: { type: array, minItems: 1, items: { $ref: "#/schemas/PmPoint" }, description: 採点の観点（自作） }
             pitfalls: { type: array, items: { type: string, minLength: 1 }, description: ありがちな誤り }
-            topics: { type: array, items: { type: integer, minimum: 1 }, description: 結び付く午前の論点の ID（topic_ids.json の値） }
+            topics: { type: array, items: { type: integer, minimum: 1 }, description: 結び付く午前の論点の ID（論点の一覧 topics.json に在る論点の ID） }
   PmGuide:
     type: object
     description: 午後の分野 1 つの解き方の教材のファイル（担当が書く）

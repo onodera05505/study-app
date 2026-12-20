@@ -57,7 +57,8 @@ CREATE TABLE `pm_cases` (
 	`title` text NOT NULL,
 	`body` text NOT NULL,
 	`citation` text NOT NULL,
-	`modified` integer DEFAULT false NOT NULL
+	`modified` integer DEFAULT false NOT NULL,
+	`retired` integer DEFAULT false NOT NULL
 );
 --> statement-breakpoint
 CREATE INDEX `idx_pm_cases_field` ON `pm_cases` (`field`,`exam`);--> statement-breakpoint
@@ -100,6 +101,7 @@ CREATE TABLE `pm_items` (
 	`answer_example` text,
 	`answer_alts_json` text,
 	`answer_note` text,
+	`retired` integer DEFAULT false NOT NULL,
 	FOREIGN KEY (`case_id`) REFERENCES `pm_cases`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`parent_id`) REFERENCES `pm_items`(`id`) ON UPDATE no action ON DELETE no action
 );

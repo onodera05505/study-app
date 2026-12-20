@@ -174,7 +174,7 @@ def pm_item_rows(case_id: str, items: list[dict], answers: dict) -> list[dict]:
                 "char_limit": n.get("char_limit"), "choices_json": _json(n["choices"]) if n.get("choices") else None,
                 "answer_example": answer["text"] if answer else None,
                 "answer_alts_json": _json(answer["alternatives"]) if answer else None,
-                "answer_note": answer.get("note") if answer else None,
+                "answer_note": answer.get("note") if answer else None, "retired": False,
             })
             walk(n.get("children") or [], n["id"], level + 1)
 
@@ -184,23 +184,27 @@ def pm_item_rows(case_id: str, items: list[dict], answers: dict) -> list[dict]:
 
 def pm_statements(d: Path, cases: list[dict], labels: dict, pm: dict) -> list[str]:
     """午後の表への文。内容の表は ID ごとに上書きし、派生の表（事例の図表・午後の解説・論点との結び付き）は作り直す。
-    利用者の午後の記録の表には触れない。"""
+    事例と設問の行は、今の投入に在る行の retired を下ろし、今の投入に無い行だけを UPDATE で retired を立てて残す。
+    設問の葉の解答例は、その事例の回の解答例のファイルの値だけを使う。利用者の午後の記録の表には触れない。"""
     from check_pm_cases import ANSWERS_DIR
     from check_pm_explanations import EXPLANATIONS_DIR, GUIDES_DIR
     lines = [f"DELETE FROM {t};" for t in ("pm_item_topics", "pm_explanations", "pm_case_figures")]
     answers: dict[str, dict] = {}
     reviews: dict[str, dict] = {}
     for exam in sorted({c["exam"] for c in cases}):
-        answers.update(_pm_json(d, f"{ANSWERS_DIR}/{exam}.json").get("answers", {}))
+        answers[exam] = _pm_json(d, f"{ANSWERS_DIR}/{exam}.json").get("answers", {})
         reviews.update(_pm_json(d, f"pm/reviews/{exam}.json").get("reviews", {}))
+    item_ids: list[str] = []
     for c in sorted(cases, key=lambda x: x["id"]):
         label = labels.get(c["exam"], c["exam"])
         citation = f"{label} {pm['examName']} 問{c['number']}"
         lines.append(_upsert("pm_cases", {
             "id": c["id"], "exam": c["exam"], "exam_label": label, "number": c["number"], "field": c["field"],
-            "title": c["title"], "body": c["body"], "citation": citation, "modified": bool(c["modified"]),
+            "title": c["title"], "body": c["body"], "citation": citation, "modified": bool(c["modified"]), "retired": False,
         }, "id"))
-        lines += [_upsert("pm_items", row, "id") for row in pm_item_rows(c["id"], c["items"], answers)]
+        rows = pm_item_rows(c["id"], c["items"], answers[c["exam"]])
+        item_ids += [r["id"] for r in rows]
+        lines += [_upsert("pm_items", row, "id") for row in rows]
         for pos, f in enumerate(c["figures"], start=1):
             lines.append(_insert("pm_case_figures", {
                 "case_id": c["id"], "id": f["id"], "label": f["label"], "position": pos,
@@ -213,6 +217,8 @@ def pm_statements(d: Path, cases: list[dict], labels: dict, pm: dict) -> list[st
                 "case_id": c["id"], "intent": r["intent"], "review": r.get("review"),
                 "source": f"{citation} の出題趣旨と採点講評（要約）",
             }, "case_id"))
+    for table, ids in (("pm_cases", sorted(c["id"] for c in cases)), ("pm_items", item_ids)):
+        lines.append(f"UPDATE {table} SET retired=1 WHERE id NOT IN ({', '.join(_q(i) for i in ids)});")
     explanations = [kv for p in sorted((d / EXPLANATIONS_DIR).glob("*.json"))
                     for kv in sorted(json.loads(p.read_text(encoding="utf-8"))["items"].items())]
     for item_id, e in explanations:

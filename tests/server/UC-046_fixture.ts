@@ -271,6 +271,11 @@ export function putPmCase(db: DatabaseSync, c: CaseSpec): void {
   }
 }
 
+export function retireCase(db: DatabaseSync, caseId: string): void {
+  db.prepare('UPDATE pm_cases SET retired = 1 WHERE id = ?').run(caseId)
+  db.prepare('UPDATE pm_items SET retired = 1 WHERE case_id = ?').run(caseId)
+}
+
 export function putUser(db: DatabaseSync, u: { id: string; name: string; role: string }): void {
   db.prepare('INSERT INTO users (id, email, name, password_hash, role) VALUES (?, ?, ?, ?, ?)').run(u.id, `${u.id}@example.com`, u.name, '-', u.role)
 }

@@ -59,6 +59,7 @@ const SCORES_LABELS = { scores: '自己採点' }
 
 const CASE_NOT_FOUND = { error: '事例が見つかりません', status: 404 } as const
 const ATTEMPT_NOT_FOUND = { error: '取り組みが見つかりません', status: 404 } as const
+const ALREADY_REVEALED = { error: 'この取り組みはもう答えを出しています', status: 409 } as const
 const NOT_A_LEAF = { error: 'この事例の設問の葉でない設問への答えが含まれています', status: 400 } as const
 
 async function caseExists(db: Db, id: string): Promise<boolean> {
@@ -66,11 +67,16 @@ async function caseExists(db: Db, id: string): Promise<boolean> {
   return row !== undefined
 }
 
+async function currentCaseExists(db: Db, id: string): Promise<boolean> {
+  const row = await db.get<{ id: string }>(sql`SELECT id FROM pm_cases WHERE id = ${id} AND retired = 0`)
+  return row !== undefined
+}
+
 pmRoutes.get('/fields', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
   const [counts, progress] = await Promise.all([
-    db.all<{ field: string; n: number }>(sql`SELECT field, COUNT(*) AS n FROM pm_cases GROUP BY field`),
+    db.all<{ field: string; n: number }>(sql`SELECT field, COUNT(*) AS n FROM pm_cases WHERE retired = 0 GROUP BY field`),
     db.all<{ field: string; scoredCases: number; leaves: number; good: number }>(sql`
       WITH latest AS (
         SELECT a.id AS id, a.case_id AS caseId,
@@ -129,7 +135,7 @@ pmRoutes.get('/fields/:code', async (c) => {
                SELECT 1 FROM pm_attempts a WHERE a.case_id = c.id AND a.user_id = ${userId} AND a.status = 'scored'
              ) AS scored
         FROM pm_cases c
-       WHERE c.field = ${field.code}
+       WHERE c.field = ${field.code} AND c.retired = 0
     `),
   ])
   cases.sort((a, b) => compareExam(b.exam, a.exam) || a.number - b.number)
@@ -165,7 +171,7 @@ pmRoutes.get('/cases/:id', async (c) => {
     body: string
   }>(sql`
     SELECT id, exam, exam_label AS examLabel, number, field, title, citation, modified, body
-      FROM pm_cases WHERE id = ${id}
+      FROM pm_cases WHERE id = ${id} AND retired = 0
   `)
   if (!row) return refuse(c, ErrorCode.NOT_FOUND, CASE_NOT_FOUND)
   const [figures, items, openId] = await Promise.all([
@@ -173,7 +179,7 @@ pmRoutes.get('/cases/:id', async (c) => {
       SELECT id, label, image, table_md AS tableMd, description
         FROM pm_case_figures WHERE case_id = ${row.id} ORDER BY position
     `),
-    caseItems(db, row.id),
+    caseItems(db, row.id, true),
     openAttempt(db, userId, row.id),
   ])
   return c.json({
@@ -205,13 +211,16 @@ pmRoutes.post('/cases/:id/attempts', async (c) => {
   const db = getDb(c.env)
   const userId = c.get('user').id
   const caseId = c.req.param('id')
-  if (!(await caseExists(db, caseId))) return refuse(c, ErrorCode.NOT_FOUND, CASE_NOT_FOUND)
-  await db.run(sql`
-    INSERT INTO pm_attempts (id, user_id, case_id, status, started_at)
-    VALUES (${crypto.randomUUID()}, ${userId}, ${caseId}, 'answering', ${epochNow()})
-    ON CONFLICT DO NOTHING
-  `)
-  return c.json(await attemptBody(db, (await openAttempt(db, userId, caseId))!))
+  if (!(await currentCaseExists(db, caseId))) return refuse(c, ErrorCode.NOT_FOUND, CASE_NOT_FOUND)
+  for (;;) {
+    await db.run(sql`
+      INSERT INTO pm_attempts (id, user_id, case_id, status, started_at)
+      VALUES (${crypto.randomUUID()}, ${userId}, ${caseId}, 'answering', ${epochNow()})
+      ON CONFLICT DO NOTHING
+    `)
+    const open = await openAttempt(db, userId, caseId)
+    if (open) return c.json(await attemptBody(db, open))
+  }
 })
 
 pmRoutes.get('/attempts', async (c) => {
@@ -290,7 +299,7 @@ async function answeringAttempt(c: Context<Env>, labels: Record<string, string>)
   const db = getDb(c.env)
   const attempt = await ownAttempt(db, c.get('user').id, c.req.param('id') as string)
   if (!attempt) return { refusal: refuse(c, ErrorCode.NOT_FOUND, ATTEMPT_NOT_FOUND) }
-  if (attempt.status !== 'answering') return { refusal: refuse(c, ErrorCode.CONFLICT, { error: 'この取り組みはもう答えを出しています', status: 409 }) }
+  if (attempt.status !== 'answering') return { refusal: refuse(c, ErrorCode.CONFLICT, ALREADY_REVEALED) }
   const leaves = new Set(leafIdsOf(await caseItems(db, attempt.caseId)))
   if (!parsed.data.answers.every((a) => leaves.has(a.itemId))) return { refusal: refuse(c, ErrorCode.INVALID_INPUT, NOT_A_LEAF) }
   return { db, attempt, answers: parsed.data.answers }
@@ -301,10 +310,11 @@ pmRoutes.put('/attempts/:id/answers', async (c) => {
   if ('refusal' in got) return got.refusal
   const { db, attempt, answers } = got
   const d1 = c.env.DB
-  await d1.batch([
+  const [marked] = await d1.batch([
     d1.prepare("UPDATE pm_attempts SET saved_at = ?2 WHERE id = ?1 AND status = 'answering'").bind(attempt.id, epochNow()),
     ...upsertAnswers(d1, attempt.id, answers),
   ])
+  if (marked.meta.changes === 0) return refuse(c, ErrorCode.CONFLICT, ALREADY_REVEALED)
   return c.json(await attemptBody(db, (await ownAttempt(db, c.get('user').id, attempt.id))!))
 })
 
@@ -313,7 +323,7 @@ pmRoutes.post('/attempts/:id/reveal', async (c) => {
   if ('refusal' in got) return got.refusal
   const { db, attempt, answers } = got
   const d1 = c.env.DB
-  await d1.batch([
+  const results = await d1.batch([
     d1
       .prepare(
         `INSERT INTO pm_attempt_answers (attempt_id, item_id, answer_text)
@@ -340,6 +350,7 @@ pmRoutes.post('/attempts/:id/reveal', async (c) => {
       .prepare("UPDATE pm_attempts SET status = 'revealed', revealed_at = ?2, saved_at = ?2 WHERE id = ?1 AND status = 'answering'")
       .bind(attempt.id, epochNow()),
   ])
+  if (results[results.length - 1].meta.changes === 0) return refuse(c, ErrorCode.CONFLICT, ALREADY_REVEALED)
   return c.json(await attemptBody(db, (await ownAttempt(db, c.get('user').id, attempt.id))!))
 })
 

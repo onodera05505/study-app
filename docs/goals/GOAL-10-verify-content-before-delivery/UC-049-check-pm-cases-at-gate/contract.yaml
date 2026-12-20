@@ -1,6 +1,6 @@
 # UC-049 の境界: 作り手が手元で呼ぶ午後の教材の門の入口 2 つ（事例の門・解説と解き方の教材の門）。
 # 読み方は docs/adr/ADR-0008（手元の道具の境界を local-store で読む）。パスは相対ならコマンドを呼んだ作業ディレクトリが起点。
-# 門が読む午後のファイル（事例・解答例・午後の解説・解き方の教材）の形の正本は ../../../_shared/components.yaml の PmCase・PmAnswerExamples・PmExplanations・PmGuide。登録簿の午後の分野は src/shared/targets.json、論点の一覧は学びの置き場の topic_ids.json。
+# 門が読む午後のファイル（事例・解答例・午後の解説・解き方の教材）の形の正本は ../../../_shared/components.yaml の PmCase・PmAnswerExamples・PmExplanations・PmGuide。登録簿の午後の分野は src/shared/targets.json、論点の一覧は学びの置き場の topics.json。午後の解説のファイルの名前は <事例の ID>.json。
 # 入口の response は、人が読む結果の行のあとに標準出力の最後の行として出す機械向けの 1 行（JSON）の形。断るときは標準出力に ToolError を 1 つ出す（ADR-0012）。
 x-uc: UC-049
 x-status: fixed
@@ -116,7 +116,7 @@ operations:
               - { $ref: "#/schemas/Finding" }
               - properties:
                   kind:
-                    enum: [unreadableFile, targetMissing, whereMissing, topicUnknown, caseQuote]
+                    enum: [unreadableFile, sourceMismatch, targetMissing, whereMissing, topicUnknown, caseQuote]
         limits:
           type: object
           required: [quoteLength]

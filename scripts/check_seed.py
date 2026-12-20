@@ -29,7 +29,7 @@ SQL が通ったとしか言っていない。ここでその差を埋める。
 - **ロードマップ型の回の語・回・印** — 登録簿に回の見出し・回の数・回ごとの確認の語と印の語があり、
   各論点が回（日なら学ぶ順 ÷ 1 日の論点数と一致）・回のラベル（章なら章の名前）・登録簿にある段の印を持つ
 - **午後の事例** — 出典が「<年度ラベル> <午後の試験名> 問N」か、事例の図表が指す画像が `public/` にあるか、
-  解答例の無い設問の葉が無いか
+  解答例の無い設問の葉が無いか、午後の解説と午前の論点との結び付きが投入の論点の表にある論点を指すか
 - **図の画像** — `figure_image` が指すファイルが実在するか。無いと画面で画像が出ないが、
   エラーにはならないので気づけない
 - **教材に差し込んだ図** — `topics` の explanation / detail に入る画像行
@@ -129,7 +129,7 @@ def _question_values(sql: str) -> list[dict]:
 
 def pm_problems(sql: str, d: Path, pm_name: "str | None", public: Path) -> list[str]:
     """午後の表の行の問題。出典が年度ラベル・午後の試験名・問番号と合わない事例、配信の置き場に無い事例の図表の画像、
-    解答例の無い設問の葉。"""
+    解答例の無い設問の葉、投入の論点の表に無い論点を指す午後の論点との結び付き。"""
     labels_path = d / "exam_labels.json"
     labels = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.is_file() else {}
     problems: list[str] = []
@@ -147,6 +147,11 @@ def pm_problems(sql: str, d: Path, pm_name: "str | None", public: Path) -> list[
     unanswered = sorted(r["id"] for r in items if r["id"] not in parents and not r.get("answer_example"))
     if unanswered:
         problems.append(f"解答例の無い設問の葉 {len(unanswered)} 件: {unanswered[:3]}")
+    topic_ids = {r["id"] for r in _insert_rows(sql, "topics")}
+    stray = sorted({(r["item_id"], r["topic_id"]) for r in _insert_rows(sql, "pm_item_topics") if r["topic_id"] not in topic_ids})
+    if stray:
+        problems.append(f"投入の論点の表に無い論点を指す午後の論点との結び付き {len(stray)} 件: "
+                        + " / ".join(f"{item} → 論点 {tid}" for item, tid in stray[:3]))
     return problems
 
 

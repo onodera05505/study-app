@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { call, fieldOf, ok, pmWorld, putCase, putGuide, refusal, registryFields, ME } from './UC-045_fixture'
+import { call, fieldOf, ok, pmWorld, putCase, putGuide, refusal, registryFields, retireCase, ME } from './UC-045_fixture'
 
 const FIELDS = registryFields('ap')
 const REQUIRED = FIELDS.find((f) => f.required)!
@@ -26,7 +26,7 @@ describe('UC-045 午後の分野の一覧（GET /api/pm/fields）', () => {
   })
 
   // @covers REQ-716#case-count-per-field
-  it('分野ごとの事例の数が、その分野に投入された事例の数になり、事例が無い分野は 0 になる', async () => {
+  it('分野ごとの事例の数が、その分野の今の投入に在る事例の数になり、事例が無い分野は 0 になる', async () => {
     const w = pmWorld()
     putCase(w, { id: '2025r07a-pm01', field: A })
     putCase(w, { id: '2025r07h-pm01', field: A })
@@ -36,6 +36,19 @@ describe('UC-045 午後の分野の一覧（GET /api/pm/fields）', () => {
     expect(fieldOf(body, A).caseCount).toBe(3)
     expect(fieldOf(body, B).caseCount).toBe(1)
     for (const f of FIELDS.filter((x) => x.code !== A && x.code !== B)) expect(fieldOf(body, f.code).caseCount, `事例の無い分野 ${f.code} が 0 でない`).toBe(0)
+  })
+
+  // @covers REQ-716#removed-case-not-counted
+  it('今の投入から無くなり、今の投入に無いことの印の立った事例は、分野の事例の数に入らない', async () => {
+    const w = pmWorld()
+    putCase(w, { id: '2025r07a-pm01', field: A })
+    putCase(w, { id: '2024r06a-pm01', field: A })
+    putCase(w, { id: '2025r07a-pm02', field: B })
+    retireCase(w, '2024r06a-pm01')
+    retireCase(w, '2025r07a-pm02')
+    const body = await ok(w, '/api/pm/fields')
+    expect(fieldOf(body, A).caseCount, '印の立った事例が分野の事例の数に入っている').toBe(1)
+    expect(fieldOf(body, B).caseCount, '印の立った事例だけの分野が 0 でない').toBe(0)
   })
 })
 
@@ -63,6 +76,17 @@ describe('UC-045 午後の分野を開く（GET /api/pm/fields/{code}）', () =>
     putCase(w, { id: '2025r07a-pm02', field: B })
     const body = await ok(w, `/api/pm/fields/${A}`)
     expect(body.cases.map((c: { id: string }) => c.id)).toEqual(['2025r07a-pm01', '2025r07h-pm01', '2024r06a-pm01', '2020r02o-pm01', '2016h28h-pm01'])
+  })
+
+  // @covers REQ-717#removed-case-not-listed
+  it('今の投入から無くなり、今の投入に無いことの印の立った事例は、分野の事例の一覧に出ない', async () => {
+    const w = pmWorld()
+    putCase(w, { id: '2025r07a-pm01', field: A })
+    putCase(w, { id: '2024r06a-pm01', field: A })
+    putCase(w, { id: '2023r05a-pm01', field: A })
+    retireCase(w, '2024r06a-pm01')
+    const body = await ok(w, `/api/pm/fields/${A}`)
+    expect(body.cases.map((c: { id: string }) => c.id), '印の立った事例が一覧に出ている').toEqual(['2025r07a-pm01', '2023r05a-pm01'])
   })
 
   // @covers REQ-717#citation-and-modified

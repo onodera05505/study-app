@@ -212,7 +212,8 @@ def field_stops(c: dict, pm: dict) -> list[dict]:
 
 
 def blank_stops(c: dict) -> list[dict]:
-    in_body = set(BLANK_IN_BODY.findall(c["body"]))
+    texts = [c["body"]] + [f.get(k, "") for f in c["figures"] for k in ("description", "table_md")]
+    in_body = {sym for t in texts for sym in BLANK_IN_BODY.findall(t)}
     filled: dict[str, list[str]] = {}
     for leaf in leaves_of(c["items"]):
         m = BLANK_OF_LEAF.search(leaf["id"])
@@ -220,9 +221,9 @@ def blank_stops(c: dict) -> list[dict]:
             filled.setdefault(m.group(1), []).append(leaf["id"])
     out: list[dict] = []
     for sym in sorted(in_body - set(filled)):
-        out.append(finding("blankMismatch", c["id"], f"事例 {c['id']} の本文の空欄［ {sym} ］を埋める設問の葉が無い"))
+        out.append(finding("blankMismatch", c["id"], f"事例 {c['id']} の本文か事例の図表の空欄［ {sym} ］を埋める設問の葉が無い"))
     for sym in sorted(set(filled) - in_body):
-        out.append(finding("blankMismatch", filled[sym][0], f"空欄 {sym} を埋める設問の葉 {filled[sym][0]} があるが、事例 {c['id']} の本文に［ {sym} ］が無い"))
+        out.append(finding("blankMismatch", filled[sym][0], f"空欄 {sym} を埋める設問の葉 {filled[sym][0]} があるが、事例 {c['id']} の本文にも事例の図表にも［ {sym} ］が無い"))
     for sym in sorted(s for s, ids in filled.items() if len(ids) > 1):
         out.append(finding("blankMismatch", c["id"], f"事例 {c['id']} の空欄 {sym} を埋める設問の葉が {len(filled[sym])} つある（{'・'.join(filled[sym])}）"))
     return out
@@ -240,7 +241,8 @@ def char_limit_stops(c: dict) -> list[dict]:
 
 
 def answer_stops(d: Path, exam: str, cases: list[dict]) -> list[dict]:
-    """読めた事例の設問の葉と、その事例の ID で始まる鍵の解答例を突き合わせる。ほかの事例の鍵は見ない。"""
+    """回の解答例のファイルの鍵が別の回の事例の ID で始まらないことと、読めた事例の設問の葉とその事例の ID で始まる鍵の
+    解答例が 1 対 1 で合うことを見る。その回の取り込んでいない事例の鍵は見ない。"""
     rel = f"{ANSWERS_DIR}/{exam}.json"
     leaves = {leaf["id"] for c in cases for leaf in leaves_of(c["items"])}
     inner = {n["id"] for c in cases for n in nodes_of(c["items"])} - leaves
@@ -249,6 +251,8 @@ def answer_stops(d: Path, exam: str, cases: list[dict]) -> list[dict]:
     a, out = read_pm_file(d, rel, answers_shape)
     if a is None:
         return out
+    for key in sorted(k for k in a["answers"] if k[:len(exam)] != exam):
+        out.append(finding("answerMismatch", key, f"{rel} が別の回 {key[:len(exam)]} の設問 {key} の解答例を持つ"))
     imported = {c["id"] for c in cases}
     keys = {k for k in a["answers"] if k.split("-s", 1)[0] in imported}
     for leaf in sorted(leaves - keys):

@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { seededDbFile, withDbFile, type Ws } from './UC-027_fixture'
 import {
@@ -149,6 +150,43 @@ describe('UC-027 午後の区分を持つ学びの投入に、午後の事例と
     expect(all(db, 'SELECT id FROM pm_cases ORDER BY id').map((r) => r.id)).toEqual([CASE_1, CASE_2, CASE_3])
   })
 
+  // @covers REQ-711#answers-from-own-round
+  it('2 つの回の同じ問番号の事例を組み立てると、どちらの事例の設問の葉も、その事例の回の解答例のファイルの値で入る', () => {
+    const out = `${ws.data}/seed_pm_two_rounds.sql`
+    const other = '2024r06a'
+    const otherCase = `${other}-pm01`
+    const answers = answersOf()
+    const original = casesOf().find((c) => c.id === CASE_1)!
+    const renamed = JSON.parse(JSON.stringify(original).split(CASE_1).join(otherCase))
+    renamed.exam = other
+    const otherAnswers = Object.fromEntries(
+      leavesOf(original.items).map((l) => [l.id.replace(CASE_1, otherCase), { ...answers[l.id], text: `${answers[l.id].text}（前の回）` }]),
+    )
+    layPm(ws)
+    let built: Out
+    try {
+      ws.writeJson(pmRel(`pm/cases/${other}_pm01.json`), renamed)
+      ws.writeJson(pmRel(`pm/answers/${other}.json`), { exam: other, answers: otherAnswers })
+      ws.writeJson(pmRel(`pm/reviews/${other}.json`), { exam: other, reviews: { [otherCase]: fixtureJson(REVIEWS).reviews[CASE_1] } })
+      for (const f of renamed.figures as Json[]) {
+        if (!f.box) continue
+        fs.mkdirSync(path.dirname(ws.abs(figureImage(ws, otherCase, f.id))), { recursive: true })
+        fs.copyFileSync(ws.abs(figureImage(ws, CASE_1, f.id)), ws.abs(figureImage(ws, otherCase, f.id)))
+      }
+      built = buildSeed(ws, ['--out', out])
+    } finally {
+      layPm(ws)
+    }
+    ok(built, '2 つの回の同じ問番号の事例を持つ投入の組み立て')
+    const db = seededDbFile(ws, 'two_rounds', ws.readText(out))
+    expect(all(db, 'SELECT id FROM pm_cases WHERE number = 1 ORDER BY id').map((r) => r.id), '仕込み: 2 つの回の問 1 が入っていない').toEqual([otherCase, CASE_1])
+    for (const leaf of leavesOf(original.items)) {
+      expect(one(db, 'SELECT answer_example FROM pm_items WHERE id = ?', leaf.id).answer_example, `${leaf.id} の解答例がその回の解答例のファイルの値でない`).toBe(answers[leaf.id].text)
+      const twin = leaf.id.replace(CASE_1, otherCase)
+      expect(one(db, 'SELECT answer_example FROM pm_items WHERE id = ?', twin).answer_example, `${twin} の解答例がその回の解答例のファイルの値でない`).toBe(otherAnswers[twin].text)
+    }
+  })
+
   // @covers REQ-711#figures
   it('事例の図表は、画像を指す図は配信の画像のパスと、文字の表は文字の表と、それぞれ文字の説明と一緒に入る', () => {
     const db = s1DbFile()
@@ -241,7 +279,7 @@ describe('UC-027 午後の投入を前の投入と利用者の午後の記録が
   const nextDb = () => (onlyNext ||= seededDbFile(ws, 'next', s2()))
 
   // @covers REQ-712#content-rows-updated
-  it('本文と解答例を直した事例を流すと、同じ ID の行が今の内容になり、行の数が増えない', () => {
+  it('本文と解答例を直した事例を流すと、同じ ID の行が今の内容になり、今の投入に無いことの印が下りたままで、行の数が増えない', () => {
     const db = flowedDb()
     const body = one(db, 'SELECT body FROM pm_cases WHERE id = ?', CASE_1).body as string
     expect(body.endsWith(EDITED_BODY_LINE), '事例の本文が今の投入の内容でない').toBe(true)
@@ -250,16 +288,32 @@ describe('UC-027 午後の投入を前の投入と利用者の午後の記録が
     const nodes = casesOf().flatMap((c) => nodesOf(c.items)).length
     expect(one(db, 'SELECT COUNT(*) AS n FROM pm_items').n, '設問の行の数が増えた').toBe(nodes)
     expect(one(db, 'SELECT COUNT(*) AS n FROM pm_cases').n, '事例の行の数が増えた').toBe(3)
+    expect(one(db, 'SELECT retired FROM pm_cases WHERE id = ?', CASE_1).retired, '今の投入に在る事例に印が立った').toBe(0)
+    expect(all(db, 'SELECT id FROM pm_items WHERE case_id = ? AND retired <> 0', CASE_1), '今の投入に在る設問に印が立った').toEqual([])
   })
 
   // @covers REQ-712#removed-case-kept
-  it('今の投入から無くなった事例と設問の行が残る', () => {
+  it('今の投入から無くなった事例と設問の行が、今の投入に無いことの印を立てて残る', () => {
     expect(s2().includes(`'${CASE_3}'`), '仕込み: 次の投入に問 3 が残っている').toBe(false)
     const db = flowedDb()
     const c3 = casesOf().find((c) => c.id === CASE_3)!
     expect(one(db, 'SELECT id FROM pm_cases WHERE id = ?', CASE_3), '無くなった事例の行が消えた').toBeTruthy()
     const ids = all(db, 'SELECT id FROM pm_items WHERE case_id = ? ORDER BY id', CASE_3).map((r) => r.id)
     expect(ids, '無くなった事例の設問の行が消えた').toEqual(nodesOf(c3.items).map((i) => i.id).sort())
+    expect(one(db, 'SELECT retired FROM pm_cases WHERE id = ?', CASE_3).retired, '無くなった事例に今の投入に無いことの印が立っていない').toBe(1)
+    expect(all(db, 'SELECT id FROM pm_items WHERE case_id = ? AND retired <> 1', CASE_3), '無くなった事例の設問に今の投入に無いことの印が立っていない').toEqual([])
+  })
+
+  // @covers REQ-712#returned-case-unmarked
+  it('前の投入で無くなり印の立った事例を今の投入に戻して流すと、その事例と設問の行の印が下りる', () => {
+    const marked = flowedDb()
+    expect(one(marked, 'SELECT retired FROM pm_cases WHERE id = ?', CASE_3)?.retired, '仕込み: 無くなった事例に印が立っていない').toBe(1)
+    const db = seededDbFile(ws, 'returned', s1(), s2(), s1())
+    expect(one(db, 'SELECT retired FROM pm_cases WHERE id = ?', CASE_3).retired, '戻した事例の印が下りていない').toBe(0)
+    const items = all(db, 'SELECT id, retired FROM pm_items WHERE case_id = ? ORDER BY id', CASE_3)
+    expect(items.length, '戻した事例の設問の行が無い').toBeGreaterThan(0)
+    expect(items.filter((r) => r.retired !== 0), '戻した事例の設問の印が下りていない').toEqual([])
+    expect(one(db, 'SELECT COUNT(*) AS n FROM pm_cases').n, '事例の行の数が増えた').toBe(3)
   })
 
   // @covers REQ-712#user-records-kept
@@ -370,6 +424,18 @@ describe('UC-027 流す前の投入の検査は、午後の問題を示して失
     const text = answersOf()[leaf].text
     expect(s1().split(text).length - 1, '仕込み: 解答例の文が投入にちょうど 1 か所でない').toBe(1)
     expectProblem(checkTampered('empty_answer', s1().split(text).join('')), [leaf], '解答例の無い設問の葉')
+  })
+
+  // @covers REQ-714#pm-topic-link-unknown
+  it('午後の論点との結び付きの 1 行の論点の ID を投入の論点の表に無い ID に書き換えた投入は、その論点の ID を問題として示して終了 1 で終える', () => {
+    const unknown = 999999
+    expect(one(s1DbFile(), 'SELECT COUNT(*) AS n FROM topics WHERE id = ?', unknown).n, '仕込み: 論点の表に書き換え先の ID がある').toBe(0)
+    const link = new RegExp(`('${CASE_1}-s1-a'\\s*,\\s*)206(?![0-9])`)
+    const lines = s1().split('\n')
+    const at = lines.findIndex((l) => /pm_item_topics/.test(l) && link.test(l))
+    expect(at, '仕込み: 投入に論点 206 との結び付きの行が無い').toBeGreaterThanOrEqual(0)
+    lines[at] = lines[at].replace(link, `$1${unknown}`)
+    expectProblem(checkTampered('topic_link', lines.join('\n')), [String(unknown)], '論点の表に無い論点を指す結び付き')
   })
 
   // @covers REQ-714#pm-user-data-write

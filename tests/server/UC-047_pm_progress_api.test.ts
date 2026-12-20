@@ -14,6 +14,7 @@ import {
   putExplanation,
   refusal,
   registryFields,
+  retireCase,
   type Json,
   type PmWorld,
 } from './UC-045_fixture'
@@ -53,7 +54,7 @@ describe('UC-047 午後の進み具合（GET /api/pm/fields）', () => {
   })
 
   // @covers REQ-744#good-rate-from-latest
-  it('○ の割合は、事例ごとの最も新しい自己採点を終えた取り組みの設問の葉から求まる', async () => {
+  it('○ の割合は、事例ごとの自己採点を終えた取り組みのうち始めた時刻が最も新しい物の設問の葉から求まる', async () => {
     const w = pmWorld()
     threeCases(w)
     putAttempt(w, { id: 'x-old', caseId: X, status: 'scored', startedAt: 1_000, scores: [0, 0] })
@@ -62,6 +63,20 @@ describe('UC-047 午後の進み具合（GET /api/pm/fields）', () => {
     putAttempt(w, { id: 'y-old', caseId: Y, status: 'scored', startedAt: 500, scores: [2, 2] })
     const body = await ok(w, '/api/pm/fields')
     expect(fieldOf(body, A).goodRate, '○ の割合が最も新しい取り組みの葉（○○ と ○△ の 4 つのうち ○ が 3）から求まっていない').toBeCloseTo(0.75, 10)
+  })
+
+  // @covers REQ-744#rescore-keeps-order
+  it('先に始めた取り組みを後から記録し直しても、○ の割合は後に始めた取り組みの設問の葉から求まる', async () => {
+    const w = pmWorld()
+    threeCases(w)
+    putAttempt(w, { id: 'x-early', caseId: X, status: 'scored', startedAt: 1_000, scores: [0, 0] })
+    putAttempt(w, { id: 'x-late', caseId: X, status: 'scored', startedAt: 2_000, scores: [2, 2] })
+    w.db.prepare('UPDATE pm_attempts SET scored_at = ? WHERE id = ?').run(9_000, 'x-early')
+    const order = w.db.prepare("SELECT id FROM pm_attempts WHERE case_id = ? AND status = 'scored' ORDER BY scored_at DESC").all(X) as { id: string }[]
+    expect(order.map((r) => r.id), '仕込み: 先に始めた取り組みの記録が後でない').toEqual(['x-early', 'x-late'])
+    const body = await ok(w, '/api/pm/fields')
+    expect(fieldOf(body, A).scoredCaseCount).toBe(1)
+    expect(fieldOf(body, A).goodRate, '○ の割合が後に始めた取り組み（○○）から求まっていない').toBe(1)
   })
 
   // @covers REQ-744#no-rate-without-scores
@@ -263,6 +278,23 @@ describe('UC-047 自己採点を終えた取り組みを開く（GET /api/pm/att
     const item = (a.reveal.items as Json[]).find((x) => x.itemId === LEAF_A(X))
     expect(item.answerExample, '解答例・別解・備考が答えを出した時点の物でない').toEqual({ text: 'WAF', alternatives: [], note: '順不同' })
     expect(item.points, '採点の観点が答えを出した時点の物でない').toEqual([{ id: 'p1', text: '前段で検査する仕組み' }])
+  })
+
+  // @covers REQ-747#removed-case-attempt-shown
+  it('今の投入から無くなり印の立った事例の取り組みを開いても、答えの行が指す設問と午後の答え・段・採点の観点が返る', async () => {
+    const w = pmWorld()
+    threeCases(w)
+    putAttempt(w, { id: 'x1', caseId: X, status: 'scored', startedAt: 1_000, scores: [1, 2], answers: ['IDS', '防ぐため'], checked: [[], ['p1']] })
+    retireCase(w, X)
+    const a = await ok(w, '/api/pm/attempts/x1')
+    expect(a.caseId).toBe(X)
+    expect(a.status).toBe('scored')
+    expect(Object.fromEntries(a.answers.map((x: Json) => [x.itemId, x.text])), '印の立った事例の午後の答えが返らない').toEqual({ [LEAF_A(X)]: 'IDS', [LEAF_2(X)]: '防ぐため' })
+    expect(Object.fromEntries(a.scores.map((x: Json) => [x.itemId, [x.selfScore, x.pointsChecked]])), '印の立った事例の段と選んだ観点が返らない').toEqual({ [LEAF_A(X)]: [1, []], [LEAF_2(X)]: [2, ['p1']] })
+    const items = Object.fromEntries((a.reveal.items as Json[]).map((x) => [x.itemId, x]))
+    expect(Object.keys(items).sort(), '答えの行が指す設問が返らない').toEqual([LEAF_A(X), LEAF_2(X)].sort())
+    expect(items[LEAF_A(X)].points, '答えを出した時点の採点の観点が返らない').toEqual([{ id: 'p1', text: '観点1' }])
+    expect(items[LEAF_2(X)].points).toEqual([{ id: 'p1', text: '観点2' }])
   })
 
   // @covers REQ-747#persist-v1-compat

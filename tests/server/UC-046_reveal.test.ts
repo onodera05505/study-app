@@ -40,6 +40,23 @@ describe('UC-046 答えを出す', () => {
     expect(filled(reopened)).toEqual(filled(revealed))
   })
 
+  // @covers REQ-732#unsent-items-fixed-as-saved
+  it('一部の設問の葉だけを送って答えを出すと、送らなかった設問の葉は保存済みの午後の答えのまま確定する', async () => {
+    const w = await pmWorld()
+    const a = await start(w)
+    await save(w, a.id, [
+      { itemId: S1A, text: 'IDS' },
+      { itemId: S2, text: '保存しておいた目的の答え' },
+      { itemId: S3_2, text: 'イ' },
+    ])
+    const revealed = await reveal(w, a.id, [{ itemId: S1A, text: 'WAF' }])
+    expect(revealed.status).toBe('revealed')
+    const expected = { [S1A]: 'WAF', [S2]: '保存しておいた目的の答え', [S3_2]: 'イ' }
+    expect(filled(revealed), '送らなかった設問の葉が保存済みの答えのまま確定していない').toEqual(expected)
+    expect(answerMap(revealed)[S3_1B] ?? '', '保存も送りもしていない設問の葉が空でない').toBe('')
+    expect(filled(await readAttempt(w, a.id)), '開き直すと確定した答えが違う').toEqual(expected)
+  })
+
   // @covers REQ-732#ipa-and-own-distinct
   it('設問の葉ごとに、公開元の解答例と別解と、自前の採点の観点・午後の解説が別々の欄で返る', async () => {
     const w = await pmWorld()

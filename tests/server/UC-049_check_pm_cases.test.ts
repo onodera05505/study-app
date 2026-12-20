@@ -66,6 +66,8 @@ function expectStop(r: Run, kind: string, match: (f: Finding) => boolean, label:
   return hits
 }
 
+const topicIdsOf = (ws: GateWs) => new Set((ws.read('topics.json').topics as { id: number }[]).map((t) => t.id))
+
 const noneOf = (r: Run, kind: string, label: string) => expect(findingsOf(r.json?.stops, kind), `${label}:\n${r.out}`).toEqual([])
 
 function expectRefused(r: Run, code: string, label: string) {
@@ -253,6 +255,30 @@ describe('UC-049 午後の事例と解答例を教材の門で確かめる（che
       const findings = [...((r.json?.stops ?? []) as Finding[]), ...((r.json?.warnings ?? []) as Finding[])]
       for (const id of kept) expect(findings.filter((f) => mentionsId(f, id)), `取り込んでいない事例の解答例 ${id} を挙げた:\n${r.out}`).toEqual([])
     })
+
+    // @covers REQ-702#key-of-other-round
+    it('回の解答例のファイルが、事例のファイルがある別の回の設問の ID を鍵に持つと、answerMismatch でその鍵を挙げて止める', () => {
+      const ws = gateWorkspace()
+      const other = '2024r06a'
+      const foreign = `${other}-pm01-s1`
+      layRound(ws, other, [1], fieldOf)
+      expect(ws.read(answersFile(other)).answers[foreign], '仕込み: 別の回の解答例のファイルに自分の鍵が無い').toBeTruthy()
+      editAnswers(ws, (a) => {
+        a[foreign] = { text: '別の回の設問への解答例', alternatives: [] }
+      })
+      expectStop(checkPmCases(ws), 'answerMismatch', (f) => mentionsId(f, foreign), '別の回の鍵を持つ解答例のファイル')
+    })
+
+    // @covers REQ-702#key-of-other-round-without-cases
+    it('回の解答例のファイルが、事例のファイルが 1 つも無い別の回の事例の ID で始まる鍵を持つと、answerMismatch でその鍵を挙げて止める', () => {
+      const ws = gateWorkspace()
+      const foreign = '2023r05a-pm02-s1'
+      expect(ws.exists(caseFile('2023r05a', 2)), '仕込み: 別の回の事例のファイルがある').toBe(false)
+      editAnswers(ws, (a) => {
+        a[foreign] = { text: '取り込んでいない別の回の設問への解答例', alternatives: [] }
+      })
+      expectStop(checkPmCases(ws), 'answerMismatch', (f) => mentionsId(f, foreign), '事例の無い別の回の鍵を持つ解答例のファイル')
+    })
   })
 
   describe('本文の空欄と空欄を埋める設問の葉が合わなければ止める（REQ-703）', () => {
@@ -326,6 +352,35 @@ describe('UC-049 午後の事例と解答例を教材の門で確かめる（che
         c.body += '\n集計の結果は［ ウ ］に書き出す。'
       })
       expectStop(checkPmCases(ws), 'blankMismatch', (f) => mentionsId(f, CASE_3) && mentionsSymbol(f, 'ウ'), '設問の葉の無いカタカナの空欄')
+    })
+
+    // @covers REQ-703#blank-only-in-figure
+    it('本文に無く事例の図表の文字の表にだけ［ e ］があり、e を埋める設問の葉がある事例は止めない', () => {
+      const ws = gateWorkspace()
+      const leaf = `${CASE_1}-s1-e`
+      expect(ws.read(CASE_1_FILE).body.includes('［ e ］'), '仕込み: 本文に［ e ］がある').toBe(false)
+      editCase(ws, CASE_1_FILE, (c) => {
+        const table = c.figures.find((f: Json) => f.id === 'tbl1')
+        table.table_md += '\n| 案4 | ［ e ］を足す | 1 |'
+        findItem(c.items, `${CASE_1}-s1`).children!.push({ id: leaf, label: 'e', prompt: '表1中の［ e ］に入れる適切な字句を解答群の中から選べ。', answer_form: 'choice', choices: { ア: '利用者の教育', イ: '通信の暗号化' } })
+      })
+      editAnswers(ws, (a) => {
+        a[leaf] = { text: 'ア', alternatives: [] }
+      })
+      const r = checkPmCases(ws)
+      expectPassed(r, '事例の図表にだけある空欄')
+      noneOf(r, 'blankMismatch', '事例の図表にだけある空欄')
+    })
+
+    // @covers REQ-703#figure-blank-without-leaf
+    it('事例の図表の説明に［ f ］があり、f を埋める設問の葉が無いと、blankMismatch でその事例と記号を挙げて止める', () => {
+      const ws = gateWorkspace()
+      expect(ws.read(CASE_1_FILE).body.includes('［ f ］'), '仕込み: 本文に［ f ］がある').toBe(false)
+      editCase(ws, CASE_1_FILE, (c) => {
+        const figure = c.figures.find((f: Json) => f.id === 'fig1')
+        figure.description += '。経路の途中に［ f ］を置く'
+      })
+      expectStop(checkPmCases(ws), 'blankMismatch', (f) => mentionsId(f, CASE_1) && mentionsSymbol(f, 'f'), '事例の図表の説明の設問の葉の無い空欄')
     })
   })
 
@@ -507,6 +562,26 @@ describe('UC-049 午後の事例と解答例を教材の門で確かめる（che
 
 describe('UC-049 午後の解説と解き方の教材を教材の門で確かめる（checkPmExplanations）', () => {
   describe('午後の解説の行き先と読む所が事例に無ければ止める（REQ-708）', () => {
+    // @covers REQ-708#file-name-not-case-id
+    it('中の事例の ID が問 2 で名前が問 3 の午後の解説のファイルは、sourceMismatch でそのファイルを挙げて止める', () => {
+      const ws = gateWorkspace()
+      const misnamed = explanationFile(CASE_3)
+      ws.remove(misnamed)
+      fs.renameSync(ws.abs(explanationFile(CASE_2)), ws.abs(misnamed))
+      expect(ws.read(misnamed).case_id, '仕込み: 中の事例の ID が問 2 でない').toBe(CASE_2)
+      expectStop(checkPmExplanations(ws), 'sourceMismatch', (f) => f.where.includes(path.basename(misnamed)), '名前が中の事例の ID と合わない午後の解説')
+    })
+
+    // @covers REQ-708#two-files-for-one-case
+    it('同じ事例の午後の解説のファイルが 2 つあると、名前が中の事例の ID と合わない方を sourceMismatch で挙げて止める', () => {
+      const ws = gateWorkspace()
+      const extra = `pm/explanations/${CASE_2}_old.json`
+      ws.write(extra, ws.read(explanationFile(CASE_2)))
+      const hits = expectStop(checkPmExplanations(ws), 'sourceMismatch', (f) => f.where.includes(path.basename(extra)), '同じ事例の午後の解説のファイルが 2 つ')
+      const proper = new RegExp(`(^|[^0-9A-Za-z_-])${CASE_2}\\.json`)
+      expect(hits.filter((f) => proper.test(f.where)), `名前の合う午後の解説のファイルを挙げた: ${JSON.stringify(hits)}`).toEqual([])
+    })
+
     // @covers REQ-708#case-missing
     it('無い事例の ID の午後の解説は、targetMissing でその午後の解説を挙げて止める', () => {
       const ws = gateWorkspace()
@@ -551,20 +626,34 @@ describe('UC-049 午後の解説と解き方の教材を教材の門で確かめ
 
   describe('午後の解説が結ぶ論点の ID が論点の一覧に無ければ止める（REQ-709）', () => {
     // @covers REQ-709#unknown-topic-id
-    it('論点の一覧に無い ID を持つ午後の解説は、topicUnknown でその午後の解説と論点の ID を挙げて止める', () => {
+    it('論点の一覧にも topic_ids.json にも無い ID を持つ午後の解説は、topicUnknown でその午後の解説と論点の ID を挙げて止める', () => {
       const ws = gateWorkspace()
-      const ids = Object.values(ws.read('topic_ids.json')) as number[]
-      expect(ids.includes(999999), '仕込み: 論点の一覧に 999999 がある').toBe(false)
+      expect(topicIdsOf(ws).has(999999), '仕込み: 論点の一覧に 999999 がある').toBe(false)
+      expect((Object.values(ws.read('topic_ids.json')) as number[]).includes(999999), '仕込み: topic_ids.json に 999999 がある').toBe(false)
       editExplanation(ws, CASE_2, (items) => {
         items[`${CASE_2}-s1-1`].topics = [999999]
       })
       expectStop(checkPmExplanations(ws), 'topicUnknown', (f) => `${f.where} ${f.reason}`.includes('999999'), '論点の一覧に無い ID')
     })
 
+    // @covers REQ-709#merged-topic-id
+    it('topic_ids.json に残り、統合で論点の一覧から消えた ID を持つ午後の解説は、topicUnknown でその論点の ID を挙げて止める', () => {
+      const ws = gateWorkspace()
+      const merged = 210
+      ws.edit('topic_ids.json', (t) => {
+        t['統合で消えた論点'] = merged
+      })
+      expect(topicIdsOf(ws).has(merged), '仕込み: 論点の一覧に統合で消えた ID がある').toBe(false)
+      editExplanation(ws, CASE_2, (items) => {
+        items[`${CASE_2}-s1-1`].topics = [merged]
+      })
+      expectStop(checkPmExplanations(ws), 'topicUnknown', (f) => new RegExp(`(?<![0-9])${merged}(?![0-9])`).test(`${f.where} ${f.reason}`), '統合で論点の一覧から消えた ID')
+    })
+
     // @covers REQ-709#known-topic-id-passes
     it('論点の一覧にある ID だけを持つ午後の解説は止めない', () => {
       const ws = gateWorkspace()
-      const ids = new Set(Object.values(ws.read('topic_ids.json')) as number[])
+      const ids = topicIdsOf(ws)
       const linked = Object.values(ws.read(explanationFile(CASE_1)).items as Record<string, Json>).flatMap((e) => e.topics as number[])
       expect(linked.length, '仕込み: 論点に結ぶ午後の解説が無い').toBeGreaterThan(0)
       expect(linked.every((id) => ids.has(id)), '仕込み: 論点の一覧に無い ID がある').toBe(true)
