@@ -11,8 +11,21 @@ type View = 'body' | 'items'
 const TWO_COLUMNS = '(min-width: 1024px)'
 const PANE_GAP_PX = 8
 
-function isTwoColumns(): boolean {
-  return window.matchMedia?.(TWO_COLUMNS).matches ?? false
+function twoColumnsQuery(): MediaQueryList | null {
+  return window.matchMedia?.(TWO_COLUMNS) ?? null
+}
+
+function useTwoColumns(): boolean {
+  const [two, setTwo] = useState(() => twoColumnsQuery()?.matches ?? false)
+  useEffect(() => {
+    const query = twoColumnsQuery()
+    if (!query) return
+    const follow = () => setTwo(query.matches)
+    follow()
+    query.addEventListener?.('change', follow)
+    return () => query.removeEventListener?.('change', follow)
+  }, [])
+  return two
 }
 
 function paneMaxHeight(pane: HTMLElement, split: HTMLElement, headerBottom: number): number {
@@ -21,17 +34,15 @@ function paneMaxHeight(pane: HTMLElement, split: HTMLElement, headerBottom: numb
   return Math.max(0, Math.floor(bottom - top))
 }
 
-function useFitPanes(panes: RefObject<HTMLDivElement | null>[]) {
+function useFitPanes(panes: RefObject<HTMLDivElement | null>[], two: boolean) {
   const ref = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     const el = ref.current!
     const header = document.querySelector<HTMLElement>('.header')
-    const query = window.matchMedia?.(TWO_COLUMNS)
     const place = () => {
       const headerBottom = Math.max(0, Math.round(header?.getBoundingClientRect().bottom ?? 0))
       el.style.setProperty('--pm-top', `${headerBottom}px`)
       el.style.setProperty('--pm-header-h', `${header?.offsetHeight ?? 0}px`)
-      const two = isTwoColumns()
       const fit = () => {
         let changed = false
         for (const pane of panes) {
@@ -53,15 +64,13 @@ function useFitPanes(panes: RefObject<HTMLDivElement | null>[]) {
     window.addEventListener('scroll', place, { passive: true })
     window.addEventListener('resize', place)
     header?.addEventListener('transitionend', place)
-    query?.addEventListener?.('change', place)
     return () => {
       observer?.disconnect()
       window.removeEventListener('scroll', place)
       window.removeEventListener('resize', place)
       header?.removeEventListener('transitionend', place)
-      query?.removeEventListener?.('change', place)
     }
-  }, [panes])
+  }, [panes, two])
   return ref
 }
 
@@ -83,7 +92,8 @@ export function PmSplit({ body, items }: { body: ReactNode; items: ReactNode }) 
   const bodyRef = useRef<HTMLDivElement | null>(null)
   const itemsRef = useRef<HTMLDivElement | null>(null)
   const panes = useMemo(() => [bodyRef, itemsRef], [])
-  const ref = useFitPanes(panes)
+  const two = useTwoColumns()
+  const ref = useFitPanes(panes, two)
 
   function jump(v: View) {
     setView(v)
@@ -92,7 +102,7 @@ export function PmSplit({ body, items }: { body: ReactNode; items: ReactNode }) 
 
   return (
     <div ref={ref} className="pm-split">
-      <PmCaseTabs view={view} onView={jump} />
+      {two ? null : <PmCaseTabs view={view} onView={jump} />}
       <div ref={bodyRef} className="pm-pane pm-pane-body" role="region" aria-label="本文">
         {body}
       </div>
